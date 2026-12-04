@@ -48,3 +48,18 @@ export function useTargets(today: DayKey) {
     };
   }, [cal, today, current, program, kickToday]);
 }
+
+export function useAllData() {
+  return useLiveQuery(async () => {
+    const [sessions, sets, daily, food, checkins, kick, suggestions] = await Promise.all([
+      db.sessions.toArray(),
+      db.sets.toArray(),
+      db.dailyLogs.toArray(),
+      db.foodEntries.toArray(),
+      db.checkins.toArray(),
+      db.kickboxing.toArray(),
+      db.suggestions.toArray(),
+    ]);
+    return { sessions, sets, daily, food, checkins, kick, suggestions };
+  }, []);
+}
