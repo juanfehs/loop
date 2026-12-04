@@ -1,5 +1,218 @@
-import { Page } from '../../ui/ui';
+import { useMemo, useState } from 'react';
+import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { useProgram } from '../../app/context';
+import type { Exercise } from '../../data/programSchema';
+import { MUSCLE_NAMES } from '../../domain/training';
+import { Markdown } from '../../ui/Markdown';
+import { Empty, Icon, Page } from '../../ui/ui';
+
+const files = import.meta.glob('../../content/guia/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+export const CHAPTERS = Object.entries(files)
+  .map(([path, text]) => {
+    const slug = path.split('/').pop()!.replace(/\.md$/, '').replace(/^\d+-/, '');
+    const title = text.match(/^# (.*)$/m)?.[1] ?? slug;
+    return { slug, title, text, order: path };
+  })
+  .sort((a, b) => (a.order < b.order ? -1 : 1));
+
+const CATEGORY: Record<Exercise['category'], string> = {
+  potencia: 'Potencia',
+  salto: 'Saltos',
+  basico: 'Básicos',
+  accesorio: 'Accesorios',
+  core: 'Core',
+};
 
 export default function Guia() {
-  return <Page title="Guia">En construcción.</Page>;
+  return (
+    <Routes>
+      <Route index element={<GuiaIndex />} />
+      <Route path="ejercicios" element={<Library />} />
+      <Route path="ejercicios/:id" element={<ExerciseDetail />} />
+      <Route path=":slug" element={<Chapter />} />
+    </Routes>
+  );
+}
+
+function GuiaIndex() {
+  return (
+    <Page title="Guía">
+      <p className="mb-4 text-sm text-muted">El manual del Macrociclo 2, disponible sin internet.</p>
+      <Link to="ejercicios" className="card mb-4 flex items-center justify-between p-4">
+        <span>
+          <b className="block">Biblioteca de ejercicios</b>
+          <span className="text-sm text-muted">Patrón, nota técnica, músculos y video</span>
+        </span>
+        <Icon name="next" />
+      </Link>
+      <ol className="space-y-2">
+        {CHAPTERS.map((c, i) => (
+          <li key={c.slug}>
+            <Link to={c.slug} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3">
+              <span className="num w-6 text-sm text-muted">{i + 1}</span>
+              <span className="flex-1">{c.title}</span>
+              <Icon name="next" size={18} />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Page>
+  );
+}
+
+function Chapter() {
+  const { slug } = useParams();
+  const nav = useNavigate();
+  const idx = CHAPTERS.findIndex((c) => c.slug === slug);
+  const c = CHAPTERS[idx];
+  if (!c)
+    return (
+      <Page title="Guía" back={() => nav('/guia')}>
+        <Empty>Capítulo no encontrado.</Empty>
+      </Page>
+    );
+  const prev = CHAPTERS[idx - 1];
+  const next = CHAPTERS[idx + 1];
+  return (
+    <Page title="Guía" back={() => nav('/guia')}>
+      <Markdown source={c.text} />
+      <nav className="mt-6 flex justify-between gap-2 text-sm" aria-label="Capítulos">
+        {prev ? (
+          <Link className="btn-ghost btn-sm" to={`/guia/${prev.slug}`}>
+            ← {prev.title}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <Link className="btn-ghost btn-sm text-right" to={`/guia/${next.slug}`}>
+            {next.title} →
+          </Link>
+        )}
+      </nav>
+    </Page>
+  );
+}
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '');
+
+function Library() {
+  const program = useProgram();
+  const nav = useNavigate();
+  const [q, setQ] = useState('');
+  const list = useMemo(() => {
+    const all = Object.values(program.exercises).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const nq = norm(q);
+    return nq ? all.filter((e) => norm(`${e.name} ${e.pattern} ${e.equipment}`).includes(nq)) : all;
+  }, [program, q]);
+  const groups = (Object.keys(CATEGORY) as Exercise['category'][]).map((c) => [c, list.filter((e) => e.category === c)] as const).filter(([, l]) => l.length);
+  return (
+    <Page title="Ejercicios" back={() => nav('/guia')}>
+      <label className="mb-4 block">
+        <span className="sr-only">Buscar ejercicio</span>
+        <input className="field w-full" type="search" placeholder="Buscar por nombre, patrón o equipo" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      {groups.length === 0 && <Empty>Sin resultados.</Empty>}
+      {groups.map(([c, l]) => (
+        <section key={c} className="mb-5">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{CATEGORY[c]}</h2>
+          <ul className="space-y-1">
+            {l.map((e) => (
+              <li key={e.id}>
+                <Link to={e.id} className="flex items-center justify-between rounded-xl bg-surface px-4 py-3">
+                  <span>
+                    <span className="block">{e.name}</span>
+                    <span className="text-xs text-muted">{e.pattern}</span>
+                  </span>
+                  <Icon name="next" size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Page>
+  );
+}
+
+function ExerciseDetail() {
+  const { id } = useParams();
+  const program = useProgram();
+  const nav = useNavigate();
+  const e = id ? program.exercises[id] : undefined;
+  const uses = useMemo(() => {
+    if (!e) return [];
+    const out: { week: number; day: string; raw: string }[] = [];
+    for (const w of program.weeks)
+      for (const d of ['A', 'B', 'C'] as const)
+        for (const r of w.days[d]) if (r.exerciseId === e.id) out.push({ week: w.week, day: d, raw: r.raw });
+    return out;
+  }, [e, program]);
+  if (!e)
+    return (
+      <Page title="Ejercicio" back={() => nav('/guia/ejercicios')}>
+        <Empty>Ejercicio no encontrado.</Empty>
+      </Page>
+    );
+  const muscles = Object.entries(e.muscles).sort((a, b) => b[1] - a[1]);
+  const weeks = [...new Set(uses.map((u) => u.week))];
+  return (
+    <Page title={e.name} back={() => nav('/guia/ejercicios')}>
+      <dl className="mb-4 grid grid-cols-2 gap-2 text-sm">
+        <Field label="Patrón" value={e.pattern} />
+        <Field label="Tipo" value={CATEGORY[e.category]} />
+        <Field label="Equipo" value={e.equipment} />
+        <Field label="Descanso" value={e.rest} />
+      </dl>
+      <div className="card mb-4 p-4">
+        <p className="mb-1 text-xs font-semibold uppercase text-muted">Nota técnica</p>
+        <p>{e.note}</p>
+      </div>
+      {muscles.length > 0 && (
+        <div className="mb-4">
+          <p className="mb-2 text-xs font-semibold uppercase text-muted">Músculos (para el conteo de volumen)</p>
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {muscles.map(([m, w]) => (
+              <li key={m} className="chip">
+                {MUSCLE_NAMES[m] ?? m} · {w === 1 ? 'directo' : `${w}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <a className="btn mb-2 w-full" href={e.videoUrl} target="_blank" rel="noopener noreferrer">
+        Buscar video en YouTube
+      </a>
+      <p className="mb-4 text-xs text-muted">Es una búsqueda general, no un video avalado: mira dos o tres resultados y quédate con los que coincidan con la nota técnica. Requiere internet.</p>
+      {uses.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase text-muted">En el programa ({weeks.length} semanas)</p>
+          <ul className="num max-h-72 space-y-1 overflow-y-auto text-sm">
+            {uses.map((u, i) => (
+              <li key={i} className="flex justify-between rounded-lg bg-surface px-3 py-1.5">
+                <span className="text-muted">
+                  S{u.week} · Día {u.day}
+                </span>
+                <span>{u.raw}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-surface p-2">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
 }
