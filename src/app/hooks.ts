@@ -18,7 +18,15 @@ export function useDay(date: DayKey) {
 }
 
 export function useWeights() {
-  return useLiveQuery(async () => (await db.dailyLogs.toArray()).filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })), []) ?? [];
+  return (
+    useLiveQuery(
+      async () =>
+        (await db.dailyLogs.toArray())
+          .filter((d) => d.weightKg)
+          .map((d) => ({ date: d.date, kg: d.weightKg! })),
+      [],
+    ) ?? []
+  );
 }
 
 export function useTrend(today: DayKey) {

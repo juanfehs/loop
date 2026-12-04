@@ -24,10 +24,15 @@ export function UpdatePrompt() {
   if (!need) return null;
   return (
     <div className="safe-top fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-2">
-      <div role="status" className="flex w-full max-w-xl items-center gap-3 rounded-xl bg-raised p-3 text-sm shadow-lg ring-1 ring-line">
+      <div
+        role="status"
+        className="flex w-full max-w-xl items-center gap-3 rounded-xl bg-raised p-3 text-sm shadow-lg ring-1 ring-line"
+      >
         <span className="flex-1">
           Nueva versión disponible.
-          {active > 0 && <span className="block text-muted">Termina o pausa el entreno para actualizar.</span>}
+          {active > 0 && (
+            <span className="block text-muted">Termina o pausa el entreno para actualizar.</span>
+          )}
         </span>
         <button className="btn-primary btn-sm" disabled={active > 0} onClick={() => updateFn?.(true)}>
           Actualizar

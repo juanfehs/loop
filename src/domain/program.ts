@@ -23,7 +23,12 @@ export interface EffectiveRow extends Prescription {
   exercise: Exercise;
 }
 
-export function adjustmentApplies(a: LoadAdjustment, exerciseId: string, week: number, role: Prescription['role']) {
+export function adjustmentApplies(
+  a: LoadAdjustment,
+  exerciseId: string,
+  week: number,
+  role: Prescription['role'],
+) {
   if (a.exerciseId !== exerciseId) return false;
   if (week < a.fromWeek) return false;
   if (a.toWeek !== undefined && week > a.toWeek) return false;
@@ -107,7 +112,10 @@ export function displayPrescription(r: EffectiveRow): string {
 export function rirText(r: Prescription): string | undefined {
   const m = r.raw.match(/RIR\s*[\d-]+/);
   if (m) return m[0];
-  if (r.rirTarget) return r.rirTarget[0] === r.rirTarget[1] ? `RIR ${r.rirTarget[0]}` : `RIR ${r.rirTarget[0]}-${r.rirTarget[1]}`;
+  if (r.rirTarget)
+    return r.rirTarget[0] === r.rirTarget[1]
+      ? `RIR ${r.rirTarget[0]}`
+      : `RIR ${r.rirTarget[0]}-${r.rirTarget[1]}`;
   return undefined;
 }
 
@@ -132,7 +140,10 @@ export function restSeconds(rest: string, role: Prescription['role'] = 'straight
   let s = rest;
   if (rest.includes('top') && rest.includes('backoff')) {
     const parts = rest.split('·').map((x) => x.trim());
-    s = (role === 'backoff' ? parts.find((p) => p.includes('backoff')) : parts.find((p) => p.includes('top'))) ?? parts[0];
+    s =
+      (role === 'backoff'
+        ? parts.find((p) => p.includes('backoff'))
+        : parts.find((p) => p.includes('top'))) ?? parts[0];
   }
   const m = s.match(/([\d.]+)(?:\s*-\s*([\d.]+))?\s*(min|s)/);
   if (!m) return 90;
@@ -148,7 +159,12 @@ export function weekInfo(program: Program, week: number) {
   return program.weeks.find((w) => w.week === week);
 }
 
-export const BLOCK_COLORS: Record<number, string> = { 1: '#3E5C76', 2: '#C4622D', 3: '#2F8F83', 4: '#D4A72C' };
+export const BLOCK_COLORS: Record<number, string> = {
+  1: '#3E5C76',
+  2: '#C4622D',
+  3: '#2F8F83',
+  4: '#D4A72C',
+};
 
 export function supersetGroup(ss?: string): string | undefined {
   return ss?.match(/^\d+/)?.[0];
@@ -174,14 +190,21 @@ export function executionOrder(rows: EffectiveRow[]): { group?: string; rows: nu
       const lastRow = rows[lastMember[lastMember.length - 1]];
       if (lastRow.exerciseId === r.exerciseId) lastMember.push(r.index);
       else last.members.push([r.index]);
-    } else if (!g && last && !last.group && rows[last.members[0][last.members[0].length - 1]].exerciseId === r.exerciseId) {
+    } else if (
+      !g &&
+      last &&
+      !last.group &&
+      rows[last.members[0][last.members[0].length - 1]].exerciseId === r.exerciseId
+    ) {
       last.members[0].push(r.index);
     } else {
       groups.push({ group: g, members: [[r.index]] });
     }
   }
   return groups.map((g) => {
-    const queues = g.members.map((m) => m.flatMap((ri) => Array.from({ length: rows[ri].sets }, (_, s) => ({ rowIndex: ri, setIndex: s }))));
+    const queues = g.members.map((m) =>
+      m.flatMap((ri) => Array.from({ length: rows[ri].sets }, (_, s) => ({ rowIndex: ri, setIndex: s }))),
+    );
     const slots: SetSlot[] = [];
     const max = Math.max(...queues.map((q) => q.length));
     for (let i = 0; i < max; i++) for (const q of queues) if (q[i]) slots.push(q[i]);

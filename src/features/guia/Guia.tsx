@@ -6,7 +6,11 @@ import { MUSCLE_NAMES } from '../../domain/training';
 import { Markdown } from '../../ui/Markdown';
 import { Empty, Icon, Page } from '../../ui/ui';
 
-const files = import.meta.glob('../../content/guia/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const files = import.meta.glob('../../content/guia/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
 
 export const CHAPTERS = Object.entries(files)
   .map(([path, text]) => {
@@ -95,11 +99,7 @@ function Chapter() {
   );
 }
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 function Library() {
   const program = useProgram();
@@ -110,12 +110,20 @@ function Library() {
     const nq = norm(q);
     return nq ? all.filter((e) => norm(`${e.name} ${e.pattern} ${e.equipment}`).includes(nq)) : all;
   }, [program, q]);
-  const groups = (Object.keys(CATEGORY) as Exercise['category'][]).map((c) => [c, list.filter((e) => e.category === c)] as const).filter(([, l]) => l.length);
+  const groups = (Object.keys(CATEGORY) as Exercise['category'][])
+    .map((c) => [c, list.filter((e) => e.category === c)] as const)
+    .filter(([, l]) => l.length);
   return (
     <Page title="Ejercicios" back={() => nav('/guia')}>
       <label className="mb-4 block">
         <span className="sr-only">Buscar ejercicio</span>
-        <input className="field w-full" type="search" placeholder="Buscar por nombre, patrón o equipo" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input
+          className="field w-full"
+          type="search"
+          placeholder="Buscar por nombre, patrón o equipo"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
       </label>
       {groups.length === 0 && <Empty>Sin resultados.</Empty>}
       {groups.map(([c, l]) => (
@@ -175,7 +183,9 @@ function ExerciseDetail() {
       </div>
       {muscles.length > 0 && (
         <div className="mb-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-muted">Músculos (para el conteo de volumen)</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-muted">
+            Músculos (para el conteo de volumen)
+          </p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {muscles.map(([m, w]) => (
               <li key={m} className="chip">
@@ -185,13 +195,18 @@ function ExerciseDetail() {
           </ul>
         </div>
       )}
-      <a className="btn mb-2 w-full" href={e.videoUrl} target="_blank" rel="noopener noreferrer">
+      <a className="btn-primary mb-2 w-full" href={e.videoUrl} target="_blank" rel="noopener noreferrer">
         Buscar video en YouTube
       </a>
-      <p className="mb-4 text-xs text-muted">Es una búsqueda general, no un video avalado: mira dos o tres resultados y quédate con los que coincidan con la nota técnica. Requiere internet.</p>
+      <p className="mb-4 text-xs text-muted">
+        Es una búsqueda general, no un video avalado: mira dos o tres resultados y quédate con los que
+        coincidan con la nota técnica. Requiere internet.
+      </p>
       {uses.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase text-muted">En el programa ({weeks.length} semanas)</p>
+          <p className="mb-2 text-xs font-semibold uppercase text-muted">
+            En el programa ({weeks.length} semanas)
+          </p>
           <ul className="num max-h-72 space-y-1 overflow-y-auto text-sm">
             {uses.map((u, i) => (
               <li key={i} className="flex justify-between rounded-lg bg-surface px-3 py-1.5">

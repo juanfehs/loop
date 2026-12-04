@@ -22,7 +22,12 @@ export function inline(text: string, key = 'i'): ReactNode[] {
       const safe = /^(https:|#)/.test(href);
       out.push(
         safe ? (
-          <a key={k} href={href} target={href.startsWith('#') ? undefined : '_blank'} rel="noopener noreferrer">
+          <a
+            key={k}
+            href={href}
+            target={href.startsWith('#') ? undefined : '_blank'}
+            rel="noopener noreferrer"
+          >
             {inline(m[5], k)}
           </a>
         ) : (
@@ -100,7 +105,8 @@ export function blocks(md: string): ReactNode[] {
     if (/^(- |\d+\. )/.test(l)) {
       const ordered = /^\d+\. /.test(l);
       const items: string[] = [];
-      while (i < lines.length && /^(- |\d+\. )/.test(lines[i])) items.push(lines[i++].replace(/^(- |\d+\. )/, ''));
+      while (i < lines.length && /^(- |\d+\. )/.test(lines[i]))
+        items.push(lines[i++].replace(/^(- |\d+\. )/, ''));
       const List = ordered ? 'ol' : 'ul';
       out.push(
         <List key={key}>
@@ -112,7 +118,8 @@ export function blocks(md: string): ReactNode[] {
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{1,3} |>|\||- |\d+\. )/.test(lines[i])) para.push(lines[i++]);
+    while (i < lines.length && lines[i].trim() && !/^(#{1,3} |>|\||- |\d+\. )/.test(lines[i]))
+      para.push(lines[i++]);
     out.push(<p key={key}>{inline(para.join(' '), key)}</p>);
   }
   return out;

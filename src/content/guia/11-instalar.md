@@ -7,6 +7,7 @@
 
 > **Importante: tus datos viven en el ícono**
 > Los datos que registras desde el ícono instalado y los que registras en Safari están separados: el iPhone los guarda en lugares distintos. Instala primero y registra siempre desde el ícono.
+>
 > - Tus datos solo están en este iPhone. Haz un respaldo cifrado en GitHub o exporta un JSON de vez en cuando (Ajustes).
 > - Si borras la app de la pantalla de inicio, se borran sus datos.
 

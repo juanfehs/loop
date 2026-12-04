@@ -27,7 +27,8 @@ const paths: Record<string, string> = {
   camera: 'M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   glove: 'M7 21h9v-5l3-4V7a2 2 0 0 0-4 0V5a2 2 0 0 0-4 0 2 2 0 0 0-4 0v8l-2-2a2 2 0 0 0-3 3l5 5z',
   pill: 'M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7zM8.5 8.5l7 7',
-  heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
+  heart:
+    'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
   ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   share: 'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5',
@@ -46,7 +47,17 @@ const paths: Record<string, string> = {
   weights: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
 };
 
-export function Icon({ name, size = 22, className = '', label }: { name: keyof typeof paths | string; size?: number; className?: string; label?: string }) {
+export function Icon({
+  name,
+  size = 22,
+  className = '',
+  label,
+}: {
+  name: keyof typeof paths | string;
+  size?: number;
+  className?: string;
+  label?: string;
+}) {
   return (
     <svg
       width={size}
@@ -69,7 +80,17 @@ export function Icon({ name, size = 22, className = '', label }: { name: keyof t
 
 /* ---------- Hoja inferior ---------- */
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -116,7 +137,11 @@ export function Info({ children, label = 'Cómo se calcula' }: { children: React
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="inline-flex h-11 w-11 items-center justify-center text-muted" aria-label={label} onClick={() => setOpen(true)}>
+      <button
+        className="inline-flex h-11 w-11 items-center justify-center text-muted"
+        aria-label={label}
+        onClick={() => setOpen(true)}
+      >
         <Icon name="info" size={18} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -128,7 +153,21 @@ export function Info({ children, label = 'Cómo se calcula' }: { children: React
 
 /* ---------- Anillo ---------- */
 
-export function Ring({ value, max, label, sub, color = '#C4622D', size = 76 }: { value: number; max: number; label: string; sub: string; color?: string; size?: number }) {
+export function Ring({
+  value,
+  max,
+  label,
+  sub,
+  color = '#C4622D',
+  size = 76,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  sub: string;
+  color?: string;
+  size?: number;
+}) {
   const r = size / 2 - 6;
   const c = 2 * Math.PI * r;
   const p = max > 0 ? Math.min(1, value / max) : 0;
@@ -174,7 +213,13 @@ export function ChipScale({
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <button key={o.v} type="button" className="chip num" aria-pressed={value === o.v} onClick={() => onChange(o.v)}>
+        <button
+          key={o.v}
+          type="button"
+          className="chip num"
+          aria-pressed={value === o.v}
+          onClick={() => onChange(o.v)}
+        >
           {o.t}
         </button>
       ))}
@@ -182,21 +227,46 @@ export function ChipScale({
   );
 }
 
-export const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => ({ v: a + i, t: String(a + i) }));
+export const range = (a: number, b: number) =>
+  Array.from({ length: b - a + 1 }, (_, i) => ({ v: a + i, t: String(a + i) }));
 
 /* ---------- Stepper numérico ---------- */
 
-export function Stepper({ value, onChange, step, min = 0, label, suffix }: { value: number; onChange: (v: number) => void; step: number; min?: number; label: string; suffix?: string }) {
+export function Stepper({
+  value,
+  onChange,
+  step,
+  min = 0,
+  label,
+  suffix,
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  step: number;
+  min?: number;
+  label: string;
+  suffix?: string;
+}) {
   return (
     <div className="flex items-center gap-2" role="group" aria-label={label}>
-      <button type="button" className="btn-ghost w-14 text-xl" aria-label={`${label} menos ${step}`} onClick={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}>
+      <button
+        type="button"
+        className="btn-ghost w-14 text-xl"
+        aria-label={`${label} menos ${step}`}
+        onClick={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}
+      >
         −
       </button>
       <div className="num min-w-[84px] text-center text-2xl font-bold" aria-live="polite">
         {value}
         {suffix && <span className="ml-1 text-base text-muted">{suffix}</span>}
       </div>
-      <button type="button" className="btn-ghost w-14 text-xl" aria-label={`${label} más ${step}`} onClick={() => onChange(Math.round((value + step) * 100) / 100)}>
+      <button
+        type="button"
+        className="btn-ghost w-14 text-xl"
+        aria-label={`${label} más ${step}`}
+        onClick={() => onChange(Math.round((value + step) * 100) / 100)}
+      >
         +
       </button>
     </div>
@@ -226,9 +296,15 @@ export function Toaster() {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4"
+      aria-live="polite"
+    >
       {items.map((t) => (
-        <div key={t.id} className="pop pointer-events-auto flex items-center gap-3 rounded-xl bg-raised px-4 py-3 text-sm shadow-lg ring-1 ring-line">
+        <div
+          key={t.id}
+          className="pop pointer-events-auto flex items-center gap-3 rounded-xl bg-raised px-4 py-3 text-sm shadow-lg ring-1 ring-line"
+        >
           <span>{t.text}</span>
           {t.action && (
             <button
@@ -249,7 +325,15 @@ export function Toaster() {
 
 /* ---------- Varios ---------- */
 
-export function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+export function Section({
+  title,
+  children,
+  right,
+}: {
+  title: string;
+  children: ReactNode;
+  right?: ReactNode;
+}) {
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between">
@@ -265,7 +349,17 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{children}</p>;
 }
 
-export function Page({ title, children, back, right }: { title: string; children: ReactNode; back?: () => void; right?: ReactNode }) {
+export function Page({
+  title,
+  children,
+  back,
+  right,
+}: {
+  title: string;
+  children: ReactNode;
+  back?: () => void;
+  right?: ReactNode;
+}) {
   return (
     <div className="mx-auto max-w-xl px-4 pb-32">
       <header className="safe-top sticky top-0 z-20 -mx-4 mb-3 flex items-center gap-2 bg-ink/95 px-4 py-3 backdrop-blur">

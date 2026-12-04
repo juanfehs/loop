@@ -2,14 +2,14 @@
 
 Las cargas de las tablas son la guía; el RIR manda.
 
-| Situación | Qué haces |
-| --- | --- |
-| El top set salió rápido, RIR 3 o más | La semana siguiente suma 2.5 kg a lo que dice la tabla |
-| El top set salió a RIR 0 o se rompió la técnica | Repite esa carga la semana siguiente |
-| Accesorio: todas las series llegan al tope del rango con el RIR indicado | Sube 2.5 kg o la siguiente mancuerna y vuelve al mínimo del rango |
-| Dos sesiones seguidas mucho más débil, mal sueño o dolor articular | Adelanta una semana de descarga como la semana 8 |
-| Sparring duro el martes o el jueves | Al día siguiente quita 1 serie a cada ejercicio, pero no el calentamiento ni el core |
-| Faltaste a una sesión | Haz solo los básicos de ese día en la siguiente sesión y sigue el orden; nunca juntes dos días de gimnasio seguidos |
+| Situación                                                                | Qué haces                                                                                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| El top set salió rápido, RIR 3 o más                                     | La semana siguiente suma 2.5 kg a lo que dice la tabla                                                              |
+| El top set salió a RIR 0 o se rompió la técnica                          | Repite esa carga la semana siguiente                                                                                |
+| Accesorio: todas las series llegan al tope del rango con el RIR indicado | Sube 2.5 kg o la siguiente mancuerna y vuelve al mínimo del rango                                                   |
+| Dos sesiones seguidas mucho más débil, mal sueño o dolor articular       | Adelanta una semana de descarga como la semana 8                                                                    |
+| Sparring duro el martes o el jueves                                      | Al día siguiente quita 1 serie a cada ejercicio, pero no el calentamiento ni el core                                |
+| Faltaste a una sesión                                                    | Haz solo los básicos de ese día en la siguiente sesión y sigue el orden; nunca juntes dos días de gimnasio seguidos |
 
 ### Press inclinado y militar
 

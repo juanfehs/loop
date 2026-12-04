@@ -1,8 +1,19 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  HashRouter,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { applyTheme, ProgramProvider, useProgram, useSettings } from './context';
 import { Icon, Toaster } from '../ui/ui';
 import { UpdatePrompt } from './UpdatePrompt';
+import { ErrorBoundary } from './ErrorBoundary';
 import { InstallGuide } from './InstallGuide';
 import { Onboarding } from '../features/onboarding/Onboarding';
 import { Hoy } from '../features/hoy/Hoy';
@@ -49,23 +60,39 @@ function Shell() {
       <InstallGuide />
       <UpdatePrompt />
       {!inSession && <ResumeSessionBanner />}
-      <Suspense fallback={<div className="p-6 text-muted" role="status">Cargando…</div>}>
-        <Routes>
-          <Route path="/" element={<Hoy onQuick={(kind) => setQuick({ open: true, kind })} />} />
-          <Route path="/plan/*" element={<Plan />} />
-          <Route path="/entreno/hoy" element={<StartTodaySession />} />
-          <Route path="/entreno/:id" element={<SessionScreen />} />
-          <Route path="/progreso/*" element={<Progreso />} />
-          <Route path="/guia/*" element={<Guia />} />
-          <Route path="/ajustes" element={<Ajustes />} />
-          <Route path="/revision" element={<Revision />} />
-          <Route path="/checkin" element={<Checkin />} />
-          <Route path="/fotos" element={<Fotos />} />
-          <Route path="/registro/:tipo" element={<RegistroRoute onOpen={(kind, ml) => setQuick({ open: true, kind, ml })} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-      <QuickSheet open={quick.open} initial={quick.kind} ml={quick.ml} onClose={() => setQuick({ open: false })} />
+      <ErrorBoundary resetKey={loc.pathname}>
+        <Suspense
+          fallback={
+            <div className="p-6 text-muted" role="status">
+              Cargando…
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Hoy onQuick={(kind) => setQuick({ open: true, kind })} />} />
+            <Route path="/plan/*" element={<Plan />} />
+            <Route path="/entreno/hoy" element={<StartTodaySession />} />
+            <Route path="/entreno/:id" element={<SessionScreen />} />
+            <Route path="/progreso/*" element={<Progreso />} />
+            <Route path="/guia/*" element={<Guia />} />
+            <Route path="/ajustes" element={<Ajustes />} />
+            <Route path="/revision" element={<Revision />} />
+            <Route path="/checkin" element={<Checkin />} />
+            <Route path="/fotos" element={<Fotos />} />
+            <Route
+              path="/registro/:tipo"
+              element={<RegistroRoute onOpen={(kind, ml) => setQuick({ open: true, kind, ml })} />}
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+      <QuickSheet
+        open={quick.open}
+        initial={quick.kind}
+        ml={quick.ml}
+        onClose={() => setQuick({ open: false })}
+      />
       {!inSession && <BottomNav onPlus={() => setQuick({ open: true })} />}
       <Toaster />
     </>
@@ -102,19 +129,28 @@ function BottomNav({ onPlus }: { onPlus: () => void }) {
     <NavLink
       to={to}
       end={to === '/'}
-      className={({ isActive }) => `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent-text' : 'text-muted'}`}
+      className={({ isActive }) =>
+        `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent-text' : 'text-muted'}`
+      }
     >
       <Icon name={icon} />
       {label}
     </NavLink>
   );
   return (
-    <nav aria-label="Navegación principal" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur">
+    <nav
+      aria-label="Navegación principal"
+      className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur"
+    >
       <div className="mx-auto flex max-w-xl items-center px-2">
         {item('/', 'home', 'Hoy')}
         {item('/plan', 'plan', 'Plan')}
         <div className="flex flex-1 justify-center">
-          <button aria-label="Registro rápido" onClick={onPlus} className="-mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg ring-4 ring-ink">
+          <button
+            aria-label="Registro rápido"
+            onClick={onPlus}
+            className="-mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg ring-4 ring-ink"
+          >
             <Icon name="plus" size={30} />
           </button>
         </div>

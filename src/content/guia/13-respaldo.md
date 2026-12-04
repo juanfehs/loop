@@ -26,6 +26,7 @@ Loop puede guardar una copia cifrada de tus datos en un repositorio **privado** 
 Cada respaldo crea `backups/AAAA-MM-DD_HHmm.json.enc` y actualiza `backups/latest.json.enc`. Las fotos solo se incluyen si activas **Incluir fotos**.
 
 > **Qué nunca sale del iPhone**
+>
 > - El token: se guarda solo en este dispositivo y no va en exportaciones ni en respaldos.
 > - Tu frase de cifrado: no se guarda en ninguna parte.
 > - Loop no usa analítica ni servidores propios. Solo se conecta a GitHub (respaldo) y a Open Food Facts (escáner).

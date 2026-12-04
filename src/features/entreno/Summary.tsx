@@ -12,15 +12,25 @@ import { prCardBlob, shareOrDownload } from './prCard';
 export function Summary({ session }: { session: Session }) {
   const program = useProgram();
   const adjs = useLoadAdjustments();
-  const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
+  const sets =
+    useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
   const prs = useLiveQuery(() => sessionPRs(program, session.id!), [session.id, sets.length]) ?? [];
   const rows = effectiveRows(program, session.week, session.day, adjs);
   const planned = rows.reduce((a, r) => a + r.sets, 0);
   const tonnage = sets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0);
-  const mains = [...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId))];
+  const mains = [
+    ...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId)),
+  ];
 
   return (
-    <Page title="Resumen de la sesión" right={<Link to="/" className="btn-ghost btn-sm">Hoy</Link>}>
+    <Page
+      title="Resumen de la sesión"
+      right={
+        <Link to="/" className="btn-ghost btn-sm">
+          Hoy
+        </Link>
+      }
+    >
       <div className="space-y-4">
         <section className="card">
           <p className="text-sm text-muted">
@@ -97,7 +107,9 @@ export function Summary({ session }: { session: Session }) {
             <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">e1RM de hoy</h2>
             <ul className="num space-y-1 text-sm">
               {mains.map((id) => {
-                const best = sets.filter((s) => s.exerciseId === id).sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
+                const best = sets
+                  .filter((s) => s.exerciseId === id)
+                  .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
                 const ex = program.exercises[id];
                 const v = (best.e1rm ?? 0) - (ex.bodyweightLoad ? (best.bodyweightKg ?? 0) : 0);
                 return (

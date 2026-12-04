@@ -6,7 +6,11 @@ export interface WeightPoint {
 }
 
 /** Tendencia EMA diaria: t = t_ayer + 0.1 × (peso − t_ayer). Sin pesaje, la tendencia se mantiene. */
-export function weightTrend(points: WeightPoint[], until?: DayKey, alpha = 0.1): { date: DayKey; trend: number; kg?: number }[] {
+export function weightTrend(
+  points: WeightPoint[],
+  until?: DayKey,
+  alpha = 0.1,
+): { date: DayKey; trend: number; kg?: number }[] {
   const sorted = [...points].filter((p) => p.kg > 0).sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!sorted.length) return [];
   const byDate = new Map(sorted.map((p) => [p.date, p.kg]));
@@ -48,7 +52,12 @@ export function weightRate(trend: { date: DayKey; trend: number }[], days = 21) 
   return { perDay: slope, perWeek: slope * 7, perMonth: slope * 30.44, n: tail.length };
 }
 
-export function projectDate(currentTrend: number, perDay: number, target: number, today: DayKey): DayKey | null {
+export function projectDate(
+  currentTrend: number,
+  perDay: number,
+  target: number,
+  today: DayKey,
+): DayKey | null {
   if (currentTrend >= target) return today;
   if (!(perDay > 0)) return null;
   const days = Math.ceil((target - currentTrend) / perDay);
@@ -80,31 +89,52 @@ export function nutritionDecision(
   weights: WeightPoint[],
   waists: { date: DayKey; cm: number }[],
   today: DayKey,
-  rule = { noGainWeeks: 2, tooFastKgPerWeek: 0.5, waistCmPerMonth: 2, noGainAction: 'Suma 150-200 kcal (ej. avena y banano en el batido).', tooFastAction: 'Quita 150-200 kcal.' },
+  rule = {
+    noGainWeeks: 2,
+    tooFastKgPerWeek: 0.5,
+    waistCmPerMonth: 2,
+    noGainAction: 'Suma 150-200 kcal (ej. avena y banano en el batido).',
+    tooFastAction: 'Quita 150-200 kcal.',
+  },
 ): NutritionDecision {
   const currentMonday = mondayOf(today);
   const weeks = weeklyAverages(weights).filter((w) => w.monday < currentMonday);
   const sorted = [...waists].sort((a, b) => (a.date < b.date ? -1 : 1));
   const lastWaist = sorted[sorted.length - 1];
   if (lastWaist) {
-    const ref = [...sorted].reverse().find((w) => diffDays(w.date, lastWaist.date) >= 28 && diffDays(w.date, lastWaist.date) <= 35);
+    const ref = [...sorted]
+      .reverse()
+      .find((w) => diffDays(w.date, lastWaist.date) >= 28 && diffDays(w.date, lastWaist.date) <= 35);
     if (ref && lastWaist.cm - ref.cm > rule.waistCmPerMonth)
-      return { action: 'quitar', text: rule.tooFastAction, reason: `La cintura subió ${(lastWaist.cm - ref.cm).toFixed(1)} cm en 4 semanas.` };
+      return {
+        action: 'quitar',
+        text: rule.tooFastAction,
+        reason: `La cintura subió ${(lastWaist.cm - ref.cm).toFixed(1)} cm en 4 semanas.`,
+      };
   }
   if (weeks.length >= 2) {
     const a = weeks[weeks.length - 2];
     const b = weeks[weeks.length - 1];
     if (diffDays(a.monday, b.monday) === 7 && b.avg - a.avg > rule.tooFastKgPerWeek)
-      return { action: 'quitar', text: rule.tooFastAction, reason: `El promedio semanal subió ${(b.avg - a.avg).toFixed(2)} kg en una semana.` };
+      return {
+        action: 'quitar',
+        text: rule.tooFastAction,
+        reason: `El promedio semanal subió ${(b.avg - a.avg).toFixed(2)} kg en una semana.`,
+      };
   }
   if (weeks.length >= rule.noGainWeeks + 1) {
     const tail = weeks.slice(-(rule.noGainWeeks + 1));
     const consecutive = tail.every((w, i) => i === 0 || diffDays(tail[i - 1].monday, w.monday) === 7);
     const noGain = tail.every((w, i) => i === 0 || w.avg <= tail[i - 1].avg);
     if (consecutive && noGain)
-      return { action: 'sumar', text: rule.noGainAction, reason: `${rule.noGainWeeks} semanas seguidas sin subir el promedio semanal.` };
+      return {
+        action: 'sumar',
+        text: rule.noGainAction,
+        reason: `${rule.noGainWeeks} semanas seguidas sin subir el promedio semanal.`,
+      };
   }
-  if (weeks.length < 2) return { action: 'mantener', text: 'Mantén.', reason: 'Aún no hay 2 semanas completas de pesajes.' };
+  if (weeks.length < 2)
+    return { action: 'mantener', text: 'Mantén.', reason: 'Aún no hay 2 semanas completas de pesajes.' };
   return { action: 'mantener', text: 'Mantén.', reason: 'El ritmo está dentro de lo esperado.' };
 }
 
@@ -127,7 +157,8 @@ export function waterTargetL(
   opts: { gym: boolean; kickboxing: boolean },
   t = { waterLBase: 3.0, waterLGymBonus: 0.5, waterLKickboxingBonus: 0.75, waterLMax: 4.0 },
 ): number {
-  const v = t.waterLBase + (opts.gym ? t.waterLGymBonus : 0) + (opts.kickboxing ? t.waterLKickboxingBonus : 0);
+  const v =
+    t.waterLBase + (opts.gym ? t.waterLGymBonus : 0) + (opts.kickboxing ? t.waterLKickboxingBonus : 0);
   return Math.min(t.waterLMax, v);
 }
 

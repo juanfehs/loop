@@ -5,9 +5,27 @@ import { useCalendar, useLoadAdjustments, useProgram, useToday } from '../../app
 import { db } from '../../data/db';
 import { undoSuggestion } from '../../data/repo';
 import { planFor, type CalendarAdjustment, type TimelineEntry } from '../../domain/calendar';
-import { addDays, formatDate, formatDateLong, isValidKey, mondayOf, parseKey, monthShort, WEEKDAYS } from '../../domain/dates';
+import {
+  addDays,
+  formatDate,
+  formatDateLong,
+  isValidKey,
+  mondayOf,
+  parseKey,
+  monthShort,
+  WEEKDAYS,
+} from '../../domain/dates';
 import { holidayName } from '../../domain/holidays';
-import { BLOCK_COLORS, blockOf, displayPrescription, effectiveRows, loadText, noteText, setsRepsText, weekInfo } from '../../domain/program';
+import {
+  BLOCK_COLORS,
+  blockOf,
+  displayPrescription,
+  effectiveRows,
+  loadText,
+  noteText,
+  setsRepsText,
+  weekInfo,
+} from '../../domain/program';
 import type { DayId } from '../../data/programSchema';
 import { Icon, Page, Section, Sheet, toast } from '../../ui/ui';
 
@@ -24,7 +42,9 @@ export default function Plan() {
 const range = (m: string) => {
   const a = parseKey(m);
   const b = parseKey(addDays(m, 4));
-  return a.m === b.m ? `${a.d}-${b.d} ${monthShort(a.m)}` : `${a.d} ${monthShort(a.m)}-${b.d} ${monthShort(b.m)}`;
+  return a.m === b.m
+    ? `${a.d}-${b.d} ${monthShort(a.m)}`
+    : `${a.d} ${monthShort(a.m)}-${b.d} ${monthShort(b.m)}`;
 };
 
 function PlanHome() {
@@ -77,14 +97,20 @@ function PlanHome() {
         </Section>
 
         <Section title="Ajustes aceptados">
-          {!adjs.length && !calAdjs.length && <p className="text-sm text-muted">Sin ajustes: estás siguiendo el plan tal cual.</p>}
+          {!adjs.length && !calAdjs.length && (
+            <p className="text-sm text-muted">Sin ajustes: estás siguiendo el plan tal cual.</p>
+          )}
           <ul className="space-y-2">
             {adjs.map((a) => {
               const s = accepted.find((x) => x.loadAdjustmentId === a.id);
               return (
                 <li key={a.id} className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm">
                   <span className="flex-1">
-                    <b>{program.exercises[a.exerciseId]?.name}</b>: {a.deltaKg !== undefined ? `${a.deltaKg > 0 ? '+' : ''}${a.deltaKg} kg` : `${a.absoluteKg} kg`} · semana {a.fromWeek}
+                    <b>{program.exercises[a.exerciseId]?.name}</b>:{' '}
+                    {a.deltaKg !== undefined
+                      ? `${a.deltaKg > 0 ? '+' : ''}${a.deltaKg} kg`
+                      : `${a.absoluteKg} kg`}{' '}
+                    · semana {a.fromWeek}
                     {a.toWeek && a.toWeek !== a.fromWeek ? `-${a.toWeek}` : a.toWeek ? '' : ' en adelante'}
                     <span className="block text-xs text-muted">{a.reason}</span>
                   </span>
@@ -156,7 +182,11 @@ function WeekRow({ t, current }: { t: TimelineEntry; current: boolean }) {
         className={`flex items-center gap-3 rounded-xl p-3 ${current ? 'bg-raised ring-2 ring-b2' : 'bg-surface'}`}
         aria-current={current ? 'date' : undefined}
       >
-        <span className="h-10 w-1.5 rounded-full" style={{ background: BLOCK_COLORS[b?.block ?? 1] }} aria-hidden />
+        <span
+          className="h-10 w-1.5 rounded-full"
+          style={{ background: BLOCK_COLORS[b?.block ?? 1] }}
+          aria-hidden
+        />
         <span className="num w-8 text-xl font-bold">{t.week}</span>
         <span className="flex-1">
           <span className="block font-semibold">
@@ -183,8 +213,15 @@ export function BlocksDiagram() {
         {program.blocks.map((b) => {
           const cp = program.bodyweightCheckpoints.find((c) => c.week === b.weeks[1]);
           return (
-            <div key={b.block} className={`rounded-2xl p-3 ${b.block === 4 ? 'ring-2 ring-b2' : 'ring-1 ring-line'}`} style={{ background: `${BLOCK_COLORS[b.block]}22` }}>
-              <p className="text-xs font-bold uppercase" style={{ color: BLOCK_COLORS[b.block] === '#3E5C76' ? undefined : BLOCK_COLORS[b.block] }}>
+            <div
+              key={b.block}
+              className={`rounded-2xl p-3 ${b.block === 4 ? 'ring-2 ring-b2' : 'ring-1 ring-line'}`}
+              style={{ background: `${BLOCK_COLORS[b.block]}22` }}
+            >
+              <p
+                className="text-xs font-bold uppercase"
+                style={{ color: BLOCK_COLORS[b.block] === '#3E5C76' ? undefined : BLOCK_COLORS[b.block] }}
+              >
                 {b.block} · {b.name}
               </p>
               <p className="num text-xs text-muted">
@@ -216,14 +253,21 @@ function WeekView() {
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
   if (!cal || !monday) return null;
   const t = cal.timeline.find((x) => x.monday === monday);
-  if (!t || t.kind !== 'week') return <Page title="Semana" back={() => nav('/plan')}>No encontré esa semana.</Page>;
+  if (!t || t.kind !== 'week')
+    return (
+      <Page title="Semana" back={() => nav('/plan')}>
+        No encontré esa semana.
+      </Page>
+    );
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const w = weekInfo(program, t.week)!;
   const b = blockOf(program, t.week)!;
 
   const addCal = async (a: CalendarAdjustment) => {
     await db.calendarAdjustments.add(a);
-    toast('Calendario actualizado', { label: 'Deshacer', run: () =>
+    toast('Calendario actualizado', {
+      label: 'Deshacer',
+      run: () =>
         void db.calendarAdjustments
           .orderBy('id')
           .last()
@@ -236,13 +280,20 @@ function WeekView() {
   return (
     <Page title={`Semana ${t.week}`} back={() => nav('/plan')}>
       <div className="space-y-4">
-        <div className="rounded-xl p-3 text-center font-semibold text-white" style={{ background: '#13233F' }}>
+        <div
+          className="rounded-xl p-3 text-center font-semibold text-white"
+          style={{ background: '#13233F' }}
+        >
           SEMANA {t.week} | {w.name}
-          <span className="block text-xs font-normal text-slate-300">{formatDateLong(monday)} · Bloque {b.block} – {b.name}</span>
+          <span className="block text-xs font-normal text-slate-300">
+            {formatDateLong(monday)} · Bloque {b.block} – {b.name}
+          </span>
         </div>
         <p className="text-sm text-muted">{b.method}</p>
         {b.checkpoint && t.week === 7 && <p className="rounded-xl bg-surface p-3 text-sm">{b.checkpoint}</p>}
-        {b.testProtocol && t.week === 16 && <p className="rounded-xl bg-surface p-3 text-sm">{b.testProtocol}</p>}
+        {b.testProtocol && t.week === 16 && (
+          <p className="rounded-xl bg-surface p-3 text-sm">{b.testProtocol}</p>
+        )}
         <ul className="space-y-2">
           {days.map((d) => {
             const p = planFor(d, cal.cfg, cal.timeline);
@@ -251,7 +302,8 @@ function WeekView() {
               <li key={d} className="rounded-xl bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex-1">
-                    <span className="font-semibold">{WEEKDAYS[days.indexOf(d)]}</span> <span className="num text-sm text-muted">{formatDate(d)}</span>
+                    <span className="font-semibold">{WEEKDAYS[days.indexOf(d)]}</span>{' '}
+                    <span className="num text-sm text-muted">{formatDate(d)}</span>
                     {h && <span className="ml-1 text-xs text-warn">Festivo: {h}</span>}
                   </span>
                   {p.kind === 'gym' && (
@@ -259,37 +311,64 @@ function WeekView() {
                       <Link to={`/plan/sesion/${p.week}/${p.day}`} className="btn-ghost btn-sm">
                         Día {p.day}
                       </Link>
-                      <button className="btn-ghost btn-sm" onClick={() => setMoveFrom(p.movedFrom ?? d)} aria-label={`Mover la sesión del ${formatDate(d)}`}>
+                      <button
+                        className="btn-ghost btn-sm"
+                        onClick={() => setMoveFrom(p.movedFrom ?? d)}
+                        aria-label={`Mover la sesión del ${formatDate(d)}`}
+                      >
                         Mover
                       </button>
                     </>
                   )}
                 </div>
                 <p className="text-sm text-muted">
-                  {p.kind === 'gym' && `${program.dayTemplates[p.day].name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
+                  {p.kind === 'gym' &&
+                    `${program.dayTemplates[p.day].name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
                   {p.kind === 'kickboxing' && 'Kickboxing'}
-                  {p.kind === 'rest' && (p.movedTo ? `Sesión movida al ${formatDate(p.movedTo)}` : 'Descanso')}
+                  {p.kind === 'rest' &&
+                    (p.movedTo ? `Sesión movida al ${formatDate(p.movedTo)}` : 'Descanso')}
                 </p>
               </li>
             );
           })}
         </ul>
         <div className="grid grid-cols-2 gap-2">
-          <button className="btn-ghost" onClick={() => addCal({ kind: 'pause', monday, createdAt: Date.now(), note: 'Pausada a mano' })}>
+          <button
+            className="btn-ghost"
+            onClick={() => addCal({ kind: 'pause', monday, createdAt: Date.now(), note: 'Pausada a mano' })}
+          >
             Pausar esta semana
           </button>
-          <button className="btn-ghost" onClick={() => addCal({ kind: 'repeat', week: t.week, createdAt: Date.now() })}>
+          <button
+            className="btn-ghost"
+            onClick={() => addCal({ kind: 'repeat', week: t.week, createdAt: Date.now() })}
+          >
             Repetir semana {t.week}
           </button>
         </div>
-        <p className="text-xs text-muted">Pausar corre todo el plan una semana (útil en Semana Santa si el gimnasio cierra). Todo se puede deshacer desde Plan.</p>
+        <p className="text-xs text-muted">
+          Pausar corre todo el plan una semana (útil en Semana Santa si el gimnasio cierra). Todo se puede
+          deshacer desde Plan.
+        </p>
       </div>
-      <MoveSheet from={moveFrom} onClose={() => setMoveFrom(null)} onMove={(to) => moveFrom && addCal({ kind: 'move', from: moveFrom, to, createdAt: Date.now() })} />
+      <MoveSheet
+        from={moveFrom}
+        onClose={() => setMoveFrom(null)}
+        onMove={(to) => moveFrom && addCal({ kind: 'move', from: moveFrom, to, createdAt: Date.now() })}
+      />
     </Page>
   );
 }
 
-function MoveSheet({ from, onClose, onMove }: { from: string | null; onClose: () => void; onMove: (to: string) => void }) {
+function MoveSheet({
+  from,
+  onClose,
+  onMove,
+}: {
+  from: string | null;
+  onClose: () => void;
+  onMove: (to: string) => void;
+}) {
   const [to, setTo] = useState('');
   return (
     <Sheet open={!!from} onClose={onClose} title="Mover sesión">
@@ -297,7 +376,14 @@ function MoveSheet({ from, onClose, onMove }: { from: string | null; onClose: ()
       <label htmlFor="mv" className="label">
         Nuevo día
       </label>
-      <input id="mv" type="date" className="field" value={to} min={from ?? undefined} onChange={(e) => setTo(e.target.value)} />
+      <input
+        id="mv"
+        type="date"
+        className="field"
+        value={to}
+        min={from ?? undefined}
+        onChange={(e) => setTo(e.target.value)}
+      />
       <button
         className="btn-primary mt-3 w-full"
         disabled={!isValidKey(to) || to === from}
@@ -321,12 +407,18 @@ export function SessionTable() {
   const d = day as DayId;
   const rows = effectiveRows(program, w, d, adjs);
   const t = program.dayTemplates[d];
-  if (!rows.length) return <Page title="Sesión" back={() => nav(-1)}>No hay sesión.</Page>;
+  if (!rows.length)
+    return (
+      <Page title="Sesión" back={() => nav(-1)}>
+        No hay sesión.
+      </Page>
+    );
   const showCardio = t.optionalCardio && !program.optional.cardio.skipWeeks.includes(w);
   return (
     <Page title={`S${w} · Día ${d}`} back={() => nav(-1)}>
       <h2 className="mb-2">
-        <span className="font-bold text-accent-text">{t.weekdayName}</span> <span className="text-muted">– {t.name}</span>
+        <span className="font-bold text-accent-text">{t.weekdayName}</span>{' '}
+        <span className="text-muted">– {t.name}</span>
       </h2>
       <div className="-mx-4 overflow-x-auto px-4">
         <table className="w-full min-w-[620px] text-sm" aria-label={`Sesión semana ${w} día ${d}`}>
@@ -348,14 +440,21 @@ export function SessionTable() {
               <td className="p-2 text-muted">Ver Protocolos estándar</td>
             </tr>
             {rows.map((r) => (
-              <tr key={r.index} className="border-b border-line align-top" data-raw={r.raw} data-shown={displayPrescription(r)}>
+              <tr
+                key={r.index}
+                className="border-b border-line align-top"
+                data-raw={r.raw}
+                data-shown={displayPrescription(r)}
+              >
                 <td className="p-2">
                   {r.role === 'backoff' ? (
                     <span className="pl-3 italic text-muted">Backoff</span>
                   ) : (
                     <>
                       <span className={r.role === 'top' ? 'font-bold text-[#7FA3C4]' : ''}>
-                        {r.exercise.superset && <span className="text-accent-text">{r.exercise.superset} </span>}
+                        {r.exercise.superset && (
+                          <span className="text-accent-text">{r.exercise.superset} </span>
+                        )}
                         {r.label}
                       </span>
                       {r.role === 'top' && <span className="ml-1 italic text-muted">Top</span>}
@@ -365,7 +464,12 @@ export function SessionTable() {
                 <td className="num p-2">{setsRepsText(r)}</td>
                 <td className="num p-2">
                   {loadText(r)}
-                  {r.adjusted && <span className="ml-1 text-xs text-muted line-through">{r.load.type === 'bw_plus' ? '+' : ''}{r.originalKg} kg</span>}
+                  {r.adjusted && (
+                    <span className="ml-1 text-xs text-muted line-through">
+                      {r.load.type === 'bw_plus' ? '+' : ''}
+                      {r.originalKg} kg
+                    </span>
+                  )}
                 </td>
                 <td className="p-2 text-muted">{r.exercise.rest}</td>
                 <td className="p-2 text-muted">{noteText(r, r.exercise)}</td>

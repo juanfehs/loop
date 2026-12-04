@@ -15,7 +15,14 @@ export interface ReadinessResult {
   score: number;
   color: ReadinessColor;
   message: string;
-  parts: { sueño: number; dolor: number; estrés: number; ganas: number; articulaciones: number; sparring: number };
+  parts: {
+    sueño: number;
+    dolor: number;
+    estrés: number;
+    ganas: number;
+    articulaciones: number;
+    sparring: number;
+  };
   kneeWarning: boolean;
   backWarning: boolean;
 }
@@ -59,7 +66,14 @@ export const KNEE_EXERCISES = [
   'copenhagen_plank',
   'leg_extension',
 ];
-export const BACK_EXERCISES = ['deadlift', 'back_squat', 'hip_thrust', 'power_clean', 'hang_power_clean', 'push_press'];
+export const BACK_EXERCISES = [
+  'deadlift',
+  'back_squat',
+  'hip_thrust',
+  'power_clean',
+  'hang_power_clean',
+  'push_press',
+];
 
 export function jointWarnings(exerciseId: string, knee: boolean, back: boolean): string[] {
   const out: string[] = [];

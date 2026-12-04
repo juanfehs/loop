@@ -1,5 +1,11 @@
 /** Tarjeta de récord 1080×1350 para compartir (Web Share API o descarga). */
-export async function prCardBlob(opts: { exercise: string; load: string; detail: string; date: string; week: number | string }): Promise<Blob> {
+export async function prCardBlob(opts: {
+  exercise: string;
+  load: string;
+  detail: string;
+  date: string;
+  week: number | string;
+}): Promise<Blob> {
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1350;

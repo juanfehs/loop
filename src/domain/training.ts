@@ -21,13 +21,28 @@ export function muscleVolume(sets: VolumeSet[], exercises: Record<string, Exerci
 }
 
 /** Volumen planeado de una lista de prescripciones. */
-export function plannedVolume(rows: { exerciseId: string; sets: number }[], exercises: Record<string, Exercise>) {
+export function plannedVolume(
+  rows: { exerciseId: string; sets: number }[],
+  exercises: Record<string, Exercise>,
+) {
   const sets: VolumeSet[] = [];
   for (const r of rows) for (let i = 0; i < r.sets; i++) sets.push({ exerciseId: r.exerciseId });
   return muscleVolume(sets, exercises);
 }
 
-export const MUSCLES = ['cuadriceps', 'isquios', 'gluteos', 'pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'pantorrillas', 'core', 'aductores'];
+export const MUSCLES = [
+  'cuadriceps',
+  'isquios',
+  'gluteos',
+  'pecho',
+  'espalda',
+  'hombros',
+  'biceps',
+  'triceps',
+  'pantorrillas',
+  'core',
+  'aductores',
+];
 export const MUSCLE_NAMES: Record<string, string> = {
   cuadriceps: 'Cuádriceps',
   isquios: 'Isquiotibiales',
@@ -56,7 +71,9 @@ export function sRPE(minutes: number, rpe: number) {
 
 export function loadInWindow(entries: LoadEntry[], end: DayKey, days: number) {
   const start = addDays(end, -(days - 1));
-  return entries.filter((e) => e.date >= start && e.date <= end).reduce((a, e) => a + sRPE(e.minutes, e.rpe), 0);
+  return entries
+    .filter((e) => e.date >= start && e.date <= end)
+    .reduce((a, e) => a + sRPE(e.minutes, e.rpe), 0);
 }
 
 /** ACWR = carga 7 d / (carga 28 d / 4). Null si no hay carga crónica. */
@@ -100,16 +117,22 @@ export function groupDiff(pairs: Pair[], threshold: number, minN = 6) {
   return { hi: mean(hi), lo: mean(lo), nHi: hi.length, nLo: lo.length, n: pairs.length };
 }
 
+/** Diferencias de menos de 1 % son ruido: se dicen como tal, sin dirección. */
+const SMALL = 1;
+const amount = (d: number, more: string, less: string) =>
+  Math.abs(d) < SMALL
+    ? `prácticamente igual (diferencia menor a ${SMALL} %)`
+    : `en promedio ${Math.abs(d).toFixed(1)} % ${d >= 0 ? more : less}`;
+
 export function sleepInsight(pairs: Pair[]): Insight | null {
   const g = groupDiff(pairs, 7.5);
   if (!g) return null;
   const d = (g.hi - g.lo) * 100;
-  const dir = d >= 0 ? 'más' : 'menos';
   return {
     id: 'sueño',
     n: g.n,
     diffPct: d,
-    text: `Cuando duermes 7.5 h o más, tu top set rinde en promedio ${Math.abs(d).toFixed(1)} % ${dir} respecto al plan (n = ${g.n}).`,
+    text: `Cuando duermes 7.5 h o más, tu top set rinde ${amount(d, 'más', 'menos')} respecto al plan (n = ${g.n}).`,
   };
 }
 
@@ -121,7 +144,7 @@ export function readinessInsight(pairs: Pair[]): Insight | null {
     id: 'readiness',
     n: g.n,
     diffPct: d,
-    text: `Con readiness verde (≥ 75), tu top set rinde en promedio ${Math.abs(d).toFixed(1)} % ${d >= 0 ? 'más' : 'menos'} que con amarillo o rojo (n = ${g.n}).`,
+    text: `Con readiness verde (≥ 75), tu top set rinde ${amount(d, 'más', 'menos')} que con amarillo o rojo (n = ${g.n}).`,
   };
 }
 
@@ -133,7 +156,7 @@ export function sparringInsight(pairs: Pair[]): Insight | null {
     id: 'sparring',
     n: g.n,
     diffPct: d,
-    text: `El día después de sparring fuerte tu top set rinde en promedio ${Math.abs(d).toFixed(1)} % ${d >= 0 ? 'menos' : 'más'} (n = ${g.n}).`,
+    text: `El día después de sparring fuerte tu top set rinde ${amount(d, 'menos', 'más')} (n = ${g.n}).`,
   };
 }
 
@@ -143,7 +166,7 @@ export function proteinInsight(pairs: Pair[], threshold = 150): Insight | null {
   return {
     id: 'proteína',
     n: g.n,
-    text: `Las semanas con proteína promedio ≥ ${threshold} g subiste ${(g.hi).toFixed(2)} kg/sem; por debajo, ${(g.lo).toFixed(2)} kg/sem (n = ${g.n} semanas).`,
+    text: `Las semanas con proteína promedio ≥ ${threshold} g subiste ${g.hi.toFixed(2)} kg/sem; por debajo, ${g.lo.toFixed(2)} kg/sem (n = ${g.n} semanas).`,
   };
 }
 

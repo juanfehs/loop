@@ -6,16 +6,17 @@ El entrenamiento se organiza por patrones de movimiento y no por grupos muscular
 
 ### Identidad de la semana
 
-| Día | Sesión | Énfasis |
-| --- | --- | --- |
-| Lunes | Fuerza máxima | Power clean, saltos, sentadilla, press banca, dominada lastrada, brazos, core |
-| Martes | Kickboxing | Técnica, saco, asaltos |
-| Miércoles | Hipertrofia y reactividad | Saltos laterales, press inclinado, búlgara, militar, remo, aislados de pierna, brazos, core |
-| Jueves | Kickboxing | Técnica, saco, asaltos |
-| Viernes | Cadena posterior y potencia | Push press, salto largo, peso muerto, hip thrust, nórdico, jalón, fondos, brazos, core |
-| Sábado y domingo | Descanso | Caminar, movilidad suave opcional |
+| Día              | Sesión                      | Énfasis                                                                                     |
+| ---------------- | --------------------------- | ------------------------------------------------------------------------------------------- |
+| Lunes            | Fuerza máxima               | Power clean, saltos, sentadilla, press banca, dominada lastrada, brazos, core               |
+| Martes           | Kickboxing                  | Técnica, saco, asaltos                                                                      |
+| Miércoles        | Hipertrofia y reactividad   | Saltos laterales, press inclinado, búlgara, militar, remo, aislados de pierna, brazos, core |
+| Jueves           | Kickboxing                  | Técnica, saco, asaltos                                                                      |
+| Viernes          | Cadena posterior y potencia | Push press, salto largo, peso muerto, hip thrust, nórdico, jalón, fondos, brazos, core      |
+| Sábado y domingo | Descanso                    | Caminar, movilidad suave opcional                                                           |
 
 > **Por qué este orden**
+>
 > - Lunes pesado de piernas después de dos días de descanso, cuando estás más fresco.
 > - Miércoles sin barra en la espalda (ni sentadilla ni peso muerto), porque queda entre dos clases de kickboxing.
 > - Viernes de bisagra pesada seguido de dos días libres para recuperar la zona lumbar.

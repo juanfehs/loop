@@ -54,7 +54,10 @@ describe('planFor – casos obligatorios', () => {
   });
 
   it('con la semana 10 pausada: 2027-03-29 → S10 A', () => {
-    const cfg: CalendarConfig = { ...base, adjustments: [{ kind: 'pause', monday: '2027-03-22', createdAt: 0 }] };
+    const cfg: CalendarConfig = {
+      ...base,
+      adjustments: [{ kind: 'pause', monday: '2027-03-22', createdAt: 0 }],
+    };
     expect(fmt('2027-03-29', cfg)).toBe('S10 A');
     expect(planFor('2027-03-22', cfg).kind).toBe('paused');
     expect(fmt('2027-05-14', cfg)).toBe('S16 C');
@@ -70,14 +73,20 @@ describe('planFor – casos obligatorios', () => {
   });
 
   it('insertar una descarga anticipada en el lunes 2027-02-15 corre el resto', () => {
-    const cfg: CalendarConfig = { ...base, adjustments: [{ kind: 'deload', monday: '2027-02-15', createdAt: 0 }] };
+    const cfg: CalendarConfig = {
+      ...base,
+      adjustments: [{ kind: 'deload', monday: '2027-02-15', createdAt: 0 }],
+    };
     expect(fmt('2027-02-15', cfg)).toBe('S8 A');
     expect(fmt('2027-02-22', cfg)).toBe('S5 A');
     expect(gymSessions(cfg)).toHaveLength(51);
   });
 
   it('mover una sesión', () => {
-    const cfg: CalendarConfig = { ...base, adjustments: [{ kind: 'move', from: '2027-03-22', to: '2027-03-23', createdAt: 0 }] };
+    const cfg: CalendarConfig = {
+      ...base,
+      adjustments: [{ kind: 'move', from: '2027-03-22', to: '2027-03-23', createdAt: 0 }],
+    };
     expect(fmt('2027-03-23', cfg)).toBe('S10 A');
     const p = planFor('2027-03-22', cfg);
     expect(p.kind).toBe('rest');
@@ -97,7 +106,8 @@ describe('festivos de Colombia', () => {
   it('Pascua 2027 es el 28 de marzo', () => expect(easter(2027)).toBe('2027-03-28'));
   it('Semana Santa 2027 y Reyes', () => {
     const h = colombianHolidays(2027);
-    for (const d of ['2027-01-11', '2027-03-22', '2027-03-25', '2027-03-26', '2027-05-10']) expect(h.has(d)).toBe(true);
+    for (const d of ['2027-01-11', '2027-03-22', '2027-03-25', '2027-03-26', '2027-05-10'])
+      expect(h.has(d)).toBe(true);
   });
   it('planFor marca el festivo', () => {
     const p = planFor('2027-03-22', base);

@@ -30,10 +30,18 @@ export interface SuggestionDraft {
 
 const DAYS: DayId[] = ['A', 'B', 'C'];
 
-function nextRow(program: Program, adjustments: LoadAdjustment[], week: number, exerciseId: string, role: LoggedSet['role']) {
+function nextRow(
+  program: Program,
+  adjustments: LoadAdjustment[],
+  week: number,
+  exerciseId: string,
+  role: LoggedSet['role'],
+) {
   for (let w = week + 1; w <= program.meta.weeks; w++) {
     for (const d of DAYS) {
-      const rows = effectiveRows(program, w, d, adjustments).filter((r) => r.exerciseId === exerciseId && !r.test);
+      const rows = effectiveRows(program, w, d, adjustments).filter(
+        (r) => r.exerciseId === exerciseId && !r.test,
+      );
       if (!rows.length) continue;
       const same = rows.find((r) => r.role === role) ?? rows.find((r) => r.role === 'top') ?? rows[0];
       return { week: w, day: d, row: same };
@@ -76,7 +84,11 @@ export function evaluateSession(
       const keys = keySets(session.sets, r.exerciseId);
       const key = keys[keys.length - 1];
       const keyRow = key ? rows[key.rowIndex] : undefined;
-      if (key && keyRow && (keyRow.load.type === 'kg' || keyRow.load.type === 'bw_plus' || ex.bodyweightLoad)) {
+      if (
+        key &&
+        keyRow &&
+        (keyRow.load.type === 'kg' || keyRow.load.type === 'bw_plus' || ex.bodyweightLoad)
+      ) {
         const nxt = nextRow(program, adjustments, session.week, r.exerciseId, key.role);
         const anyRir0 = exSets.some((s) => s.rir === 0 || s.broken);
         if (anyRir0 && nxt && nxt.row.plannedKg !== undefined) {
@@ -89,7 +101,16 @@ export function evaluateSession(
             day: nxt.day,
             text: `${ex.name}: repite la carga de esta semana (${used} kg) la próxima`,
             detail: 'Top set a RIR 0 o técnica rota.',
-            adjustment: delta !== 0 ? { exerciseId: r.exerciseId, fromWeek: nxt.week, toWeek: nxt.week, deltaKg: delta, role: key.role } : undefined,
+            adjustment:
+              delta !== 0
+                ? {
+                    exerciseId: r.exerciseId,
+                    fromWeek: nxt.week,
+                    toWeek: nxt.week,
+                    deltaKg: delta,
+                    role: key.role,
+                  }
+                : undefined,
           });
         } else if (
           session.week === 1 &&
@@ -105,9 +126,22 @@ export function evaluateSession(
             week: 2,
             text: `${ex.name}: +2.5 kg desde la semana 2 y corre todo el bloque`,
             detail: `Semana 1 a RIR ${key.rir >= 4 ? '4 o más' : key.rir}.`,
-            adjustment: { exerciseId: r.exerciseId, fromWeek: 2, toWeek: b1.weeks[1], deltaKg: 2.5, role: 'all' },
+            adjustment: {
+              exerciseId: r.exerciseId,
+              fromWeek: 2,
+              toWeek: b1.weeks[1],
+              deltaKg: 2.5,
+              role: 'all',
+            },
           });
-        } else if (session.week !== 1 && key.rir !== undefined && key.rir !== null && key.rir >= 3 && nxt && session.week < program.meta.weeks) {
+        } else if (
+          session.week !== 1 &&
+          key.rir !== undefined &&
+          key.rir !== null &&
+          key.rir >= 3 &&
+          nxt &&
+          session.week < program.meta.weeks
+        ) {
           out.push({
             kind: 'increase',
             exerciseId: r.exerciseId,
@@ -115,12 +149,24 @@ export function evaluateSession(
             day: nxt.day,
             text: `${ex.name}: +2.5 kg la próxima semana`,
             detail: `Top set a RIR ${key.rir}.`,
-            adjustment: { exerciseId: r.exerciseId, fromWeek: nxt.week, toWeek: nxt.week, deltaKg: 2.5, role: 'all' },
+            adjustment: {
+              exerciseId: r.exerciseId,
+              fromWeek: nxt.week,
+              toWeek: nxt.week,
+              deltaKg: 2.5,
+              role: 'all',
+            },
           });
         }
 
         // Revisión de la semana 7
-        if (session.week === 7 && key.role === 'top' && key.rir !== undefined && key.rir !== null && key.rir >= 2) {
+        if (
+          session.week === 7 &&
+          key.role === 'top' &&
+          key.rir !== undefined &&
+          key.rir !== null &&
+          key.rir >= 2
+        ) {
           const b3 = program.blocks.find((b) => b.block === 3)!;
           out.push({
             kind: 'week7',
@@ -128,7 +174,13 @@ export function evaluateSession(
             week: b3.weeks[0],
             text: `${ex.name}: +2.5 kg a todas las cargas del bloque 3`,
             detail: `Revisión de la semana 7: top set a RIR ${key.rir}.`,
-            adjustment: { exerciseId: r.exerciseId, fromWeek: b3.weeks[0], toWeek: b3.weeks[1], deltaKg: 2.5, role: 'all' },
+            adjustment: {
+              exerciseId: r.exerciseId,
+              fromWeek: b3.weeks[0],
+              toWeek: b3.weeks[1],
+              deltaKg: 2.5,
+              role: 'all',
+            },
           });
         }
       }
@@ -160,7 +212,9 @@ export function evaluateSession(
       const total = allRows.reduce((a, x) => a + x.sets * (x.perSide ? 1 : 1), 0);
       const doneSets = exSets.filter((s) => s.reps !== undefined && s.reps !== null);
       const atTop = doneSets.length >= total && doneSets.every((s) => (s.reps ?? 0) >= (r.repsMax ?? 0));
-      const rirOk = doneSets.every((s) => s.rir === undefined || s.rir === null || !r.rirTarget || s.rir >= r.rirTarget[0]);
+      const rirOk = doneSets.every(
+        (s) => s.rir === undefined || s.rir === null || !r.rirTarget || s.rir >= r.rirTarget[0],
+      );
       const lastKg = [...doneSets].reverse().find((s) => s.kg)?.kg;
       if (atTop && rirOk && lastKg) {
         const nxt = nextRow(program, adjustments, session.week, r.exerciseId, 'straight');
@@ -171,7 +225,11 @@ export function evaluateSession(
           day: nxt?.day,
           text: `${ex.name}: sube a ${lastKg + 2.5} kg (o la siguiente mancuerna) y vuelve al mínimo del rango`,
           detail: `Todas las series llegaron a ${r.repsMax} reps con el RIR indicado.`,
-          adjustment: { exerciseId: r.exerciseId, fromWeek: nxt?.week ?? session.week + 1, absoluteKg: lastKg + 2.5 },
+          adjustment: {
+            exerciseId: r.exerciseId,
+            fromWeek: nxt?.week ?? session.week + 1,
+            absoluteKg: lastKg + 2.5,
+          },
         });
       }
     }
@@ -199,11 +257,15 @@ export function performanceRatio(
 }
 
 /** Dos sesiones seguidas con e1RM más de 5 % bajo el plan, o readiness rojo 2 días seguidos. */
-export function shouldSuggestDeload(sessionRatios: (number | null)[], readinessColors: string[]): string | null {
+export function shouldSuggestDeload(
+  sessionRatios: (number | null)[],
+  readinessColors: string[],
+): string | null {
   const r = sessionRatios.filter((x): x is number => x !== null);
   if (r.length >= 2 && r[r.length - 1] < 0.95 && r[r.length - 2] < 0.95)
     return 'Dos sesiones seguidas con el top set más de 5 % por debajo del plan.';
   const c = readinessColors;
-  if (c.length >= 2 && c[c.length - 1] === 'rojo' && c[c.length - 2] === 'rojo') return 'Readiness rojo dos días seguidos.';
+  if (c.length >= 2 && c[c.length - 1] === 'rojo' && c[c.length - 2] === 'rojo')
+    return 'Readiness rojo dos días seguidos.';
   return null;
 }

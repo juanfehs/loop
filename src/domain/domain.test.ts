@@ -12,7 +12,16 @@ import {
 } from './program';
 import { e1rm, platesPerSide, rampSets } from './strength';
 import { readiness } from './readiness';
-import { ffmi, nutritionDecision, projectDate, proteinTarget, sleepHours, waterTargetL, weightRate, weightTrend } from './body';
+import {
+  ffmi,
+  nutritionDecision,
+  projectDate,
+  proteinTarget,
+  sleepHours,
+  waterTargetL,
+  weightRate,
+  weightTrend,
+} from './body';
 import { acwr, muscleVolume, sleepInsight, sRPE } from './training';
 import { evaluateSession, shouldSuggestDeload, type LoggedSet } from './progression';
 import { buildIcs } from './ics';
@@ -64,12 +73,16 @@ describe('programa', () => {
   });
 
   it('un ajuste cambia solo la carga y deja el resto de raw', () => {
-    const adj: LoadAdjustment[] = [{ exerciseId: 'back_squat', fromWeek: 6, toWeek: 6, deltaKg: 2.5, reason: 't', createdAt: 0 }];
+    const adj: LoadAdjustment[] = [
+      { exerciseId: 'back_squat', fromWeek: 6, toWeek: 6, deltaKg: 2.5, reason: 't', createdAt: 0 },
+    ];
     const rows = effectiveRows(program, 6, 'A', adj);
     const top = rows.find((r) => r.exerciseId === 'back_squat' && r.role === 'top')!;
     expect(top.plannedKg).toBe(115);
     expect(displayPrescription(top)).toBe('1×5 · 115 kg');
-    expect(effectiveRows(program, 7, 'A', adj).find((r) => r.exerciseId === 'back_squat')!.plannedKg).toBe(115);
+    expect(effectiveRows(program, 7, 'A', adj).find((r) => r.exerciseId === 'back_squat')!.plannedKg).toBe(
+      115,
+    );
   });
 
   it('descansos', () => {
@@ -85,7 +98,12 @@ describe('programa', () => {
     const groups = executionOrder(rows);
     const g4 = groups.find((g) => g.group === '4')!;
     const ids = g4.slots.slice(0, 4).map((s) => `${rows[s.rowIndex].exerciseId}:${rows[s.rowIndex].role}`);
-    expect(ids).toEqual(['bench_press:top', 'weighted_pullup:top', 'bench_press:backoff', 'weighted_pullup:backoff']);
+    expect(ids).toEqual([
+      'bench_press:top',
+      'weighted_pullup:top',
+      'bench_press:backoff',
+      'weighted_pullup:backoff',
+    ]);
     const total = groups.reduce((a, g) => a + g.slots.length, 0);
     expect(total).toBe(rows.reduce((a, r) => a + r.sets, 0));
   });
@@ -108,7 +126,16 @@ describe('fuerza', () => {
 });
 
 describe('readiness', () => {
-  const base = { sleepH: 8, sleepQuality: 5, soreness: 1, stress: 1, motivation: 5, knee: 0, lowBack: 0, hardSparringYesterday: false };
+  const base = {
+    sleepH: 8,
+    sleepQuality: 5,
+    soreness: 1,
+    stress: 1,
+    motivation: 5,
+    knee: 0,
+    lowBack: 0,
+    hardSparringYesterday: false,
+  };
   it('verde', () => {
     const r = readiness(base);
     expect(r.score).toBe(100);
@@ -122,7 +149,15 @@ describe('readiness', () => {
     expect(r.message).toContain('quita 1 serie a cada accesorio');
   });
   it('rojo con sparring', () => {
-    const r = readiness({ ...base, sleepH: 5, sleepQuality: 2, soreness: 4, stress: 4, motivation: 2, hardSparringYesterday: true });
+    const r = readiness({
+      ...base,
+      sleepH: 5,
+      sleepQuality: 2,
+      soreness: 4,
+      stress: 4,
+      motivation: 2,
+      hardSparringYesterday: true,
+    });
     expect(r.color).toBe('rojo');
     expect(r.score).toBeLessThan(55);
   });
@@ -134,7 +169,16 @@ describe('readiness', () => {
     expect(readiness({ ...base, lowBack: 10 }).parts.articulaciones).toBe(0);
   });
   it('limita a [0, 100]', () => {
-    const r = readiness({ sleepH: 0, sleepQuality: 1, soreness: 5, stress: 5, motivation: 1, knee: 10, lowBack: 10, hardSparringYesterday: true });
+    const r = readiness({
+      sleepH: 0,
+      sleepQuality: 1,
+      soreness: 5,
+      stress: 5,
+      motivation: 1,
+      knee: 10,
+      lowBack: 10,
+      hardSparringYesterday: true,
+    });
     expect(r.score).toBe(0);
   });
 });
@@ -143,7 +187,10 @@ describe('cuerpo', () => {
   const start = '2027-01-04';
   const pts = Array.from({ length: 42 }, (_, i) => ({ date: addDays(start, i), kg: 82.5 + (i / 7) * 0.12 }));
   it('tendencia EMA mantiene sin pesajes', () => {
-    const t = weightTrend([{ date: '2027-01-01', kg: 80 }, { date: '2027-01-03', kg: 90 }]);
+    const t = weightTrend([
+      { date: '2027-01-01', kg: 80 },
+      { date: '2027-01-03', kg: 90 },
+    ]);
     expect(t.map((x) => x.trend)).toEqual([80, 80, 81]);
   });
   it('ritmo y proyección', () => {
@@ -158,11 +205,20 @@ describe('cuerpo', () => {
   it('regla de nutrición', () => {
     const flat = Array.from({ length: 21 }, (_, i) => ({ date: addDays('2027-01-04', i), kg: 83 }));
     expect(nutritionDecision(flat, [], '2027-01-25').action).toBe('sumar');
-    const fast = [...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-04', i), kg: 83 })), ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-11', i), kg: 83.8 }))];
+    const fast = [
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-04', i), kg: 83 })),
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-11', i), kg: 83.8 })),
+    ];
     expect(nutritionDecision(fast, [], '2027-01-18').action).toBe('quitar');
-    const ok = [...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-04', i), kg: 83 })), ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-11', i), kg: 83.15 }))];
+    const ok = [
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-04', i), kg: 83 })),
+      ...Array.from({ length: 7 }, (_, i) => ({ date: addDays('2027-01-11', i), kg: 83.15 })),
+    ];
     expect(nutritionDecision(ok, [], '2027-01-18').action).toBe('mantener');
-    const waist = [{ date: '2027-01-04', cm: 80 }, { date: '2027-02-01', cm: 82.5 }];
+    const waist = [
+      { date: '2027-01-04', cm: 80 },
+      { date: '2027-02-01', cm: 82.5 },
+    ];
     expect(nutritionDecision(ok, waist, '2027-02-02').action).toBe('quitar');
   });
   it('FFMI', () => {
@@ -199,7 +255,12 @@ describe('volumen y carga', () => {
     expect(acwr([], '2027-02-28').ratio).toBeNull();
   });
   it('insights exigen n ≥ 6', () => {
-    expect(sleepInsight([{ x: 8, y: 1.03 }, { x: 6, y: 0.98 }])).toBeNull();
+    expect(
+      sleepInsight([
+        { x: 8, y: 1.03 },
+        { x: 6, y: 0.98 },
+      ]),
+    ).toBeNull();
     const pairs = [8, 8, 8.5, 6, 6.5, 7].map((x, i) => ({ x, y: x >= 7.5 ? 1.03 : 0.99 + i * 0 }));
     const ins = sleepInsight(pairs)!;
     expect(ins.n).toBe(6);
@@ -208,14 +269,34 @@ describe('volumen y carga', () => {
 });
 
 describe('progresión', () => {
-  const mk = (rowIndex: number, exerciseId: string, role: LoggedSet['role'], reps: number, kg: number, rir: number, setIndex = 0): LoggedSet => ({
-    rowIndex, setIndex, exerciseId, role, reps, kg, rir, done: true,
+  const mk = (
+    rowIndex: number,
+    exerciseId: string,
+    role: LoggedSet['role'],
+    reps: number,
+    kg: number,
+    rir: number,
+    setIndex = 0,
+  ): LoggedSet => ({
+    rowIndex,
+    setIndex,
+    exerciseId,
+    role,
+    reps,
+    kg,
+    rir,
+    done: true,
   });
   const rowsW5 = effectiveRows(program, 5, 'A');
   const sqTop = rowsW5.findIndex((r) => r.exerciseId === 'back_squat' && r.role === 'top');
 
   it('top set a RIR ≥ 3 → +2.5 kg la próxima semana', () => {
-    const s = evaluateSession(program, { week: 5, day: 'A', sets: [mk(sqTop, 'back_squat', 'top', 6, 107.5, 3)] }, [], () => undefined);
+    const s = evaluateSession(
+      program,
+      { week: 5, day: 'A', sets: [mk(sqTop, 'back_squat', 'top', 6, 107.5, 3)] },
+      [],
+      () => undefined,
+    );
     const inc = s.find((x) => x.kind === 'increase')!;
     expect(inc.week).toBe(6);
     expect(inc.adjustment?.deltaKg).toBe(2.5);
@@ -226,15 +307,32 @@ describe('progresión', () => {
   it('semana 1 (reentrada a RIR 3-4) no sugiere +2.5 salvo inclinado/militar a RIR 4+', () => {
     const rows = effectiveRows(program, 1, 'A');
     const sq = rows.findIndex((r) => r.exerciseId === 'back_squat');
-    expect(evaluateSession(program, { week: 1, day: 'A', sets: [mk(sq, 'back_squat', 'straight', 8, 90, 3)] }, [], () => undefined)).toHaveLength(0);
+    expect(
+      evaluateSession(
+        program,
+        { week: 1, day: 'A', sets: [mk(sq, 'back_squat', 'straight', 8, 90, 3)] },
+        [],
+        () => undefined,
+      ),
+    ).toHaveLength(0);
     const rb = effectiveRows(program, 1, 'B');
     const ib = rb.findIndex((r) => r.exerciseId === 'incline_bench');
-    const s = evaluateSession(program, { week: 1, day: 'B', sets: [mk(ib, 'incline_bench', 'straight', 8, 65, 4)] }, [], () => undefined);
+    const s = evaluateSession(
+      program,
+      { week: 1, day: 'B', sets: [mk(ib, 'incline_bench', 'straight', 8, 65, 4)] },
+      [],
+      () => undefined,
+    );
     expect(s[0].adjustment).toMatchObject({ fromWeek: 2, toWeek: 4, deltaKg: 2.5 });
   });
 
   it('RIR 0 → repite la carga', () => {
-    const s = evaluateSession(program, { week: 5, day: 'A', sets: [mk(sqTop, 'back_squat', 'top', 6, 107.5, 0)] }, [], () => undefined);
+    const s = evaluateSession(
+      program,
+      { week: 5, day: 'A', sets: [mk(sqTop, 'back_squat', 'top', 6, 107.5, 0)] },
+      [],
+      () => undefined,
+    );
     const rep = s.find((x) => x.kind === 'repeat')!;
     expect(rep.adjustment?.deltaKg).toBe(-5);
     const after = effectiveRows(program, 6, 'A', [{ ...rep.adjustment!, reason: 'x', createdAt: 0 }]);
@@ -244,7 +342,12 @@ describe('progresión', () => {
   it('semana 7: top a RIR ≥ 2 → +2.5 kg en el bloque 3', () => {
     const rows = effectiveRows(program, 7, 'C');
     const dl = rows.findIndex((r) => r.exerciseId === 'deadlift' && r.role === 'top');
-    const s = evaluateSession(program, { week: 7, day: 'C', sets: [mk(dl, 'deadlift', 'top', 4, 120, 2)] }, [], () => undefined);
+    const s = evaluateSession(
+      program,
+      { week: 7, day: 'C', sets: [mk(dl, 'deadlift', 'top', 4, 120, 2)] },
+      [],
+      () => undefined,
+    );
     const w7 = s.find((x) => x.kind === 'week7')!;
     expect(w7.adjustment).toMatchObject({ fromWeek: 9, toWeek: 12, deltaKg: 2.5 });
   });
@@ -275,7 +378,17 @@ describe('progresión', () => {
 
 describe('ics', () => {
   it('genera eventos con alarma y zona horaria', () => {
-    const s = buildIcs([{ uid: 'a@loop', date: '2027-01-18', start: '06:30', durationMin: 90, title: 'Loop · Día A – Fuerza máxima', description: 'Sentadilla 3×8 · 90 kg', alarmMin: 60 }]);
+    const s = buildIcs([
+      {
+        uid: 'a@loop',
+        date: '2027-01-18',
+        start: '06:30',
+        durationMin: 90,
+        title: 'Loop · Día A – Fuerza máxima',
+        description: 'Sentadilla 3×8 · 90 kg',
+        alarmMin: 60,
+      },
+    ]);
     expect(s).toContain('DTSTART;TZID=America/Bogota:20270118T063000');
     expect(s).toContain('DTEND;TZID=America/Bogota:20270118T080000');
     expect(s).toContain('TRIGGER:-PT60M');

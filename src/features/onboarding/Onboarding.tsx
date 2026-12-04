@@ -41,23 +41,41 @@ export function Onboarding() {
       <div>
         <p className="text-sm font-semibold uppercase tracking-widest text-accent-text">Macrociclo 2</p>
         <h1 className="text-3xl font-bold">Bienvenido a Loop</h1>
-        <p className="mt-1 text-muted">{program.meta.title}. Configura lo básico; todo se guarda solo en este dispositivo.</p>
+        <p className="mt-1 text-muted">
+          {program.meta.title}. Configura lo básico; todo se guarda solo en este dispositivo.
+        </p>
       </div>
       <div>
         <label htmlFor="ob-name" className="label">
           Tu nombre (opcional)
         </label>
-        <input id="ob-name" className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" />
+        <input
+          id="ob-name"
+          className="field"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="given-name"
+        />
       </div>
       <div>
         <label htmlFor="ob-start" className="label">
           Fecha de inicio (lunes)
         </label>
-        <input id="ob-start" type="date" className="field" value={start} onChange={(e) => setStart(e.target.value)} />
+        <input
+          id="ob-start"
+          type="date"
+          className="field"
+          value={start}
+          onChange={(e) => setStart(e.target.value)}
+        />
         {isValidKey(start) && isoWeekday(start) !== 1 && (
-          <p className="mt-1 text-sm text-warn">No es lunes: el ciclo arrancará el lunes {formatDateLong(mondayOf(start))}.</p>
+          <p className="mt-1 text-sm text-warn">
+            No es lunes: el ciclo arrancará el lunes {formatDateLong(mondayOf(start))}.
+          </p>
         )}
-        {program.meta.startDateNote && <p className="mt-1 text-xs text-muted">{program.meta.startDateNote}</p>}
+        {program.meta.startDateNote && (
+          <p className="mt-1 text-xs text-muted">{program.meta.startDateNote}</p>
+        )}
       </div>
       <div className="grid grid-cols-3 gap-3">
         <NumberInput label="Estatura" suffix="cm" value={height} onChange={setHeight} />
@@ -73,7 +91,8 @@ export function Onboarding() {
         Empezar
       </button>
       <p className="text-xs text-muted">
-        Loop no tiene servidor, analítica ni rastreadores. Tus datos viven en este dispositivo; el respaldo en la nube es opcional y va cifrado.
+        Loop no tiene servidor, analítica ni rastreadores. Tus datos viven en este dispositivo; el respaldo en
+        la nube es opcional y va cifrado.
       </p>
     </main>
   );

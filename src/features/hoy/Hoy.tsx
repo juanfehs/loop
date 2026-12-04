@@ -6,8 +6,23 @@ import { useDay, useTargets, useTrend } from '../../app/hooks';
 import { db } from '../../data/db';
 import { patchDaily } from '../../data/repo';
 import { nextGym, weekOf, type DayPlan } from '../../domain/calendar';
-import { diffDays, formatDateLong, formatDayShort, fmtKg, parseNum, WEEKDAYS, isoWeekday } from '../../domain/dates';
-import { blockOf, effectiveRows, estimateMinutes, displayPrescription, weekInfo, BLOCK_COLORS } from '../../domain/program';
+import {
+  diffDays,
+  formatDateLong,
+  formatDayShort,
+  fmtKg,
+  parseNum,
+  WEEKDAYS,
+  isoWeekday,
+} from '../../domain/dates';
+import {
+  blockOf,
+  effectiveRows,
+  estimateMinutes,
+  displayPrescription,
+  weekInfo,
+  BLOCK_COLORS,
+} from '../../domain/program';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Info, Ring, toast } from '../../ui/ui';
 import type { QuickKind } from '../registro/QuickSheet';
@@ -22,7 +37,15 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const targets = useTargets(today);
   const trend = useTrend(today);
   const adjs = useLoadAdjustments();
-  const doneToday = useLiveQuery(() => db.sessions.where('date').equals(today).and((s) => s.status === 'done').first(), [today]);
+  const doneToday = useLiveQuery(
+    () =>
+      db.sessions
+        .where('date')
+        .equals(today)
+        .and((s) => s.status === 'done')
+        .first(),
+    [today],
+  );
 
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
@@ -31,7 +54,10 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const wInfo = week ? weekInfo(program, week) : undefined;
   const block = week ? blockOf(program, week) : undefined;
   const next = nextGym(today, cal.cfg);
-  const backupDays = settings.lastBackupAt || settings.lastExportAt ? Math.floor((Date.now() - Math.max(settings.lastBackupAt ?? 0, settings.lastExportAt ?? 0)) / 86400000) : null;
+  const backupDays =
+    settings.lastBackupAt || settings.lastExportAt
+      ? Math.floor((Date.now() - Math.max(settings.lastBackupAt ?? 0, settings.lastExportAt ?? 0)) / 86400000)
+      : null;
   const hasData = trend.hasData;
 
   return (
@@ -67,7 +93,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         </Link>
       </header>
 
-      {block && <div className="h-1 rounded-full" style={{ background: BLOCK_COLORS[block.block] }} aria-hidden />}
+      {block && (
+        <div className="h-1 rounded-full" style={{ background: BLOCK_COLORS[block.block] }} aria-hidden />
+      )}
 
       {/* Check-in */}
       {day.checkin ? (
@@ -75,8 +103,16 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           <ReadinessBadge score={day.checkin.score} color={day.checkin.color} />
           <div className="flex-1 text-sm">
             <p className="font-semibold">{day.checkin.recommendation}</p>
-            {day.checkin.answers.knee > 3 && <p className="text-warn">Rodilla {day.checkin.answers.knee}/10: verás avisos en los ejercicios afectados.</p>}
-            {day.checkin.answers.lowBack > 3 && <p className="text-warn">Lumbar {day.checkin.answers.lowBack}/10: baja la carga un 20 % en bisagra y sentadilla.</p>}
+            {day.checkin.answers.knee > 3 && (
+              <p className="text-warn">
+                Rodilla {day.checkin.answers.knee}/10: verás avisos en los ejercicios afectados.
+              </p>
+            )}
+            {day.checkin.answers.lowBack > 3 && (
+              <p className="text-warn">
+                Lumbar {day.checkin.answers.lowBack}/10: baja la carga un 20 % en bisagra y sentadilla.
+              </p>
+            )}
             <p className="mt-1 text-xs text-muted">{READINESS_DISCLAIMER}</p>
           </div>
         </section>
@@ -86,7 +122,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             <Icon name="heart" className="text-accent-text" />
             <span className="flex-1">
               <b>Check-in de 30 s</b>
-              <span className="block text-sm text-muted">Sueño, dolor y ganas: te digo cómo entrenar hoy.</span>
+              <span className="block text-sm text-muted">
+                Sueño, dolor y ganas: te digo cómo entrenar hoy.
+              </span>
             </span>
             <Icon name="next" />
           </Link>
@@ -101,27 +139,47 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Hoy</h2>
           <Info>
             <p>
-              <b>Proteína:</b> {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g por kg de tu peso de tendencia ({fmtKg(trend.current)} kg) = {targets.protein[0]}-
-              {targets.protein[1]} g. El anillo se llena con el mínimo.
+              <b>Proteína:</b> {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g por kg
+              de tu peso de tendencia ({fmtKg(trend.current)} kg) = {targets.protein[0]}-{targets.protein[1]}{' '}
+              g. El anillo se llena con el mínimo.
             </p>
             <p>
-              <b>Agua:</b> {program.targets.waterLBase} L base + {program.targets.waterLGymBonus} L en día de gimnasio + {program.targets.waterLKickboxingBonus} L en día de kickboxing, con tope de{' '}
+              <b>Agua:</b> {program.targets.waterLBase} L base + {program.targets.waterLGymBonus} L en día de
+              gimnasio + {program.targets.waterLKickboxingBonus} L en día de kickboxing, con tope de{' '}
               {program.targets.waterLMax} L.
             </p>
             <p>
-              <b>Sueño:</b> horas de anoche contra 8 h (meta {program.targets.sleepH[0]}-{program.targets.sleepH[1]} h).
+              <b>Sueño:</b> horas de anoche contra 8 h (meta {program.targets.sleepH[0]}-
+              {program.targets.sleepH[1]} h).
             </p>
           </Info>
         </div>
         <div className="grid grid-cols-4 gap-1">
           <button onClick={() => onQuick('comida')} aria-label="Registrar comida">
-            <Ring value={day.protein} max={targets.protein[0]} label="Proteína" sub={`${Math.round(day.protein)}/${targets.protein[0]} g`} />
+            <Ring
+              value={day.protein}
+              max={targets.protein[0]}
+              label="Proteína"
+              sub={`${Math.round(day.protein)}/${targets.protein[0]} g`}
+            />
           </button>
           <button onClick={() => onQuick('agua')} aria-label="Registrar agua">
-            <Ring value={day.water / 1000} max={targets.waterL} label="Agua" sub={`${(day.water / 1000).toFixed(2)}/${targets.waterL} L`} color="#3B82F6" />
+            <Ring
+              value={day.water / 1000}
+              max={targets.waterL}
+              label="Agua"
+              sub={`${(day.water / 1000).toFixed(2)}/${targets.waterL} L`}
+              color="#3B82F6"
+            />
           </button>
           <button onClick={() => onQuick('sueño')} aria-label="Registrar sueño">
-            <Ring value={day.daily?.sleepH ?? 0} max={8} label="Sueño" sub={day.daily?.sleepH ? `${fmtKg(day.daily.sleepH)} h` : '–'} color="#8B5CF6" />
+            <Ring
+              value={day.daily?.sleepH ?? 0}
+              max={8}
+              label="Sueño"
+              sub={day.daily?.sleepH ? `${fmtKg(day.daily.sleepH)} h` : '–'}
+              color="#8B5CF6"
+            />
           </button>
           <button
             aria-pressed={!!day.daily?.creatine}
@@ -131,7 +189,13 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               if (!day.daily?.creatine) toast('Creatina registrada');
             }}
           >
-            <Ring value={day.daily?.creatine ? 1 : 0} max={1} label="Creatina" sub={day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'} color="#2F8F83" />
+            <Ring
+              value={day.daily?.creatine ? 1 : 0}
+              max={1}
+              label="Creatina"
+              sub={day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'}
+              color="#2F8F83"
+            />
           </button>
         </div>
       </section>
@@ -143,7 +207,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       {next && (
         <p className="text-sm text-muted">
           Próximo: {WEEKDAYS[isoWeekday(next.date) - 1].toLowerCase()}
-          {diffDays(today, next.date) > 6 && ` ${formatDateLong(next.date)}`} · Día {next.plan.kind === 'gym' && next.plan.day} – {next.plan.kind === 'gym' && program.dayTemplates[next.plan.day].name}
+          {diffDays(today, next.date) > 6 && ` ${formatDateLong(next.date)}`} · Día{' '}
+          {next.plan.kind === 'gym' && next.plan.day} –{' '}
+          {next.plan.kind === 'gym' && program.dayTemplates[next.plan.day].name}
         </p>
       )}
 
@@ -159,7 +225,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       {(backupDays === null || backupDays > 7) && (
         <Link to="/ajustes" className="card flex items-center gap-3 text-sm ring-1 ring-warn">
           <Icon name="lock" className="text-warn" />
-          <span className="flex-1">{backupDays === null ? 'Aún no tienes un respaldo de tus datos.' : `Último respaldo hace ${backupDays} días.`} Haz uno en Ajustes.</span>
+          <span className="flex-1">
+            {backupDays === null
+              ? 'Aún no tienes un respaldo de tus datos.'
+              : `Último respaldo hace ${backupDays} días.`}{' '}
+            Haz uno en Ajustes.
+          </span>
         </Link>
       )}
     </main>
@@ -169,14 +240,29 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 export function ReadinessBadge({ score, color }: { score: number; color: string }) {
   const bg = color === 'verde' ? 'bg-ok' : color === 'amarillo' ? 'bg-warn' : 'bg-bad';
   return (
-    <div className={`num flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl ${bg} text-ink`} aria-label={`Readiness ${score}, ${color}`}>
+    <div
+      className={`num flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl ${bg} text-ink`}
+      aria-label={`Readiness ${score}, ${color}`}
+    >
       <span className="text-xl font-bold leading-none">{score}</span>
       <span className="text-[10px] font-semibold uppercase">{color}</span>
     </div>
   );
 }
 
-function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today: string; onQuick: (k: QuickKind) => void; adjs: ReturnType<typeof useLoadAdjustments>; doneId?: number }) {
+function DayCard({
+  plan,
+  today,
+  onQuick,
+  adjs,
+  doneId,
+}: {
+  plan: DayPlan;
+  today: string;
+  onQuick: (k: QuickKind) => void;
+  adjs: ReturnType<typeof useLoadAdjustments>;
+  doneId?: number;
+}) {
   const program = useProgram();
   const settings = useSettings();
   const kickToday = useLiveQuery(() => db.kickboxing.where('date').equals(today).first(), [today]);
@@ -184,7 +270,9 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
     const t = program.dayTemplates[plan.day];
     const rows = effectiveRows(program, plan.week, plan.day, adjs);
     const mains = new Map<string, string[]>();
-    for (const r of rows) if (r.exercise.main) mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
+    for (const r of rows)
+      if (r.exercise.main)
+        mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
     return (
       <section className="card space-y-3 ring-1 ring-line" aria-label="Sesión de hoy">
         <div className="flex items-baseline justify-between">
@@ -193,7 +281,9 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
           </h2>
           <span className="num text-sm text-muted">~{estimateMinutes(rows)} min</span>
         </div>
-        {plan.movedFrom && <p className="text-sm text-muted">Sesión movida desde el {formatDateLong(plan.movedFrom)}.</p>}
+        {plan.movedFrom && (
+          <p className="text-sm text-muted">Sesión movida desde el {formatDateLong(plan.movedFrom)}.</p>
+        )}
         <ul className="space-y-1 text-sm">
           {[...mains].map(([name, presc]) => (
             <li key={name} className="flex justify-between gap-2">
@@ -218,7 +308,9 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
     return (
       <section className="card space-y-3" aria-label="Kickboxing hoy">
         <h2 className="h2">Kickboxing</h2>
-        <p className="text-sm text-muted">Hoy toca clase. Tu meta de agua sube {program.targets.waterLKickboxingBonus} L.</p>
+        <p className="text-sm text-muted">
+          Hoy toca clase. Tu meta de agua sube {program.targets.waterLKickboxingBonus} L.
+        </p>
         {kickToday ? (
           <p className="text-sm">
             Registrada: {kickToday.minutes} min · RPE {kickToday.rpe}
@@ -235,10 +327,15 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
     return (
       <section className="card space-y-2" aria-label="Descanso">
         <h2 className="h2">Descanso</h2>
-        {plan.movedTo && <p className="text-sm text-warn">La sesión de hoy se movió al {formatDateLong(plan.movedTo)}.</p>}
+        {plan.movedTo && (
+          <p className="text-sm text-warn">La sesión de hoy se movió al {formatDateLong(plan.movedTo)}.</p>
+        )}
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>Camina 20-40 min y haz movilidad suave si quieres.</li>
-          <li>Proteína completa y {program.targets.sleepH[0]}-{program.targets.sleepH[1]} h de sueño: es cuando se construye el músculo.</li>
+          <li>
+            Proteína completa y {program.targets.sleepH[0]}-{program.targets.sleepH[1]} h de sueño: es cuando
+            se construye el músculo.
+          </li>
           <li>Creatina {program.targets.creatineG} g también hoy.</li>
         </ul>
       </section>
@@ -250,7 +347,8 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
           Faltan <span className="num text-accent-text">{plan.daysUntil}</span> días
         </h2>
         <p className="text-sm text-muted">
-          El Macrociclo 2 empieza el {formatDateLong(settings!.startDate)}. Mientras tanto, registra peso, cintura, sueño y comida para tener tu línea base.
+          El Macrociclo 2 empieza el {formatDateLong(settings!.startDate)}. Mientras tanto, registra peso,
+          cintura, sueño y comida para tener tu línea base.
         </p>
         <Link to="/ajustes" className="btn-ghost btn-sm">
           Cambiar fecha de inicio
@@ -268,7 +366,10 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
   return (
     <section className="card space-y-2" aria-label="Ciclo terminado">
       <h2 className="h2">Ciclo terminado</h2>
-      <p className="text-sm text-muted">Toma una semana suave (gimnasio 2 días al 60 %, kickboxing normal) y arranca el ciclo 3 con tus nuevos singles como base.</p>
+      <p className="text-sm text-muted">
+        Toma una semana suave (gimnasio 2 días al 60 %, kickboxing normal) y arranca el ciclo 3 con tus nuevos
+        singles como base.
+      </p>
       <Link to="/progreso" className="btn-ghost btn-sm">
         Ver récords
       </Link>
@@ -276,7 +377,17 @@ function DayCard({ plan, today, onQuick, adjs, doneId }: { plan: DayPlan; today:
   );
 }
 
-function WeightQuick({ today, current, hasData, existing }: { today: string; current: number; hasData: boolean; existing?: number }) {
+function WeightQuick({
+  today,
+  current,
+  hasData,
+  existing,
+}: {
+  today: string;
+  current: number;
+  hasData: boolean;
+  existing?: number;
+}) {
   const [v, setV] = useState('');
   const save = async () => {
     const n = parseNum(v);
@@ -291,7 +402,15 @@ function WeightQuick({ today, current, hasData, existing }: { today: string; cur
         <label htmlFor="w-today" className="label">
           Peso en ayunas {existing ? `(hoy: ${existing} kg)` : ''}
         </label>
-        <input id="w-today" inputMode="decimal" className="field num" placeholder={existing ? String(existing) : 'kg'} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && save()} />
+        <input
+          id="w-today"
+          inputMode="decimal"
+          className="field num"
+          placeholder={existing ? String(existing) : 'kg'}
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+        />
       </div>
       <button className="btn-primary" onClick={save} disabled={!v}>
         Guardar
@@ -303,4 +422,3 @@ function WeightQuick({ today, current, hasData, existing }: { today: string; cur
     </section>
   );
 }
-

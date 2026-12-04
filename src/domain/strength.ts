@@ -41,7 +41,11 @@ export interface PlateResult {
 }
 
 /** Discos por lado (algoritmo voraz con discos ilimitados de cada tamaño). */
-export function platesPerSide(totalKg: number, barKg = 20, plates = [25, 20, 15, 10, 5, 2.5, 1.25]): PlateResult {
+export function platesPerSide(
+  totalKg: number,
+  barKg = 20,
+  plates = [25, 20, 15, 10, 5, 2.5, 1.25],
+): PlateResult {
   const sorted = [...plates].sort((a, b) => b - a);
   let side = Math.max(0, (totalKg - barKg) / 2);
   const out: number[] = [];

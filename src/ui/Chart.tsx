@@ -13,7 +13,21 @@ export interface ChartSeries {
 }
 
 /** Gráfica de líneas con uPlot. `x` en segundos (fechas) o índices. */
-export function LineChart({ x, series, height = 220, yLabel, dates = true, band }: { x: number[]; series: ChartSeries[]; height?: number; yLabel?: string; dates?: boolean; band?: [number, number] }) {
+export function LineChart({
+  x,
+  series,
+  height = 220,
+  yLabel,
+  dates = true,
+  band,
+}: {
+  x: number[];
+  series: ChartSeries[];
+  height?: number;
+  yLabel?: string;
+  dates?: boolean;
+  band?: [number, number];
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -33,10 +47,11 @@ export function LineChart({ x, series, height = 220, yLabel, dates = true, band 
           grid: { stroke: grid },
           ticks: { stroke: grid },
           values: dates
-            ? (_u, vals) => vals.map((v) => {
-                const d = new Date(v * 1000);
-                return `${d.getDate()}/${d.getMonth() + 1}`;
-              })
+            ? (_u, vals) =>
+                vals.map((v) => {
+                  const d = new Date(v * 1000);
+                  return `${d.getDate()}/${d.getMonth() + 1}`;
+                })
             : undefined,
         },
         { stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid }, label: yLabel, size: 48 },
@@ -77,7 +92,14 @@ export function LineChart({ x, series, height = 220, yLabel, dates = true, band 
       u.destroy();
     };
   }, [x, series, height, yLabel, dates, band]);
-  return <div ref={ref} className="w-full" role="img" aria-label={`Gráfica: ${series.map((s) => s.label).join(', ')}`} />;
+  return (
+    <div
+      ref={ref}
+      className="w-full"
+      role="img"
+      aria-label={`Gráfica: ${series.map((s) => s.label).join(', ')}`}
+    />
+  );
 }
 
 export const ts = (key: string) => {

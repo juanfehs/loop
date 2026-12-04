@@ -5,7 +5,11 @@ import { Sheet, Stepper } from '../../ui/ui';
 export function PlateBar({ perSide }: { perSide: number[] }) {
   const h = (p: number) => 40 + Math.min(1, p / 25) * 80;
   return (
-    <div className="flex h-32 items-center justify-center" role="img" aria-label={`Por lado: ${perSide.join(', ') || 'nada'} kg`}>
+    <div
+      className="flex h-32 items-center justify-center"
+      role="img"
+      aria-label={`Por lado: ${perSide.join(', ') || 'nada'} kg`}
+    >
       <div className="h-3 w-16 rounded-l bg-muted" />
       {perSide.map((p, i) => (
         <div
@@ -21,7 +25,17 @@ export function PlateBar({ perSide }: { perSide: number[] }) {
   );
 }
 
-export function PlatesSheet({ kg, onClose, barKg, plates }: { kg: number | null; onClose: () => void; barKg: number; plates: number[] }) {
+export function PlatesSheet({
+  kg,
+  onClose,
+  barKg,
+  plates,
+}: {
+  kg: number | null;
+  onClose: () => void;
+  barKg: number;
+  plates: number[];
+}) {
   const [v, setV] = useState(kg ?? 60);
   useEffect(() => {
     if (kg !== null) setV(kg);
@@ -37,7 +51,8 @@ export function PlatesSheet({ kg, onClose, barKg, plates }: { kg: number | null;
         Por lado: {r.perSide.length ? r.perSide.join(' + ') : 'solo la barra'} kg
       </p>
       <p className="text-center text-sm text-muted">
-        Barra de {barKg} kg{r.remainderKg ? ` · faltan ${r.remainderKg} kg con tus discos (${r.achievedKg} kg)` : ''}
+        Barra de {barKg} kg
+        {r.remainderKg ? ` · faltan ${r.remainderKg} kg con tus discos (${r.achievedKg} kg)` : ''}
       </p>
     </Sheet>
   );

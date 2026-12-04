@@ -36,7 +36,8 @@ export function buildTimeline(cfg: CalendarConfig): TimelineEntry[] {
   const deloads = new Set<DayKey>();
   for (const a of cfg.adjustments) if (a.kind === 'deload') deloads.add(mondayOf(a.monday));
   const repeats = new Map<number, number>();
-  for (const a of cfg.adjustments) if (a.kind === 'repeat') repeats.set(a.week, (repeats.get(a.week) ?? 0) + 1);
+  for (const a of cfg.adjustments)
+    if (a.kind === 'repeat') repeats.set(a.week, (repeats.get(a.week) ?? 0) + 1);
 
   const queue: { week: number; repeat: boolean }[] = [];
   for (let w = 1; w <= cfg.totalWeeks; w++) {
@@ -48,7 +49,8 @@ export function buildTimeline(cfg: CalendarConfig): TimelineEntry[] {
   let guard = 0;
   while (queue.length && guard++ < 200) {
     if (paused.has(monday)) out.push({ kind: 'paused', monday, note: paused.get(monday) });
-    else if (deloads.has(monday)) out.push({ kind: 'week', monday, week: DELOAD_WEEK, repeat: true, insertedDeload: true });
+    else if (deloads.has(monday))
+      out.push({ kind: 'week', monday, week: DELOAD_WEEK, repeat: true, insertedDeload: true });
     else {
       const q = queue.shift()!;
       out.push({ kind: 'week', monday, week: q.week, repeat: q.repeat });
@@ -60,7 +62,14 @@ export function buildTimeline(cfg: CalendarConfig): TimelineEntry[] {
 
 export type WeekStatus =
   | { status: 'preseason'; daysUntil: number }
-  | { status: 'active'; week: number; monday: DayKey; repeat: boolean; index: number; insertedDeload?: boolean }
+  | {
+      status: 'active';
+      week: number;
+      monday: DayKey;
+      repeat: boolean;
+      index: number;
+      insertedDeload?: boolean;
+    }
   | { status: 'paused'; monday: DayKey; index: number; note?: string }
   | { status: 'finished'; daysSince: number };
 
@@ -75,7 +84,14 @@ export function weekOf(date: DayKey, cfg: CalendarConfig, timeline = buildTimeli
     return { status: 'finished', daysSince: diffDays(lastSunday, date) };
   }
   if (e.kind === 'paused') return { status: 'paused', monday: e.monday, index: idx, note: e.note };
-  return { status: 'active', week: e.week, monday: e.monday, repeat: e.repeat, index: idx, insertedDeload: e.insertedDeload };
+  return {
+    status: 'active',
+    week: e.week,
+    monday: e.monday,
+    repeat: e.repeat,
+    index: idx,
+    insertedDeload: e.insertedDeload,
+  };
 }
 
 export type DayPlan =
@@ -100,7 +116,9 @@ function basePlan(date: DayKey, cfg: CalendarConfig, timeline: TimelineEntry[]):
 
 /** Plan de un día, incluidas las sesiones movidas. */
 export function planFor(date: DayKey, cfg: CalendarConfig, timeline = buildTimeline(cfg)): DayPlan {
-  const moves = cfg.adjustments.filter((a): a is Extract<CalendarAdjustment, { kind: 'move' }> => a.kind === 'move');
+  const moves = cfg.adjustments.filter(
+    (a): a is Extract<CalendarAdjustment, { kind: 'move' }> => a.kind === 'move',
+  );
   const incoming = moves.find((m) => m.to === date);
   if (incoming) {
     const orig = basePlan(incoming.from, cfg, timeline);
@@ -108,12 +126,15 @@ export function planFor(date: DayKey, cfg: CalendarConfig, timeline = buildTimel
   }
   const outgoing = moves.find((m) => m.from === date);
   const base = basePlan(date, cfg, timeline);
-  if (outgoing && base.kind === 'gym') return { kind: 'rest', week: base.week, holiday: base.holiday, movedTo: outgoing.to };
+  if (outgoing && base.kind === 'gym')
+    return { kind: 'rest', week: base.week, holiday: base.holiday, movedTo: outgoing.to };
   return base;
 }
 
 /** Todas las sesiones de gimnasio en orden cronológico con su fecha. */
-export function gymSessions(cfg: CalendarConfig): { date: DayKey; week: number; day: DayId; repeat: boolean }[] {
+export function gymSessions(
+  cfg: CalendarConfig,
+): { date: DayKey; week: number; day: DayId; repeat: boolean }[] {
   const tl = buildTimeline(cfg);
   if (!tl.length) return [];
   const out: { date: DayKey; week: number; day: DayId; repeat: boolean }[] = [];

@@ -1,6 +1,7 @@
 # Cardio opcional y kickboxing
 
 20-30 min de bicicleta en zona 2 al final del lunes, del viernes o de ambos. El kickboxing ya da el trabajo intenso; esto suma base aeróbica sin quitar músculo.
+
 - Intensidad: puedes hablar en frases completas, unas 120-140 pulsaciones por minuto.
 - Bicicleta, no correr: correr interfiere más con la hipertrofia que la bicicleta (Wilson et al., 2012; Lundberg et al., 2022).
 - Siempre después de las pesas: hacer la fuerza primero tiende a favorecer fuerza y músculo (Held et al., 2026).

@@ -5,7 +5,12 @@ import { addDays, dayKey, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
 import { weightTrend } from '../domain/body';
-import { evaluateSession, performanceRatio, shouldSuggestDeload, type LoggedSet } from '../domain/progression';
+import {
+  evaluateSession,
+  performanceRatio,
+  shouldSuggestDeload,
+  type LoggedSet,
+} from '../domain/progression';
 
 export async function getSettings(): Promise<Settings | undefined> {
   return db.settings.get('main');
@@ -17,8 +22,17 @@ export async function patchSettings(patch: Partial<Settings>) {
   await db.settings.put({ ...cur, ...patch });
 }
 
-export function calendarConfig(settings: Pick<Settings, 'startDate'>, program: Program, adjustments: CalendarConfig['adjustments']): CalendarConfig {
-  return { startDate: settings.startDate, totalWeeks: program.meta.weeks, schedule: program.weeklySchedule, adjustments };
+export function calendarConfig(
+  settings: Pick<Settings, 'startDate'>,
+  program: Program,
+  adjustments: CalendarConfig['adjustments'],
+): CalendarConfig {
+  return {
+    startDate: settings.startDate,
+    totalWeeks: program.meta.weeks,
+    schedule: program.weeklySchedule,
+    adjustments,
+  };
 }
 
 /* ---------- Registro diario ---------- */
@@ -99,13 +113,25 @@ export async function activeSession(): Promise<Session | undefined> {
 }
 
 export async function startSession(date: DayKey, week: number, day: DayId): Promise<number> {
-  const existing = await db.sessions.where('date').equals(date).and((s) => s.week === week && s.day === day && s.status !== 'done').first();
+  const existing = await db.sessions
+    .where('date')
+    .equals(date)
+    .and((s) => s.week === week && s.day === day && s.status !== 'done')
+    .first();
   if (existing?.id) {
     if (existing.status === 'paused') await resumeSession(existing.id);
     return existing.id;
   }
   const ck = await db.checkins.get(date);
-  return db.sessions.add({ date, week, day, status: 'active', startedAt: Date.now(), readiness: ck?.score, warmupDone: [] });
+  return db.sessions.add({
+    date,
+    week,
+    day,
+    status: 'active',
+    startedAt: Date.now(),
+    readiness: ck?.score,
+    warmupDone: [],
+  });
 }
 
 export async function pauseSession(id: number) {
@@ -116,7 +142,11 @@ export async function resumeSession(id: number) {
   const s = await db.sessions.get(id);
   if (!s) return;
   const extra = s.pausedAt ? Date.now() - s.pausedAt : 0;
-  await db.sessions.update(id, { status: 'active', pausedAt: undefined, pausedMs: (s.pausedMs ?? 0) + extra });
+  await db.sessions.update(id, {
+    status: 'active',
+    pausedAt: undefined,
+    pausedMs: (s.pausedMs ?? 0) + extra,
+  });
 }
 
 export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>): number | null {
@@ -138,7 +168,9 @@ export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }
 export async function lastLoadFor(exerciseId: string): Promise<number | undefined> {
   const sets = await db.sets.where('exerciseId').equals(exerciseId).sortBy('ts');
   const last = [...sets].reverse().find((s) => s.kg);
-  const adjs = (await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray()).filter((a) => a.absoluteKg);
+  const adjs = (await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray()).filter(
+    (a) => a.absoluteKg,
+  );
   const lastAdj = adjs.sort((a, b) => b.createdAt - a.createdAt)[0];
   if (lastAdj && (!last || lastAdj.createdAt > last.ts)) return lastAdj.absoluteKg;
   return last?.kg ?? undefined;
@@ -168,10 +200,18 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   }));
   const prevSetsCache = new Map<string, LoggedSet[] | undefined>();
   for (const exId of ['incline_bench', 'overhead_press']) {
-    const prevSessions = await db.sessions.where('status').equals('done').and((x) => x.id !== sessionId && x.date <= s.date).sortBy('date');
+    const prevSessions = await db.sessions
+      .where('status')
+      .equals('done')
+      .and((x) => x.id !== sessionId && x.date <= s.date)
+      .sortBy('date');
     let found: LoggedSet[] | undefined;
     for (const ps of prevSessions.reverse()) {
-      const st = await db.sets.where('sessionId').equals(ps.id!).and((x) => (x.plannedExerciseId ?? x.exerciseId) === exId).toArray();
+      const st = await db.sets
+        .where('sessionId')
+        .equals(ps.id!)
+        .and((x) => (x.plannedExerciseId ?? x.exerciseId) === exId)
+        .toArray();
       if (st.length) {
         found = st.map((x) => ({ ...x, done: true, exerciseId: exId }));
         break;
@@ -179,34 +219,62 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     }
     prevSetsCache.set(exId, found);
   }
-  const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) => prevSetsCache.get(id));
+  const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) =>
+    prevSetsCache.get(id),
+  );
 
   // Descarga anticipada
   const ratios = await recentPerformanceRatios(program, 2, s.date);
-  const colors = (await db.checkins.where('date').between(addDays(s.date, -1), s.date, true, true).sortBy('date')).map((c) => c.color);
+  const colors = (
+    await db.checkins.where('date').between(addDays(s.date, -1), s.date, true, true).sortBy('date')
+  ).map((c) => c.color);
   const deloadReason = shouldSuggestDeload(ratios, colors.length === 2 ? colors : []);
   const now = Date.now();
   const out: Suggestion[] = drafts.map((d) => ({ ...d, status: 'pendiente', sessionId, createdAt: now }));
   if (deloadReason && s.week < 8) {
-    out.push({ kind: 'deload', status: 'pendiente', week: s.week + 1, text: 'Considera adelantar una semana de descarga', detail: deloadReason, sessionId, createdAt: now });
+    out.push({
+      kind: 'deload',
+      status: 'pendiente',
+      week: s.week + 1,
+      text: 'Considera adelantar una semana de descarga',
+      detail: deloadReason,
+      sessionId,
+      createdAt: now,
+    });
   }
   // Evita duplicados pendientes del mismo tipo/ejercicio/semana
   const pending = await db.suggestions.where('status').equals('pendiente').toArray();
-  const fresh = out.filter((o) => !pending.some((p) => p.kind === o.kind && p.exerciseId === o.exerciseId && p.week === o.week));
+  const fresh = out.filter(
+    (o) => !pending.some((p) => p.kind === o.kind && p.exerciseId === o.exerciseId && p.week === o.week),
+  );
   if (fresh.length) await db.suggestions.bulkAdd(fresh);
   return fresh;
 }
 
 /** Ratio e1RM real / planeado del top set de básicos en las últimas sesiones (más reciente al final). */
-export async function recentPerformanceRatios(program: Program, n: number, until: DayKey): Promise<(number | null)[]> {
-  const sessions = (await db.sessions.where('status').equals('done').and((x) => x.date <= until).sortBy('date')).slice(-n);
+export async function recentPerformanceRatios(
+  program: Program,
+  n: number,
+  until: DayKey,
+): Promise<(number | null)[]> {
+  const sessions = (
+    await db.sessions
+      .where('status')
+      .equals('done')
+      .and((x) => x.date <= until)
+      .sortBy('date')
+  ).slice(-n);
   const loadAdjs = await db.loadAdjustments.toArray();
   const out: (number | null)[] = [];
   for (const s of sessions) out.push(await sessionRatio(program, s, loadAdjs));
   return out;
 }
 
-export async function sessionRatio(program: Program, s: Session, loadAdjs: LoadAdjustment[]): Promise<number | null> {
+export async function sessionRatio(
+  program: Program,
+  s: Session,
+  loadAdjs: LoadAdjustment[],
+): Promise<number | null> {
   const rows = effectiveRows(program, s.week, s.day, loadAdjs);
   const sets = await db.sets.where('sessionId').equals(s.id!).toArray();
   const ratios: number[] = [];
@@ -241,9 +309,19 @@ export async function acceptSuggestion(program: Program, id: number) {
     const today = dayKey();
     const tl = buildTimeline(cfg);
     const nextMonday = tl.map((t) => t.monday).find((m) => m > today) ?? addDays(today, 7);
-    patch.calendarAdjustmentId = await db.calendarAdjustments.add({ kind: 'deload', monday: nextMonday, createdAt: Date.now(), note: s.detail });
+    patch.calendarAdjustmentId = await db.calendarAdjustments.add({
+      kind: 'deload',
+      monday: nextMonday,
+      createdAt: Date.now(),
+      note: s.detail,
+    });
   } else if (s.adjustment) {
-    patch.loadAdjustmentId = await db.loadAdjustments.add({ ...s.adjustment, reason: s.text, createdAt: Date.now(), suggestionId: id });
+    patch.loadAdjustmentId = await db.loadAdjustments.add({
+      ...s.adjustment,
+      reason: s.text,
+      createdAt: Date.now(),
+      suggestionId: id,
+    });
   }
   await db.suggestions.update(id, patch);
   void program;
@@ -258,7 +336,12 @@ export async function undoSuggestion(id: number) {
   if (!s) return;
   if (s.loadAdjustmentId) await db.loadAdjustments.delete(s.loadAdjustmentId);
   if (s.calendarAdjustmentId) await db.calendarAdjustments.delete(s.calendarAdjustmentId);
-  await db.suggestions.update(id, { status: 'pendiente', resolvedAt: undefined, loadAdjustmentId: undefined, calendarAdjustmentId: undefined });
+  await db.suggestions.update(id, {
+    status: 'pendiente',
+    resolvedAt: undefined,
+    loadAdjustmentId: undefined,
+    calendarAdjustmentId: undefined,
+  });
 }
 
 /* ---------- Récords ---------- */
@@ -279,17 +362,32 @@ export function bestBy(sets: SetLog[]): Map<string, PR> {
     if (!s.e1rm || !s.id) continue;
     const id = s.exerciseId;
     const cur = best.get(id);
-    if (!cur || s.e1rm > cur.e1rm) best.set(id, { exerciseId: id, e1rm: s.e1rm, kg: s.kg ?? 0, reps: s.reps ?? 0, date: s.date, week: s.week, setId: s.id });
+    if (!cur || s.e1rm > cur.e1rm)
+      best.set(id, {
+        exerciseId: id,
+        e1rm: s.e1rm,
+        kg: s.kg ?? 0,
+        reps: s.reps ?? 0,
+        date: s.date,
+        week: s.week,
+        setId: s.id,
+      });
   }
   return best;
 }
 
 /** Récords logrados en una sesión: e1RM mejor que todo lo anterior (y que la línea base del ciclo 1). */
-export async function sessionPRs(program: Program, sessionId: number): Promise<{ exerciseId: string; e1rm: number; prev: number; kg: number; reps: number }[]> {
+export async function sessionPRs(
+  program: Program,
+  sessionId: number,
+): Promise<{ exerciseId: string; e1rm: number; prev: number; kg: number; reps: number }[]> {
   const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
   const s = await db.sessions.get(sessionId);
   if (!s) return [];
-  const prevAll = await db.sets.where('ts').below(Math.min(...sets.map((x) => x.ts), Date.now())).toArray();
+  const prevAll = await db.sets
+    .where('ts')
+    .below(Math.min(...sets.map((x) => x.ts), Date.now()))
+    .toArray();
   const prevBest = bestBy(prevAll.filter((x) => x.sessionId !== sessionId));
   const now = bestBy(sets);
   const out: { exerciseId: string; e1rm: number; prev: number; kg: number; reps: number }[] = [];
@@ -297,7 +395,14 @@ export async function sessionPRs(program: Program, sessionId: number): Promise<{
     const ex = program.exercises[id];
     if (!ex?.e1rm) continue;
     const base = program.baselinePRs.find((b) => b.exerciseId === id);
-    const baseE = base ? e1rm(base.kg + (base.loadType === 'bw_plus' ? (sets.find((x) => x.exerciseId === id)?.bodyweightKg ?? 0) : 0), Number(base.reps.split('-')[0]), 0) ?? 0 : 0;
+    const baseE = base
+      ? (e1rm(
+          base.kg +
+            (base.loadType === 'bw_plus' ? (sets.find((x) => x.exerciseId === id)?.bodyweightKg ?? 0) : 0),
+          Number(base.reps.split('-')[0]),
+          0,
+        ) ?? 0)
+      : 0;
     const prev = Math.max(prevBest.get(id)?.e1rm ?? 0, baseE);
     if (pr.e1rm > prev + 0.01) out.push({ exerciseId: id, e1rm: pr.e1rm, prev, kg: pr.kg, reps: pr.reps });
   }

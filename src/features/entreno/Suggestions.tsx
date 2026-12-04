@@ -29,7 +29,9 @@ export function SuggestionItem({ s }: { s: Suggestion }) {
         </div>
       ) : (
         <div className="mt-2 flex items-center justify-between text-sm">
-          <span className={s.status === 'aceptada' ? 'text-ok' : 'text-muted'}>{s.status === 'aceptada' ? 'Aceptada' : 'Ignorada'}</span>
+          <span className={s.status === 'aceptada' ? 'text-ok' : 'text-muted'}>
+            {s.status === 'aceptada' ? 'Aceptada' : 'Ignorada'}
+          </span>
           <button className="btn-ghost btn-sm" onClick={() => undoSuggestion(s.id!)}>
             Deshacer
           </button>
@@ -42,7 +44,10 @@ export function SuggestionItem({ s }: { s: Suggestion }) {
 export function SuggestionsCard({ sessionId }: { sessionId?: number }) {
   const list =
     useLiveQuery(
-      () => (sessionId ? db.suggestions.where('sessionId').equals(sessionId).toArray() : db.suggestions.where('status').equals('pendiente').toArray()),
+      () =>
+        sessionId
+          ? db.suggestions.where('sessionId').equals(sessionId).toArray()
+          : db.suggestions.where('status').equals('pendiente').toArray(),
       [sessionId],
     ) ?? [];
   if (!list.length) return null;

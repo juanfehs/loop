@@ -14,7 +14,10 @@ export async function fetchProgram(): Promise<Program> {
   const json = await res.json();
   const parsed = programSchema.safeParse(json);
   if (!parsed.success) {
-    const first = parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const first = parsed.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join('; ');
     throw new Error(`El programa no es válido: ${first}`);
   }
   return parsed.data;
@@ -50,7 +53,11 @@ export function useProgram(): Program {
 
 export function useSettings(): Settings | undefined | null {
   // null = cargando; undefined = sin configurar
-  const s = useLiveQuery(async () => (await db.settings.get('main')) ?? undefined, [], null as Settings | undefined | null);
+  const s = useLiveQuery(
+    async () => (await db.settings.get('main')) ?? undefined,
+    [],
+    null as Settings | undefined | null,
+  );
   return s;
 }
 
@@ -60,7 +67,12 @@ export function useCalendar(): { cfg: CalendarConfig; timeline: TimelineEntry[] 
   const adjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []);
   return useMemo(() => {
     if (!settings || !adjs) return null;
-    const cfg: CalendarConfig = { startDate: settings.startDate, totalWeeks: program.meta.weeks, schedule: program.weeklySchedule, adjustments: adjs };
+    const cfg: CalendarConfig = {
+      startDate: settings.startDate,
+      totalWeeks: program.meta.weeks,
+      schedule: program.weeklySchedule,
+      adjustments: adjs,
+    };
     return { cfg, timeline: buildTimeline(cfg) };
   }, [settings, adjs, program]);
 }
@@ -75,7 +87,8 @@ export function useToday(): DayKey {
   useEffect(() => {
     const check = () => setToday(dayKey());
     const now = new Date();
-    const msToMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5).getTime() - now.getTime();
+    const msToMidnight =
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5).getTime() - now.getTime();
     const t = setTimeout(check, msToMidnight);
     document.addEventListener('visibilitychange', check);
     return () => {
@@ -87,7 +100,10 @@ export function useToday(): DayKey {
 }
 
 export function applyTheme(theme: Settings['theme'] | undefined) {
-  const dark = theme === 'dark' || theme === undefined || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const dark =
+    theme === 'dark' ||
+    theme === undefined ||
+    (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0A0F1A' : '#FFFFFF');
 }

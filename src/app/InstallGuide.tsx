@@ -9,7 +9,10 @@ export function isStandalone() {
 }
 
 export function isIOS() {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
 }
 
 /** iOS no muestra aviso de instalación: guía ilustrada en Safari fuera de modo standalone. */
@@ -40,26 +43,35 @@ export function InstallGuide() {
       <Sheet open={open} onClose={() => setOpen(false)} title="Instalar en iPhone">
         <ol className="space-y-4 text-sm">
           <li className="flex gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">1</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">
+              1
+            </span>
             <span>
-              En Safari, toca <b>Compartir</b> <Icon name="share" size={18} className="inline" /> en la barra de abajo.
+              En Safari, toca <b>Compartir</b> <Icon name="share" size={18} className="inline" /> en la barra
+              de abajo.
             </span>
           </li>
           <li className="flex gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">2</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">
+              2
+            </span>
             <span>
-              Baja y toca <b>Agregar a pantalla de inicio</b> <Icon name="plus" size={18} className="inline" />.
+              Baja y toca <b>Agregar a pantalla de inicio</b>{' '}
+              <Icon name="plus" size={18} className="inline" />.
             </span>
           </li>
           <li className="flex gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">3</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-accent-fg">
+              3
+            </span>
             <span>
               Toca <b>Agregar</b> y abre Loop desde el ícono.
             </span>
           </li>
         </ol>
         <p className="mt-4 rounded-xl bg-surface p-3 text-sm">
-          <b>Importante:</b> los datos de la app instalada son distintos de los de Safari. Instálala primero y registra siempre desde el ícono.
+          <b>Importante:</b> los datos de la app instalada son distintos de los de Safari. Instálala primero y
+          registra siempre desde el ícono.
         </p>
       </Sheet>
     </>

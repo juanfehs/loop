@@ -12,7 +12,9 @@ interface OffProduct {
 
 /** Consulta Open Food Facts. Solo envía el código de barras. */
 export async function fetchOff(code: string): Promise<OffProduct | null> {
-  const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_es,nutriments`);
+  const res = await fetch(
+    `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_es,nutriments`,
+  );
   if (!res.ok) return null;
   const j = await res.json();
   if (j.status !== 1 || !j.product) return null;
@@ -20,7 +22,11 @@ export async function fetchOff(code: string): Promise<OffProduct | null> {
   const p = Number(n.proteins_100g);
   if (!Number.isFinite(p)) return null;
   const k = Number(n['energy-kcal_100g']);
-  return { name: j.product.product_name_es || j.product.product_name || `Producto ${code}`, proteinPer100: p, kcalPer100: Number.isFinite(k) ? k : undefined };
+  return {
+    name: j.product.product_name_es || j.product.product_name || `Producto ${code}`,
+    proteinPer100: p,
+    kcalPer100: Number.isFinite(k) ? k : undefined,
+  };
 }
 
 export default function Scanner({ onDone }: { onDone: () => void }) {
@@ -38,7 +44,13 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
     let cancelled = false;
     (async () => {
       try {
-        const BD = (window as unknown as { BarcodeDetector?: new (o: unknown) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
+        const BD = (
+          window as unknown as {
+            BarcodeDetector?: new (o: unknown) => {
+              detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
+            };
+          }
+        ).BarcodeDetector;
         if (BD) {
           const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           if (cancelled) return stream.getTracks().forEach((t) => t.stop());
@@ -102,7 +114,15 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
   }, [code]);
 
   const savePending = async () => {
-    await db.foods.add({ name: `Código ${code}`, portion: 'por completar', proteinG: 0, source: 'openfoodfacts', barcode: code, pending: true, createdAt: Date.now() });
+    await db.foods.add({
+      name: `Código ${code}`,
+      portion: 'por completar',
+      proteinG: 0,
+      source: 'openfoodfacts',
+      barcode: code,
+      pending: true,
+      createdAt: Date.now(),
+    });
     toast('Código guardado para completar luego');
     onDone();
   };
@@ -113,7 +133,14 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
       try {
         const p = await fetchOff(f.barcode!);
         if (p) {
-          await db.foods.update(f.id!, { name: p.name, portion: '100 g', proteinG: Math.round(p.proteinPer100 * 10) / 10, kcal: p.kcalPer100 ? Math.round(p.kcalPer100) : undefined, per100: { proteinG: p.proteinPer100, kcal: p.kcalPer100 }, pending: false });
+          await db.foods.update(f.id!, {
+            name: p.name,
+            portion: '100 g',
+            proteinG: Math.round(p.proteinPer100 * 10) / 10,
+            kcal: p.kcalPer100 ? Math.round(p.kcalPer100) : undefined,
+            per100: { proteinG: p.proteinPer100, kcal: p.kcalPer100 },
+            pending: false,
+          });
           ok++;
         }
       } catch {
@@ -125,7 +152,14 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="space-y-3">
-      {scanning && <video ref={video} className="aspect-video w-full rounded-xl bg-black object-cover" muted playsInline />}
+      {scanning && (
+        <video
+          ref={video}
+          className="aspect-video w-full rounded-xl bg-black object-cover"
+          muted
+          playsInline
+        />
+      )}
       {status && (
         <p className="text-sm text-muted" role="status">
           {status}
@@ -136,7 +170,14 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
           <NumberInput label="Código de barras" value={code} onChange={setCode} />
         </div>
         {!scanning && (
-          <button className="btn-ghost" onClick={() => { setProduct(null); setCode(''); setScanning(true); }}>
+          <button
+            className="btn-ghost"
+            onClick={() => {
+              setProduct(null);
+              setCode('');
+              setScanning(true);
+            }}
+          >
             Escanear
           </button>
         )}
@@ -145,7 +186,9 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
         <div className="space-y-2 rounded-xl bg-surface p-3">
           <p className="font-semibold">{product.name}</p>
           <p className="num text-sm text-muted">
-            {product.proteinPer100} g de proteína{product.kcalPer100 ? ` · ${Math.round(product.kcalPer100)} kcal` : ''} por 100 g · fuente: Open Food Facts
+            {product.proteinPer100} g de proteína
+            {product.kcalPer100 ? ` · ${Math.round(product.kcalPer100)} kcal` : ''} por 100 g · fuente: Open
+            Food Facts
           </p>
           <NumberInput label="Tu porción" suffix="g" value={grams} onChange={setGrams} />
           <button

@@ -13,8 +13,23 @@ import {
   type AllData,
 } from '../../data/analytics';
 import { bestBy } from '../../data/repo';
-import { addDays, diffDays, formatDate, formatDateLong, fmtKg, mondayOf, type DayKey } from '../../domain/dates';
-import { ffmi, projectDate, proteinTarget, waterTargetL, weeklyAverages, weightRate } from '../../domain/body';
+import {
+  addDays,
+  diffDays,
+  formatDate,
+  formatDateLong,
+  fmtKg,
+  mondayOf,
+  type DayKey,
+} from '../../domain/dates';
+import {
+  ffmi,
+  projectDate,
+  proteinTarget,
+  waterTargetL,
+  weeklyAverages,
+  weightRate,
+} from '../../domain/body';
 import { acwr, acwrZone, loadInWindow, MUSCLE_NAMES, MUSCLES, plannedVolume } from '../../domain/training';
 import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
@@ -35,9 +50,19 @@ export default function Progreso() {
   const data = useAllData();
   return (
     <Page title="Progreso">
-      <div role="tablist" aria-label="Secciones de progreso" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4">
+      <div
+        role="tablist"
+        aria-label="Secciones de progreso"
+        className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4"
+      >
         {TABS.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={`chip shrink-0 ${tab === k ? 'border-accent bg-accent text-accent-fg' : ''}`} onClick={() => setTab(k)}>
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            className={`chip shrink-0 ${tab === k ? 'border-accent bg-accent text-accent-fg' : ''}`}
+            onClick={() => setTab(k)}
+          >
             {l}
           </button>
         ))}
@@ -73,8 +98,18 @@ function Fuerza({ data }: { data: AllData }) {
     const dates = [...new Set([...real.map((r) => r.date), ...plan.map((p) => p.date)])].sort();
     const goal = goalE1rm(program, ex, bw);
     const series: ChartSeries[] = [
-      { label: 'Plan', color: '#64748B', values: dates.map((d) => plan.find((p) => p.date === d)?.v ?? null), dash: [6, 4] },
-      { label: 'Real', color: '#E07A45', values: dates.map((d) => real.find((p) => p.date === d)?.v ?? null), points: true },
+      {
+        label: 'Plan',
+        color: '#64748B',
+        values: dates.map((d) => plan.find((p) => p.date === d)?.v ?? null),
+        dash: [6, 4],
+      },
+      {
+        label: 'Real',
+        color: '#E07A45',
+        values: dates.map((d) => real.find((p) => p.date === d)?.v ?? null),
+        points: true,
+      },
     ];
     if (goal) series.push({ label: 'Meta S15', color: '#D4A72C', values: dates.map(() => goal), width: 1 });
     return { x: dates.map(ts), series, n: real.length };
@@ -93,14 +128,29 @@ function Fuerza({ data }: { data: AllData }) {
         title="e1RM a lo largo del ciclo"
         right={
           <Info>
-            <p>e1RM = carga × (1 + (reps + RIR) / 30), solo para series de 1 a 12 repeticiones. Se toma la mejor serie de cada sesión.</p>
-            <p>La línea del plan usa la serie clave de cada semana (top set o primera serie de trabajo) con el RIR objetivo más bajo.</p>
-            <p>En la dominada lastrada se usa peso corporal (tendencia) + lastre y luego se resta el peso corporal para mostrar el equivalente en lastre.</p>
+            <p>
+              e1RM = carga × (1 + (reps + RIR) / 30), solo para series de 1 a 12 repeticiones. Se toma la
+              mejor serie de cada sesión.
+            </p>
+            <p>
+              La línea del plan usa la serie clave de cada semana (top set o primera serie de trabajo) con el
+              RIR objetivo más bajo.
+            </p>
+            <p>
+              En la dominada lastrada se usa peso corporal (tendencia) + lastre y luego se resta el peso
+              corporal para mostrar el equivalente en lastre.
+            </p>
           </Info>
         }
       >
-        {chart && chart.x.length ? <LineChart x={chart.x} series={chart.series} yLabel="kg" /> : <Empty>Sin datos todavía.</Empty>}
-        {chart && chart.n === 0 && <p className="text-sm text-muted">Aún no registras este ejercicio: ves solo la línea del plan.</p>}
+        {chart && chart.x.length ? (
+          <LineChart x={chart.x} series={chart.series} yLabel="kg" />
+        ) : (
+          <Empty>Sin datos todavía.</Empty>
+        )}
+        {chart && chart.n === 0 && (
+          <p className="text-sm text-muted">Aún no registras este ejercicio: ves solo la línea del plan.</p>
+        )}
       </Section>
       <Section title="Récords (e1RM)">
         <table className="w-full text-sm">
@@ -117,7 +167,10 @@ function Fuerza({ data }: { data: AllData }) {
               .map((e) => {
                 const b = best.get(e.id);
                 const base = baselineE1rm(program, e.id, bw);
-                const val = b ? b.e1rm - (e.bodyweightLoad ? (data.sets.find((s) => s.id === b.setId)?.bodyweightKg ?? 0) : 0) : null;
+                const val = b
+                  ? b.e1rm -
+                    (e.bodyweightLoad ? (data.sets.find((s) => s.id === b.setId)?.bodyweightKg ?? 0) : 0)
+                  : null;
                 const plus = e.bodyweightLoad ? '+' : '';
                 return (
                   <tr key={e.id} className="border-b border-line odd:bg-surface">
@@ -125,7 +178,12 @@ function Fuerza({ data }: { data: AllData }) {
                     <td className="p-2 text-muted">{base ? `${plus}${fmtKg(base)} kg` : '–'}</td>
                     <td className={`p-2 font-semibold ${val && base && val > base ? 'text-ok' : ''}`}>
                       {val ? `${plus}${fmtKg(val)} kg` : '–'}
-                      {b && <span className="block text-xs font-normal text-muted">{plus}{b.kg} × {b.reps} · {formatDate(b.date)}</span>}
+                      {b && (
+                        <span className="block text-xs font-normal text-muted">
+                          {plus}
+                          {b.kg} × {b.reps} · {formatDate(b.date)}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -147,20 +205,44 @@ function Cuerpo({ data }: { data: AllData }) {
   const rate = weightRate(trend.series);
   const target = settings?.targetWeightKg ?? program.athlete.targetWeightKg;
   const proj = rate ? projectDate(trend.current, rate.perDay, target, today) : null;
-  const lastFat = [...data.daily].filter((d) => d.fatPct).sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
-  const ff = lastFat ? ffmi(trend.current, lastFat.fatPct!, settings?.heightCm ?? program.athlete.heightCm) : null;
+  const lastFat = [...data.daily]
+    .filter((d) => d.fatPct)
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .pop();
+  const ff = lastFat
+    ? ffmi(trend.current, lastFat.fatPct!, settings?.heightCm ?? program.athlete.heightCm)
+    : null;
   const chart = useMemo(() => {
     if (!trend.series.length) return null;
     const cps = cal
-      ? program.bodyweightCheckpoints.map((c) => ({ date: gymSessions(cal.cfg).find((s) => s.week === c.week)?.date, kg: c.kg })).filter((c) => c.date)
+      ? program.bodyweightCheckpoints
+          .map((c) => ({ date: gymSessions(cal.cfg).find((s) => s.week === c.week)?.date, kg: c.kg }))
+          .filter((c) => c.date)
       : [];
     const dates = [...new Set([...trend.series.map((t) => t.date), ...cps.map((c) => c.date!)])].sort();
     return {
       x: dates.map(ts),
       series: [
-        { label: 'Pesajes', color: '#94A3B8', values: dates.map((d) => trend.series.find((t) => t.date === d)?.kg ?? null), points: true, line: false },
-        { label: 'Tendencia', color: '#E07A45', values: dates.map((d) => trend.series.find((t) => t.date === d)?.trend ?? null), width: 3 },
-        { label: 'Plan', color: '#D4A72C', values: dates.map((d) => cps.find((c) => c.date === d)?.kg ?? null), points: true, dash: [6, 4] },
+        {
+          label: 'Pesajes',
+          color: '#94A3B8',
+          values: dates.map((d) => trend.series.find((t) => t.date === d)?.kg ?? null),
+          points: true,
+          line: false,
+        },
+        {
+          label: 'Tendencia',
+          color: '#E07A45',
+          values: dates.map((d) => trend.series.find((t) => t.date === d)?.trend ?? null),
+          width: 3,
+        },
+        {
+          label: 'Plan',
+          color: '#D4A72C',
+          values: dates.map((d) => cps.find((c) => c.date === d)?.kg ?? null),
+          points: true,
+          dash: [6, 4],
+        },
       ] as ChartSeries[],
     };
   }, [trend.series, cal, program]);
@@ -173,17 +255,32 @@ function Cuerpo({ data }: { data: AllData }) {
         title="Peso y tendencia"
         right={
           <Info>
-            <p>Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy − tendencia de ayer). Los días sin pesaje se mantiene.</p>
+            <p>
+              Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy −
+              tendencia de ayer). Los días sin pesaje se mantiene.
+            </p>
             <p>Ritmo = pendiente de una regresión lineal sobre la tendencia de los últimos 21 días.</p>
             <p>Proyección = días para llegar a la meta con ese ritmo.</p>
           </Info>
         }
       >
-        {chart ? <LineChart x={chart.x} series={chart.series} yLabel="kg" /> : <Empty>Registra tu peso en ayunas para ver la tendencia.</Empty>}
+        {chart ? (
+          <LineChart x={chart.x} series={chart.series} yLabel="kg" />
+        ) : (
+          <Empty>Registra tu peso en ayunas para ver la tendencia.</Empty>
+        )}
         <div className="num grid grid-cols-3 gap-2 text-center text-sm">
           <Stat label="Tendencia" value={trend.hasData ? `${fmtKg(trend.current)} kg` : '–'} />
-          <Stat label="Ritmo" value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'} sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'mín. 7 días'} />
-          <Stat label={`Meta ${target} kg`} value={proj ? formatDate(proj) : rate ? 'no llegas' : '–'} sub={rate && !proj ? 'revisa la regla de nutrición' : undefined} />
+          <Stat
+            label="Ritmo"
+            value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'}
+            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'mín. 7 días'}
+          />
+          <Stat
+            label={`Meta ${target} kg`}
+            value={proj ? formatDate(proj) : rate ? 'no llegas' : '–'}
+            sub={rate && !proj ? 'revisa la regla de nutrición' : undefined}
+          />
         </div>
       </Section>
       {wa.length > 0 && (
@@ -193,7 +290,8 @@ function Cuerpo({ data }: { data: AllData }) {
               <li key={w.monday} className="flex justify-between rounded-lg bg-surface px-3 py-2">
                 <span>Semana del {formatDate(w.monday)}</span>
                 <span className="font-semibold">
-                  {w.avg.toFixed(2)} kg <span className="text-xs font-normal text-muted">({w.n} pesajes)</span>
+                  {w.avg.toFixed(2)} kg{' '}
+                  <span className="text-xs font-normal text-muted">({w.n} pesajes)</span>
                 </span>
               </li>
             ))}
@@ -204,8 +302,14 @@ function Cuerpo({ data }: { data: AllData }) {
         title="Composición"
         right={
           <Info>
-            <p>Masa magra = peso × (1 − grasa/100). FFMI = magra / estatura². FFMI normalizado = FFMI + 6.1 × (1.8 − estatura en m).</p>
-            <p>Usa la última grasa registrada, que es una estimación: tómalo como referencia, no como medición exacta.</p>
+            <p>
+              Masa magra = peso × (1 − grasa/100). FFMI = magra / estatura². FFMI normalizado = FFMI + 6.1 ×
+              (1.8 − estatura en m).
+            </p>
+            <p>
+              Usa la última grasa registrada, que es una estimación: tómalo como referencia, no como medición
+              exacta.
+            </p>
           </Info>
         }
       >
@@ -218,8 +322,22 @@ function Cuerpo({ data }: { data: AllData }) {
         ) : (
           <Empty>Registra tu grasa corporal estimada para ver masa magra y FFMI.</Empty>
         )}
-        {fat.length > 1 && <LineChart x={fat.map((d) => ts(d.date))} series={[{ label: 'Grasa %', color: '#C4622D', values: fat.map((d) => d.fatPct!), points: true }]} height={160} />}
-        {waist.length > 0 && <LineChart x={waist.map((d) => ts(d.date))} series={[{ label: 'Cintura (cm)', color: '#2F8F83', values: waist.map((d) => d.waistCm!), points: true }]} height={160} />}
+        {fat.length > 1 && (
+          <LineChart
+            x={fat.map((d) => ts(d.date))}
+            series={[{ label: 'Grasa %', color: '#C4622D', values: fat.map((d) => d.fatPct!), points: true }]}
+            height={160}
+          />
+        )}
+        {waist.length > 0 && (
+          <LineChart
+            x={waist.map((d) => ts(d.date))}
+            series={[
+              { label: 'Cintura (cm)', color: '#2F8F83', values: waist.map((d) => d.waistCm!), points: true },
+            ]}
+            height={160}
+          />
+        )}
       </Section>
     </>
   );
@@ -254,10 +372,15 @@ function Nutricion({ data }: { data: AllData }) {
   });
   const waterT = days.map((d) => {
     const p = cal ? planFor(d, cal.cfg, cal.timeline) : null;
-    return waterTargetL({ gym: p?.kind === 'gym', kickboxing: p?.kind === 'kickboxing' || data.kick.some((k) => k.date === d) }, program.targets);
+    return waterTargetL(
+      { gym: p?.kind === 'gym', kickboxing: p?.kind === 'kickboxing' || data.kick.some((k) => k.date === d) },
+      program.targets,
+    );
   });
   const logged = days.filter((d) => prot.has(d));
-  const metP = logged.filter((d) => (prot.get(d) ?? 0) >= proteinTarget(trendOn(d), program.targets.proteinGPerKg)[0]).length;
+  const metP = logged.filter(
+    (d) => (prot.get(d) ?? 0) >= proteinTarget(trendOn(d), program.targets.proteinGPerKg)[0],
+  ).length;
   const wLogged = water.map((w, i) => [w, waterT[i]] as const).filter(([w]) => w !== null);
   const metW = wLogged.filter(([w, t]) => (w ?? 0) >= t).length;
   let streak = 0;
@@ -275,14 +398,25 @@ function Nutricion({ data }: { data: AllData }) {
         right={
           <Info>
             <p>
-              Banda: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día ({program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g/kg). El cumplimiento usa el mínimo calculado con tu peso de tendencia de ese día.
+              Banda: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día (
+              {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g/kg). El cumplimiento usa
+              el mínimo calculado con tu peso de tendencia de ese día.
             </p>
           </Info>
         }
       >
-        {logged.length ? <LineChart x={days.map(ts)} series={[{ label: 'Proteína (g)', color: '#E07A45', values: pVals, points: true }]} band={program.targets.proteinGDay} /> : <Empty>Registra tus comidas para ver la proteína.</Empty>}
+        {logged.length ? (
+          <LineChart
+            x={days.map(ts)}
+            series={[{ label: 'Proteína (g)', color: '#E07A45', values: pVals, points: true }]}
+            band={program.targets.proteinGDay}
+          />
+        ) : (
+          <Empty>Registra tus comidas para ver la proteína.</Empty>
+        )}
         <p className="text-sm text-muted">
-          Cumpliste la proteína {metP} de {logged.length} días registrados{logged.length ? ` (${Math.round((metP / logged.length) * 100)} %)` : ''}.
+          Cumpliste la proteína {metP} de {logged.length} días registrados
+          {logged.length ? ` (${Math.round((metP / logged.length) * 100)} %)` : ''}.
         </p>
       </Section>
       <Section title="Agua contra la meta del día">
@@ -313,7 +447,12 @@ function Nutricion({ data }: { data: AllData }) {
 function Recuperacion({ data }: { data: AllData }) {
   const today = useToday();
   const days = lastDays(today, 28);
-  const sleep = days.map((d) => data.daily.find((x) => x.date === d)?.sleepH ?? data.checkins.find((c) => c.date === d)?.answers.sleepH ?? null);
+  const sleep = days.map(
+    (d) =>
+      data.daily.find((x) => x.date === d)?.sleepH ??
+      data.checkins.find((c) => c.date === d)?.answers.sleepH ??
+      null,
+  );
   const ready = days.map((d) => data.checkins.find((c) => c.date === d)?.score ?? null);
   const entries = loadEntries(data);
   const weeks = Array.from({ length: 6 }, (_, i) => addDays(mondayOf(today), -7 * (5 - i)));
@@ -324,19 +463,40 @@ function Recuperacion({ data }: { data: AllData }) {
     <>
       <Section title="Sueño y readiness (28 días)">
         {sleep.some((s) => s !== null) ? (
-          <LineChart x={days.map(ts)} series={[{ label: 'Sueño (h)', color: '#8B5CF6', values: sleep, points: true }]} band={[7.5, 9]} height={170} />
+          <LineChart
+            x={days.map(ts)}
+            series={[{ label: 'Sueño (h)', color: '#8B5CF6', values: sleep, points: true }]}
+            band={[7.5, 9]}
+            height={170}
+          />
         ) : (
           <Empty>Registra tu sueño o haz el check-in.</Empty>
         )}
-        {ready.some((s) => s !== null) && <LineChart x={days.map(ts)} series={[{ label: 'Readiness', color: '#22C55E', values: ready, points: true }]} band={[75, 100]} height={170} />}
+        {ready.some((s) => s !== null) && (
+          <LineChart
+            x={days.map(ts)}
+            series={[{ label: 'Readiness', color: '#22C55E', values: ready, points: true }]}
+            band={[75, 100]}
+            height={170}
+          />
+        )}
       </Section>
       <Section
         title="Carga de entrenamiento"
         right={
           <Info>
-            <p>sRPE = duración (min) × RPE de la sesión, para gimnasio y kickboxing. Carga semanal = suma de 7 días.</p>
-            <p>ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa 0.8-1.3.</p>
-            <p>El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te sientes.</p>
+            <p>
+              sRPE = duración (min) × RPE de la sesión, para gimnasio y kickboxing. Carga semanal = suma de 7
+              días.
+            </p>
+            <p>
+              ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa
+              0.8-1.3.
+            </p>
+            <p>
+              El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te
+              sientes.
+            </p>
           </Info>
         }
       >
@@ -344,14 +504,19 @@ function Recuperacion({ data }: { data: AllData }) {
           {weeks.map((m, i) => (
             <li key={m} className="flex items-center gap-2">
               <span className="w-20 text-muted">{formatDate(m).replace(/ \d{4}$/, '')}</span>
-              <span className="h-4 rounded bg-accent-text" style={{ width: `${Math.min(100, (weekly[i] / Math.max(1, ...weekly)) * 100)}%` }} />
+              <span
+                className="h-4 rounded bg-accent-text"
+                style={{ width: `${Math.min(100, (weekly[i] / Math.max(1, ...weekly)) * 100)}%` }}
+              />
               <span>{weekly[i]}</span>
             </li>
           ))}
         </ul>
         <p className={`text-sm ${a.ratio !== null && a.ratio > 1.5 ? 'text-warn' : 'text-muted'}`}>
           ACWR: <b className="num">{a.ratio === null ? '–' : a.ratio.toFixed(2)}</b> ({zone})
-          {a.ratio !== null && a.ratio > 1.5 && ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
+          {a.ratio !== null &&
+            a.ratio > 1.5 &&
+            ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
         </p>
       </Section>
     </>
@@ -366,9 +531,13 @@ function Volumen({ data }: { data: AllData }) {
   const [offset, setOffset] = useState(0);
   const monday = addDays(mondayOf(today), offset * 7);
   const real = weekVolume(program, data, monday);
-  const sessions = cal ? gymSessions(cal.cfg).filter((s) => s.date >= monday && s.date <= addDays(monday, 6)) : [];
+  const sessions = cal
+    ? gymSessions(cal.cfg).filter((s) => s.date >= monday && s.date <= addDays(monday, 6))
+    : [];
   const planned = plannedVolume(
-    sessions.flatMap((s) => effectiveRows(program, s.week, s.day, adjs).map((r) => ({ exerciseId: r.exerciseId, sets: r.sets }))),
+    sessions.flatMap((s) =>
+      effectiveRows(program, s.week, s.day, adjs).map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
+    ),
     program.exercises,
   );
   const [lo, hi] = program.targets.weeklyHardSetsPerMuscle;
@@ -378,7 +547,10 @@ function Volumen({ data }: { data: AllData }) {
       title="Series efectivas por músculo"
       right={
         <Info>
-          <p>Series registradas con RIR ≤ 4, multiplicadas por el peso del músculo en cada ejercicio (1 directo, 0.5 indirecto). Para semanas futuras ves lo planeado.</p>
+          <p>
+            Series registradas con RIR ≤ 4, multiplicadas por el peso del músculo en cada ejercicio (1
+            directo, 0.5 indirecto). Para semanas futuras ves lo planeado.
+          </p>
           <p>
             Banda objetivo: {lo}-{hi} series por semana.
           </p>
@@ -386,11 +558,19 @@ function Volumen({ data }: { data: AllData }) {
       }
     >
       <div className="flex items-center justify-between">
-        <button className="btn-ghost btn-sm" onClick={() => setOffset((o) => o - 1)} aria-label="Semana anterior">
+        <button
+          className="btn-ghost btn-sm"
+          onClick={() => setOffset((o) => o - 1)}
+          aria-label="Semana anterior"
+        >
           ←
         </button>
         <span className="text-sm">Semana del {formatDateLong(monday)}</span>
-        <button className="btn-ghost btn-sm" onClick={() => setOffset((o) => o + 1)} aria-label="Semana siguiente">
+        <button
+          className="btn-ghost btn-sm"
+          onClick={() => setOffset((o) => o + 1)}
+          aria-label="Semana siguiente"
+        >
           →
         </button>
       </div>
@@ -406,12 +586,19 @@ function Volumen({ data }: { data: AllData }) {
               <div className="flex justify-between">
                 <span>{MUSCLE_NAMES[m]}</span>
                 <span className="num">
-                  <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{v.toFixed(1)}</b> {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
+                  <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{v.toFixed(1)}</b>{' '}
+                  {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
                 </span>
               </div>
               <div className="relative h-3 rounded bg-surface">
-                <div className="absolute h-3 rounded bg-[#2F8F83]/30" style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }} />
-                <div className="absolute h-3 rounded bg-accent-text" style={{ width: `${(v / max) * 100}%` }} />
+                <div
+                  className="absolute h-3 rounded bg-[#2F8F83]/30"
+                  style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }}
+                />
+                <div
+                  className="absolute h-3 rounded bg-accent-text"
+                  style={{ width: `${(v / max) * 100}%` }}
+                />
               </div>
             </li>
           );
@@ -430,7 +617,10 @@ function Insights({ data }: { data: AllData }) {
       title="Hallazgos con tus datos"
       right={
         <Info>
-          <p>Diferencias de promedios entre grupos (por ejemplo, noches de 7.5 h o más contra menos). Solo se muestran con al menos 6 pares de datos y 3 en cada grupo.</p>
+          <p>
+            Diferencias de promedios entre grupos (por ejemplo, noches de 7.5 h o más contra menos). Solo se
+            muestran con al menos 6 pares de datos y 3 en cada grupo.
+          </p>
           <p>Son asociaciones con pocos datos, no causas.</p>
         </Info>
       }

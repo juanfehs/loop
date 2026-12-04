@@ -12,7 +12,8 @@ import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
 const Scanner = lazy(() => import('./Scanner'));
 
-export type QuickKind = 'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'sueño' | 'creatina' | 'kickboxing';
+export type QuickKind =
+  'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'sueño' | 'creatina' | 'kickboxing';
 
 const MENU: { k: QuickKind | 'checkin' | 'foto'; icon: string; label: string }[] = [
   { k: 'agua', icon: 'drop', label: 'Agua' },
@@ -38,7 +39,17 @@ const TITLES: Record<QuickKind, string> = {
   kickboxing: 'Clase de kickboxing',
 };
 
-export function QuickSheet({ open, initial, ml, onClose }: { open: boolean; initial?: QuickKind; ml?: number; onClose: () => void }) {
+export function QuickSheet({
+  open,
+  initial,
+  ml,
+  onClose,
+}: {
+  open: boolean;
+  initial?: QuickKind;
+  ml?: number;
+  onClose: () => void;
+}) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
   const nav = useNavigate();
   const today = useToday();
@@ -49,7 +60,9 @@ export function QuickSheet({ open, initial, ml, onClose }: { open: boolean; init
   useEffect(() => {
     if (open && initial === 'agua' && ml && handled.current !== ml) {
       handled.current = ml;
-      void addWater(today, ml).then(() => toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) }));
+      void addWater(today, ml).then(() =>
+        toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) }),
+      );
     }
     if (!open) handled.current = undefined;
   }, [open, initial, ml, today]);
@@ -87,8 +100,19 @@ export function QuickSheet({ open, initial, ml, onClose }: { open: boolean; init
           )}
           {kind === 'agua' && <Water />}
           {kind === 'comida' && <FoodPanel />}
-          {kind === 'peso' && <SimpleNumber field="weightKg" label="Peso" suffix="kg" min={30} max={250} onDone={onClose} />}
-          {kind === 'cintura' && <SimpleNumber field="waistCm" label="Cintura al nivel del ombligo" suffix="cm" min={40} max={200} onDone={onClose} />}
+          {kind === 'peso' && (
+            <SimpleNumber field="weightKg" label="Peso" suffix="kg" min={30} max={250} onDone={onClose} />
+          )}
+          {kind === 'cintura' && (
+            <SimpleNumber
+              field="waistCm"
+              label="Cintura al nivel del ombligo"
+              suffix="cm"
+              min={40}
+              max={200}
+              onDone={onClose}
+            />
+          )}
           {kind === 'grasa' && <Fat onDone={onClose} />}
           {kind === 'sueño' && <Sleep onDone={onClose} />}
           {kind === 'creatina' && <Creatine onDone={onClose} />}
@@ -142,7 +166,21 @@ function Water() {
   );
 }
 
-function SimpleNumber({ field, label, suffix, min, max, onDone }: { field: 'weightKg' | 'waistCm'; label: string; suffix: string; min: number; max: number; onDone: () => void }) {
+function SimpleNumber({
+  field,
+  label,
+  suffix,
+  min,
+  max,
+  onDone,
+}: {
+  field: 'weightKg' | 'waistCm';
+  label: string;
+  suffix: string;
+  min: number;
+  max: number;
+  onDone: () => void;
+}) {
   const today = useToday();
   const { daily } = useDay(today);
   const [v, setV] = useState('');
@@ -155,7 +193,12 @@ function SimpleNumber({ field, label, suffix, min, max, onDone }: { field: 'weig
   };
   return (
     <>
-      <NumberInput label={`${label}${daily?.[field] ? ` (hoy: ${daily[field]} ${suffix})` : ''}`} suffix={suffix} value={v} onChange={setV} />
+      <NumberInput
+        label={`${label}${daily?.[field] ? ` (hoy: ${daily[field]} ${suffix})` : ''}`}
+        suffix={suffix}
+        value={v}
+        onChange={setV}
+      />
       <button className="btn-primary w-full" onClick={save} disabled={!v}>
         Guardar
       </button>
@@ -210,24 +253,43 @@ function Sleep({ onDone }: { onDone: () => void }) {
           <label htmlFor="bed" className="label">
             Me acosté
           </label>
-          <input id="bed" type="time" className="field num" value={bed} onChange={(e) => setBed(e.target.value)} />
+          <input
+            id="bed"
+            type="time"
+            className="field num"
+            value={bed}
+            onChange={(e) => setBed(e.target.value)}
+          />
         </div>
         <div>
           <label htmlFor="wake" className="label">
             Me levanté
           </label>
-          <input id="wake" type="time" className="field num" value={wake} onChange={(e) => setWake(e.target.value)} />
+          <input
+            id="wake"
+            type="time"
+            className="field num"
+            value={wake}
+            onChange={(e) => setWake(e.target.value)}
+          />
         </div>
       </div>
       <NumberInput label="O escribe las horas directo" suffix="h" value={hours} onChange={setHours} />
-      <p className="num text-center text-2xl font-bold">{Number.isFinite(computed) ? computed.toFixed(1) : '–'} h</p>
+      <p className="num text-center text-2xl font-bold">
+        {Number.isFinite(computed) ? computed.toFixed(1) : '–'} h
+      </p>
       <p className="label">Calidad (1 = pésima, 5 = excelente)</p>
       <ChipScale label="Calidad del sueño" value={q} onChange={setQ} options={range(1, 5)} />
       <button
         className="btn-primary w-full"
         disabled={!Number.isFinite(computed) || computed <= 0 || computed > 16}
         onClick={async () => {
-          await patchDaily(today, { sleepH: Math.round(computed * 100) / 100, sleepQuality: q ?? undefined, bedTime: hours ? undefined : bed, wakeTime: hours ? undefined : wake });
+          await patchDaily(today, {
+            sleepH: Math.round(computed * 100) / 100,
+            sleepQuality: q ?? undefined,
+            bedTime: hours ? undefined : bed,
+            wakeTime: hours ? undefined : wake,
+          });
           toast(`Sueño: ${computed.toFixed(1)} h`);
           onDone();
         }}
@@ -280,7 +342,13 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
       <label htmlFor="kbn" className="label">
         Notas
       </label>
-      <textarea id="kbn" className="field" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <textarea
+        id="kbn"
+        className="field"
+        rows={2}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
       <p className="text-xs text-muted">Recuerda: +0.75 L de agua hoy.</p>
       <button
         className="btn-primary w-full"
@@ -315,13 +383,16 @@ function FoodPanel() {
   const { protein: target } = useTargets(today);
   const [tab, setTab] = useState<'rapido' | 'buscar' | 'crear' | 'escanear'>('rapido');
   const foods = useLiveQuery(() => db.foods.toArray(), []) ?? [];
-  const recentIds = useLiveQuery(async () => {
-    const e = await db.foodEntries.orderBy('ts').reverse().limit(60).toArray();
-    return [...new Set(e.map((x) => x.foodId).filter((x): x is number => !!x))].slice(0, 8);
-  }, []) ?? [];
+  const recentIds =
+    useLiveQuery(async () => {
+      const e = await db.foodEntries.orderBy('ts').reverse().limit(60).toArray();
+      return [...new Set(e.map((x) => x.foodId).filter((x): x is number => !!x))].slice(0, 8);
+    }, []) ?? [];
   const templates = foods.filter((f) => f.source === 'plantilla');
   const favs = foods.filter((f) => f.favorite && f.source !== 'plantilla');
-  const recents = recentIds.map((id) => foods.find((f) => f.id === id)).filter((f): f is Food => !!f && f.source !== 'plantilla');
+  const recents = recentIds
+    .map((id) => foods.find((f) => f.id === id))
+    .filter((f): f is Food => !!f && f.source !== 'plantilla');
 
   const add = async (f: Food) => {
     await logFood(today, f.id!);
@@ -337,7 +408,10 @@ function FoodPanel() {
   return (
     <>
       <p className="num text-center text-2xl font-bold">
-        {Math.round(protein)} <span className="text-base text-muted">/ {target[0]}-{target[1]} g de proteína</span>
+        {Math.round(protein)}{' '}
+        <span className="text-base text-muted">
+          / {target[0]}-{target[1]} g de proteína
+        </span>
       </p>
       <div role="tablist" className="flex gap-1 rounded-xl bg-surface p-1">
         {(
@@ -348,7 +422,13 @@ function FoodPanel() {
             ['escanear', 'Escanear'],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={`min-h-[44px] flex-1 rounded-lg text-sm font-semibold ${tab === k ? 'bg-raised' : 'text-muted'}`} onClick={() => setTab(k)}>
+          <button
+            key={k}
+            role="tab"
+            aria-selected={tab === k}
+            className={`min-h-[44px] flex-1 rounded-lg text-sm font-semibold ${tab === k ? 'bg-raised' : 'text-muted'}`}
+            onClick={() => setTab(k)}
+          >
             {l}
           </button>
         ))}
@@ -379,7 +459,11 @@ function FoodPanel() {
                   {e.qty !== 1 && ` ×${e.qty}`}
                 </span>
                 <span className="num font-semibold">{e.proteinG} g</span>
-                <button className="btn-ghost btn-sm" aria-label={`Borrar ${e.text}`} onClick={() => db.foodEntries.delete(e.id!)}>
+                <button
+                  className="btn-ghost btn-sm"
+                  aria-label={`Borrar ${e.text}`}
+                  onClick={() => db.foodEntries.delete(e.id!)}
+                >
                   <Icon name="trash" size={16} />
                 </button>
               </li>
@@ -398,7 +482,10 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
       <ul className="space-y-2">
         {foods.map((f) => (
           <li key={f.id}>
-            <button className="flex min-h-[56px] w-full items-center gap-3 rounded-xl bg-surface px-3 text-left" onClick={() => onAdd(f)}>
+            <button
+              className="flex min-h-[56px] w-full items-center gap-3 rounded-xl bg-surface px-3 text-left"
+              onClick={() => onAdd(f)}
+            >
               <span className="flex-1">
                 <span className="block font-semibold">{f.name}</span>
                 <span className="block text-xs text-muted">{f.portion}</span>
@@ -414,17 +501,28 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
 
 function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) {
   const [q, setQ] = useState('');
-  const list = foods.filter((f) => f.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  const list = foods
+    .filter((f) => f.name.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
       <label htmlFor="fq" className="sr-only">
         Buscar alimento
       </label>
-      <input id="fq" className="field" placeholder="Buscar en mi biblioteca" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input
+        id="fq"
+        className="field"
+        placeholder="Buscar en mi biblioteca"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <ul className="space-y-2">
         {list.map((f) => (
           <li key={f.id} className="flex items-center gap-2">
-            <button className="flex min-h-[52px] flex-1 items-center gap-2 rounded-xl bg-surface px-3 text-left" onClick={() => onAdd(f)}>
+            <button
+              className="flex min-h-[52px] flex-1 items-center gap-2 rounded-xl bg-surface px-3 text-left"
+              onClick={() => onAdd(f)}
+            >
               <span className="flex-1">
                 <span className="block font-semibold">{f.name}</span>
                 <span className="block text-xs text-muted">
@@ -435,12 +533,19 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
               </span>
               <span className="num font-bold">{f.proteinG} g</span>
             </button>
-            <button className="btn-ghost btn-sm" aria-label={f.favorite ? `Quitar ${f.name} de favoritos` : `Marcar ${f.name} como favorito`} aria-pressed={!!f.favorite} onClick={() => db.foods.update(f.id!, { favorite: !f.favorite })}>
+            <button
+              className="btn-ghost btn-sm"
+              aria-label={f.favorite ? `Quitar ${f.name} de favoritos` : `Marcar ${f.name} como favorito`}
+              aria-pressed={!!f.favorite}
+              onClick={() => db.foods.update(f.id!, { favorite: !f.favorite })}
+            >
               <Icon name="star" size={18} className={f.favorite ? 'text-b4' : ''} />
             </button>
           </li>
         ))}
-        {!list.length && <li className="text-sm text-muted">Nada con ese nombre. Créalo en la pestaña Crear.</li>}
+        {!list.length && (
+          <li className="text-sm text-muted">Nada con ese nombre. Créalo en la pestaña Crear.</li>
+        )}
       </ul>
     </>
   );
@@ -471,13 +576,22 @@ function CreateFood({ onCreated }: { onCreated: () => void }) {
         <NumberInput label="kcal (opcional)" value={k} onChange={setK} />
       </div>
       <label className="flex min-h-[44px] items-center gap-3">
-        <input type="checkbox" className="h-6 w-6" checked={fav} onChange={(e) => setFav(e.target.checked)} /> Favorito
+        <input type="checkbox" className="h-6 w-6" checked={fav} onChange={(e) => setFav(e.target.checked)} />{' '}
+        Favorito
       </label>
       <button
         className="btn-primary w-full"
         disabled={!name.trim() || !(parseNum(p) >= 0)}
         onClick={async () => {
-          await db.foods.add({ name: name.trim(), portion: portion.trim(), proteinG: parseNum(p), kcal: k ? parseNum(k) : undefined, source: 'propio', favorite: fav, createdAt: Date.now() });
+          await db.foods.add({
+            name: name.trim(),
+            portion: portion.trim(),
+            proteinG: parseNum(p),
+            kcal: k ? parseNum(k) : undefined,
+            source: 'propio',
+            favorite: fav,
+            createdAt: Date.now(),
+          });
           toast('Alimento creado');
           onCreated();
         }}

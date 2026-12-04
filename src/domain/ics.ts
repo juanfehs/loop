@@ -10,7 +10,8 @@ export interface IcsEvent {
   alarmMin?: number;
 }
 
-const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const esc = (s: string) =>
+  s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /** Pliega líneas a 75 octetos (RFC 5545). */
 function fold(line: string): string {
@@ -76,7 +77,14 @@ export function buildIcs(events: IcsEvent[], stamp = new Date()): string {
       `SUMMARY:${esc(e.title)}`,
       `DESCRIPTION:${esc(e.description)}`,
     );
-    if (e.alarmMin) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, `TRIGGER:-PT${e.alarmMin}M`, 'END:VALARM');
+    if (e.alarmMin)
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${esc(e.title)}`,
+        `TRIGGER:-PT${e.alarmMin}M`,
+        'END:VALARM',
+      );
     lines.push('END:VEVENT');
   }
   lines.push('END:VCALENDAR');

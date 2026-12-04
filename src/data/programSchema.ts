@@ -29,9 +29,7 @@ export const prescriptionSchema = z
     rirTarget: rirPair.optional(),
     effortTarget: z.string().optional(),
     contrast: z.string().optional(),
-    components: z
-      .array(z.object({ sets: z.number(), reps: z.string(), perSide: z.boolean() }))
-      .optional(),
+    components: z.array(z.object({ sets: z.number(), reps: z.string(), perSide: z.boolean() })).optional(),
     modifier: z.string().optional(),
     variant: z.string().optional(),
     test: z.boolean().optional(),
@@ -174,7 +172,11 @@ export const programSchema = z
         name: z.string(),
         deload: z.boolean(),
         test: z.boolean(),
-        days: z.object({ A: z.array(prescriptionSchema), B: z.array(prescriptionSchema), C: z.array(prescriptionSchema) }),
+        days: z.object({
+          A: z.array(prescriptionSchema),
+          B: z.array(prescriptionSchema),
+          C: z.array(prescriptionSchema),
+        }),
       }),
     ),
   })
@@ -189,7 +191,10 @@ export const programSchema = z
             });
         });
     if (p.weeks.length !== p.meta.weeks)
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'El número de semanas no coincide con meta.weeks' });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'El número de semanas no coincide con meta.weeks',
+      });
   });
 
 export type Program = z.infer<typeof programSchema>;

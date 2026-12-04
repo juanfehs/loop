@@ -24,7 +24,9 @@ let audioCtx: AudioContext | null = null;
 export function unlockAudio() {
   try {
     if (!audioCtx) {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       audioCtx = new Ctx();
     }
     if (audioCtx.state === 'suspended') void audioCtx.resume();
@@ -109,11 +111,20 @@ export function useRestTimer(sound: boolean) {
     }
   }, [rem, timer, sound]);
 
-  const start = useCallback((seconds: number, label: string) => persist({ endAt: Date.now() + seconds * 1000, total: seconds, label }), []);
+  const start = useCallback(
+    (seconds: number, label: string) =>
+      persist({ endAt: Date.now() + seconds * 1000, total: seconds, label }),
+    [],
+  );
   const add = useCallback(
     (s: number) => {
       if (!timer) return;
-      persist({ ...timer, endAt: Math.max(Date.now(), timer.endAt + s * 1000), total: Math.max(1, timer.total + s), alerted: false });
+      persist({
+        ...timer,
+        endAt: Math.max(Date.now(), timer.endAt + s * 1000),
+        total: Math.max(1, timer.total + s),
+        alerted: false,
+      });
     },
     [timer],
   );

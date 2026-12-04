@@ -2,14 +2,14 @@
 
 Loop tiene direcciones que abren una acción directa:
 
-| Acción | Dirección |
-| --- | --- |
-| Check-in de la mañana | `#/checkin` |
-| Entreno de hoy | `#/entreno/hoy` |
-| Sumar 500 ml de agua | `#/registro/agua?ml=500` |
-| Registrar peso | `#/registro/peso` |
-| Registrar comida | `#/registro/comida` |
-| Revisión semanal | `#/revision` |
+| Acción                | Dirección                |
+| --------------------- | ------------------------ |
+| Check-in de la mañana | `#/checkin`              |
+| Entreno de hoy        | `#/entreno/hoy`          |
+| Sumar 500 ml de agua  | `#/registro/agua?ml=500` |
+| Registrar peso        | `#/registro/peso`        |
+| Registrar comida      | `#/registro/comida`      |
+| Revisión semanal      | `#/revision`             |
 
 Antepón `https://juanfehs.github.io/loop/` a cada una.
 

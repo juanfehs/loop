@@ -5,7 +5,16 @@ import { addDays, diffDays, mondayOf, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm, repsLow } from '../domain/strength';
 import { nutritionDecision, weeklyAverages, weightTrend } from '../domain/body';
-import { acwr, muscleVolume, proteinInsight, readinessInsight, sleepInsight, sparringInsight, type Insight, type LoadEntry } from '../domain/training';
+import {
+  acwr,
+  muscleVolume,
+  proteinInsight,
+  readinessInsight,
+  sleepInsight,
+  sparringInsight,
+  type Insight,
+  type LoadEntry,
+} from '../domain/training';
 import { performanceRatio } from '../domain/progression';
 
 export interface AllData {
@@ -19,7 +28,10 @@ export interface AllData {
 }
 
 export function bodyweightOn(daily: DailyLog[], date: DayKey, fallback: number) {
-  const t = weightTrend(daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })), date);
+  const t = weightTrend(
+    daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })),
+    date,
+  );
   const hit = t.find((x) => x.date === date) ?? t[t.length - 1];
   return hit?.trend ?? fallback;
 }
@@ -37,11 +49,19 @@ export function e1rmSeries(program: Program, sets: SetLog[], exerciseId: string)
 }
 
 /** e1RM planeado semana a semana (serie clave: top, o primera serie de trabajo). */
-export function planE1rmSeries(program: Program, cfg: CalendarConfig, adjs: LoadAdjustment[], exerciseId: string, bw: number) {
+export function planE1rmSeries(
+  program: Program,
+  cfg: CalendarConfig,
+  adjs: LoadAdjustment[],
+  exerciseId: string,
+  bw: number,
+) {
   const ex = program.exercises[exerciseId];
   const out: { date: DayKey; week: number; v: number }[] = [];
   for (const s of gymSessions(cfg)) {
-    const rows = effectiveRows(program, s.week, s.day, adjs).filter((r) => r.exerciseId === exerciseId && !r.test && r.plannedKg !== undefined);
+    const rows = effectiveRows(program, s.week, s.day, adjs).filter(
+      (r) => r.exerciseId === exerciseId && !r.test && r.plannedKg !== undefined,
+    );
     const key = rows.find((r) => r.role === 'top') ?? rows.find((r) => r.role === 'straight');
     if (!key) continue;
     const load = key.plannedKg! + (ex.bodyweightLoad ? bw : 0);
@@ -69,7 +89,9 @@ export function baselineE1rm(program: Program, exerciseId: string, bw: number) {
 
 export function loadEntries(data: AllData): LoadEntry[] {
   return [
-    ...data.sessions.filter((s) => s.status === 'done' && s.rpe && s.durationMin).map((s) => ({ date: s.date, minutes: s.durationMin!, rpe: s.rpe! })),
+    ...data.sessions
+      .filter((s) => s.status === 'done' && s.rpe && s.durationMin)
+      .map((s) => ({ date: s.date, minutes: s.durationMin!, rpe: s.rpe! })),
     ...data.kick.map((k) => ({ date: k.date, minutes: k.minutes, rpe: k.rpe })),
   ];
 }
@@ -92,7 +114,9 @@ export function computeInsights(program: Program, data: AllData, adjs: LoadAdjus
     const ratios: number[] = [];
     for (const r of rows) {
       if (!r.exercise.main || r.role === 'backoff' || r.test || r.plannedKg === undefined) continue;
-      const best = ss.filter((x) => x.rowIndex === r.index && x.reps).sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
+      const best = ss
+        .filter((x) => x.rowIndex === r.index && x.reps)
+        .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
       if (!best) continue;
       const bw = best.bodyweightKg ?? 0;
       const ratio = performanceRatio(
@@ -108,21 +132,32 @@ export function computeInsights(program: Program, data: AllData, adjs: LoadAdjus
     const sleep = day?.sleepH ?? ck?.answers.sleepH;
     if (sleep !== undefined) sleepPairs.push({ x: sleep, y: perf });
     if (ck) readyPairs.push({ x: ck.score, y: perf });
-    const hard = ck?.answers.hardSparringYesterday || data.kick.some((k) => k.date === addDays(s.date, -1) && k.hardSparring);
+    const hard =
+      ck?.answers.hardSparringYesterday ||
+      data.kick.some((k) => k.date === addDays(s.date, -1) && k.hardSparring);
     sparPairs.push({ x: hard ? 1 : 0, y: perf });
   }
   // proteína semanal vs ritmo de peso
   const prot = proteinByDay(data.food);
-  const weeks = weeklyAverages(data.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })));
+  const weeks = weeklyAverages(
+    data.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })),
+  );
   const protPairs: { x: number; y: number }[] = [];
   for (let i = 1; i < weeks.length; i++) {
     const w = weeks[i];
     if (diffDays(weeks[i - 1].monday, w.monday) !== 7) continue;
-    const days = Array.from({ length: 7 }, (_, k) => prot.get(addDays(w.monday, k))).filter((x): x is number => x !== undefined);
+    const days = Array.from({ length: 7 }, (_, k) => prot.get(addDays(w.monday, k))).filter(
+      (x): x is number => x !== undefined,
+    );
     if (days.length < 4) continue;
     protPairs.push({ x: days.reduce((a, b) => a + b, 0) / days.length, y: w.avg - weeks[i - 1].avg });
   }
-  return [sleepInsight(sleepPairs), readinessInsight(readyPairs), sparringInsight(sparPairs), proteinInsight(protPairs, program.targets.proteinGDay[0])].filter((x): x is Insight => !!x);
+  return [
+    sleepInsight(sleepPairs),
+    readinessInsight(readyPairs),
+    sparringInsight(sparPairs),
+    proteinInsight(protPairs, program.targets.proteinGDay[0]),
+  ].filter((x): x is Insight => !!x);
 }
 
 /* ---------- Revisión semanal ---------- */
@@ -152,13 +187,23 @@ export interface WeeklyReview {
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
 
-export function weeklyReview(program: Program, cfg: CalendarConfig, adjs: LoadAdjustment[], data: AllData, monday: DayKey, today: DayKey): WeeklyReview {
+export function weeklyReview(
+  program: Program,
+  cfg: CalendarConfig,
+  adjs: LoadAdjustment[],
+  data: AllData,
+  monday: DayKey,
+  today: DayKey,
+): WeeklyReview {
   const sunday = addDays(monday, 6);
   const inWeek = (d: DayKey) => d >= monday && d <= sunday;
   const planned = gymSessions(cfg).filter((s) => inWeek(s.date));
   const sessions = data.sessions.filter((s) => s.status === 'done' && inWeek(s.date));
   const sets = data.sets.filter((s) => inWeek(s.date));
-  const setsPlanned = planned.reduce((a, p) => a + effectiveRows(program, p.week, p.day, adjs).reduce((x, r) => x + r.sets, 0), 0);
+  const setsPlanned = planned.reduce(
+    (a, p) => a + effectiveRows(program, p.week, p.day, adjs).reduce((x, r) => x + r.sets, 0),
+    0,
+  );
   const tops: WeeklyReview['tops'] = [];
   for (const s of sessions) {
     const rows = effectiveRows(program, s.week, s.day, adjs);
@@ -169,7 +214,9 @@ export function weeklyReview(program: Program, cfg: CalendarConfig, adjs: LoadAd
       tops.push({
         name: `${r.exercise.name}${r.role === 'top' ? ' (top)' : ''}`,
         plan: r.raw,
-        done: last ? `${last.reps ?? '–'} × ${r.load.type === 'bw_plus' || r.exercise.bodyweightLoad ? '+' : ''}${last.kg ?? 0} kg` : 'no registrada',
+        done: last
+          ? `${last.reps ?? '–'} × ${r.load.type === 'bw_plus' || r.exercise.bodyweightLoad ? '+' : ''}${last.kg ?? 0} kg`
+          : 'no registrada',
         rir: last?.rir,
       });
     }
@@ -186,9 +233,12 @@ export function weeklyReview(program: Program, cfg: CalendarConfig, adjs: LoadAd
   for (const id of ids) {
     const ex = program.exercises[id];
     if (!ex?.e1rm) continue;
-    const best = sets.filter((s) => s.exerciseId === id && s.e1rm).sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
+    const best = sets
+      .filter((s) => s.exerciseId === id && s.e1rm)
+      .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
     const prev = Math.max(0, ...before.filter((s) => s.exerciseId === id).map((s) => s.e1rm ?? 0));
-    if (best && (best.e1rm ?? 0) > prev + 0.01 && prev > 0) prs.push({ name: ex.name, text: `${best.reps} × ${ex.bodyweightLoad ? '+' : ''}${best.kg} kg` });
+    if (best && (best.e1rm ?? 0) > prev + 0.01 && prev > 0)
+      prs.push({ name: ex.name, text: `${best.reps} × ${ex.bodyweightLoad ? '+' : ''}${best.kg} kg` });
   }
   const weights = data.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! }));
   const wa = weeklyAverages(weights);
@@ -203,7 +253,9 @@ export function weeklyReview(program: Program, cfg: CalendarConfig, adjs: LoadAd
   const dl = data.daily.filter((d) => inWeek(d.date));
   const weekEntry = planned[0]?.week;
   const nextMonday = addDays(monday, 7);
-  const nextPlanned = gymSessions(cfg).filter((s) => s.date >= nextMonday && s.date <= addDays(nextMonday, 6));
+  const nextPlanned = gymSessions(cfg).filter(
+    (s) => s.date >= nextMonday && s.date <= addDays(nextMonday, 6),
+  );
   return {
     monday,
     week: weekEntry,
@@ -218,7 +270,9 @@ export function weeklyReview(program: Program, cfg: CalendarConfig, adjs: LoadAd
     weightPrevAvg: prev?.avg,
     decision: nutritionDecision(weights, waists, decisionDay, program.nutritionAdjustmentRule),
     proteinAvg: avg(days.map((d) => prot.get(d)).filter((x): x is number => x !== undefined)),
-    waterAvgL: avg(dl.filter((d) => d.waterEvents?.length).map((d) => d.waterEvents!.reduce((a, e) => a + e.ml, 0) / 1000)),
+    waterAvgL: avg(
+      dl.filter((d) => d.waterEvents?.length).map((d) => d.waterEvents!.reduce((a, e) => a + e.ml, 0) / 1000),
+    ),
     sleepAvg: avg(dl.filter((d) => d.sleepH).map((d) => d.sleepH!)),
     readinessAvg: avg(ck.map((c) => c.score)),
     kickLoad: kick.reduce((a, k) => a + k.srpe, 0),
@@ -246,7 +300,10 @@ export function reviewMarkdown(r: WeeklyReview): string {
     `- Sesiones: ${r.sessionsDone}/${r.sessionsPlanned} · Series: ${r.setsDone}/${r.setsPlanned}`,
     '',
     '### Básicos',
-    ...r.tops.map((t) => `- ${t.name}: plan ${t.plan} → hecho ${t.done}${t.rir !== undefined && t.rir !== null ? ` @ RIR ${t.rir}` : ''}`),
+    ...r.tops.map(
+      (t) =>
+        `- ${t.name}: plan ${t.plan} → hecho ${t.done}${t.rir !== undefined && t.rir !== null ? ` @ RIR ${t.rir}` : ''}`,
+    ),
     '',
     '### Sugerencias',
     ...(r.suggestions.length ? r.suggestions.map((s) => `- ${s.text} (${s.status})`) : ['- Ninguna']),
@@ -268,7 +325,10 @@ export function reviewMarkdown(r: WeeklyReview): string {
 
 export function weekVolume(program: Program, data: AllData, monday: DayKey) {
   const sets = data.sets.filter((s) => s.date >= monday && s.date <= addDays(monday, 6));
-  return muscleVolume(sets.map((s) => ({ exerciseId: s.exerciseId, rir: s.rir })), program.exercises);
+  return muscleVolume(
+    sets.map((s) => ({ exerciseId: s.exerciseId, rir: s.rir })),
+    program.exercises,
+  );
 }
 
 export { mondayOf, mondayOfWeek };
