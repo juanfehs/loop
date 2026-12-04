@@ -1,0 +1,188 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Claro (como el manual en papel) */
+  --c-bg: 255 255 255;
+  --c-surface: 245 246 248;
+  --c-raised: 232 236 243;
+  --c-line: 214 219 228;
+  --c-fg: 19 35 63;
+  --c-muted: 75 85 105;
+  --c-accent: 168 79 31;
+  --c-accent-fg: 255 255 255;
+  --c-accent-text: 168 79 31;
+  --c-ok: 21 128 61;
+  --c-warn: 180 83 9;
+  --c-bad: 185 28 28;
+  color-scheme: light;
+}
+
+.dark {
+  --c-bg: 10 15 26;
+  --c-surface: 17 26 46;
+  --c-raised: 19 35 63;
+  --c-line: 38 52 80;
+  --c-fg: 232 236 243;
+  --c-muted: 148 163 184;
+  --c-accent: 168 79 31;
+  --c-accent-fg: 255 255 255;
+  --c-accent-text: 224 122 69;
+  --c-ok: 34 197 94;
+  --c-warn: 245 158 11;
+  --c-bad: 248 113 113;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink text-fg font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+input,
+select,
+textarea {
+  font-size: 16px; /* evita el zoom de iOS al enfocar */
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.card {
+  @apply rounded-2xl bg-surface p-4;
+}
+
+.btn {
+  @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+.btn-primary {
+  @apply btn bg-accent text-accent-fg;
+}
+.btn-ghost {
+  @apply btn bg-raised text-fg;
+}
+.btn-sm {
+  @apply min-h-[40px] rounded-lg px-3 text-sm;
+}
+
+.chip {
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line px-3 text-sm font-semibold;
+}
+.chip[aria-pressed='true'] {
+  @apply border-accent bg-accent text-accent-fg;
+}
+
+.field {
+  @apply w-full rounded-xl border border-line bg-ink px-3 py-3 text-fg outline-none focus:border-accent-text;
+}
+
+.label {
+  @apply mb-1 block text-sm text-muted;
+}
+
+.h1 {
+  @apply text-2xl font-bold tracking-tight;
+}
+.h2 {
+  @apply text-lg font-bold;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--c-accent-text));
+  outline-offset: 2px;
+}
+
+.flash {
+  animation: flash 0.9s ease-out 2;
+}
+@keyframes flash {
+  0% {
+    background-color: rgb(var(--c-accent));
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.pop {
+  animation: pop 0.6s ease-out;
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.prose-guide h1 {
+  @apply mb-3 text-2xl font-bold;
+}
+.prose-guide h2 {
+  @apply mb-2 mt-6 border-b-2 border-b2 pb-1 text-xl font-bold;
+}
+.prose-guide h3 {
+  @apply mb-2 mt-4 text-lg font-semibold text-accent-text;
+}
+.prose-guide p {
+  @apply mb-3 leading-relaxed;
+}
+.prose-guide ul {
+  @apply mb-3 list-disc space-y-1 pl-5;
+}
+.prose-guide ol {
+  @apply mb-3 list-decimal space-y-1 pl-5;
+}
+.prose-guide a {
+  @apply text-accent-text underline;
+}
+.prose-guide table {
+  @apply mb-4 w-full border-collapse text-sm;
+}
+.prose-guide th {
+  @apply bg-navy p-2 text-left font-semibold text-white;
+}
+.prose-guide td {
+  @apply border-b border-line p-2 align-top;
+}
+.prose-guide tr:nth-child(even) td {
+  @apply bg-surface;
+}
+.prose-guide blockquote {
+  @apply mb-3 rounded-xl border-l-4 border-b2 bg-surface p-3;
+}
+.prose-guide code {
+  @apply rounded bg-raised px-1 text-sm;
+}

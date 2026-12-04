@@ -1,0 +1,125 @@
+import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useLoadAdjustments, useProgram } from '../../app/context';
+import { db, type Session } from '../../data/db';
+import { sessionPRs } from '../../data/repo';
+import { formatDate, fmtKg } from '../../domain/dates';
+import { effectiveRows } from '../../domain/program';
+import { Icon, Page } from '../../ui/ui';
+import { SuggestionsCard } from './Suggestions';
+import { prCardBlob, shareOrDownload } from './prCard';
+
+export function Summary({ session }: { session: Session }) {
+  const program = useProgram();
+  const adjs = useLoadAdjustments();
+  const sets = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
+  const prs = useLiveQuery(() => sessionPRs(program, session.id!), [session.id, sets.length]) ?? [];
+  const rows = effectiveRows(program, session.week, session.day, adjs);
+  const planned = rows.reduce((a, r) => a + r.sets, 0);
+  const tonnage = sets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0);
+  const mains = [...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId))];
+
+  return (
+    <Page title="Resumen de la sesión" right={<Link to="/" className="btn-ghost btn-sm">Hoy</Link>}>
+      <div className="space-y-4">
+        <section className="card">
+          <p className="text-sm text-muted">
+            {formatDate(session.date)} · Semana {session.week}
+          </p>
+          <h2 className="h2">
+            Día {session.day} – {program.dayTemplates[session.day].name}
+          </h2>
+          <dl className="num mt-3 grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <dt className="text-muted">Duración</dt>
+              <dd className="text-xl font-bold">{session.durationMin ?? '–'} min</dd>
+            </div>
+            <div>
+              <dt className="text-muted">RPE de sesión</dt>
+              <dd className="text-xl font-bold">{session.rpe ?? '–'}</dd>
+            </div>
+            <div>
+              <dt className="text-muted">Series</dt>
+              <dd className="text-xl font-bold">
+                {sets.length}/{planned}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted">Tonelaje</dt>
+              <dd className="text-xl font-bold">{Math.round(tonnage).toLocaleString('es-CO')} kg</dd>
+            </div>
+          </dl>
+        </section>
+
+        {prs.length > 0 && (
+          <section className="card pop space-y-2 ring-2 ring-b4" aria-label="Récords">
+            <h2 className="h2 text-b4">Récords personales</h2>
+            <ul className="space-y-2">
+              {prs.map((p) => {
+                const ex = program.exercises[p.exerciseId];
+                const bw = sets.find((s) => s.exerciseId === p.exerciseId)?.bodyweightKg ?? 0;
+                const shown = ex.bodyweightLoad ? p.e1rm - bw : p.e1rm;
+                return (
+                  <li key={p.exerciseId} className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <p className="font-semibold">{ex.name}</p>
+                      <p className="num text-sm text-muted">
+                        {ex.bodyweightLoad ? '+' : ''}
+                        {p.kg} kg × {p.reps} · e1RM {ex.bodyweightLoad ? '+' : ''}
+                        {fmtKg(shown)} kg
+                      </p>
+                    </div>
+                    <button
+                      className="btn-ghost btn-sm"
+                      aria-label={`Compartir récord de ${ex.name}`}
+                      onClick={async () => {
+                        const blob = await prCardBlob({
+                          exercise: ex.name,
+                          load: `${ex.bodyweightLoad ? '+' : ''}${p.kg} kg × ${p.reps}`,
+                          detail: `e1RM ${ex.bodyweightLoad ? '+' : ''}${fmtKg(shown)} kg`,
+                          date: formatDate(session.date),
+                          week: session.week,
+                        });
+                        await shareOrDownload(blob, `loop-record-${p.exerciseId}.png`, 'Nuevo récord');
+                      }}
+                    >
+                      <Icon name="share" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {mains.length > 0 && (
+          <section className="card">
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">e1RM de hoy</h2>
+            <ul className="num space-y-1 text-sm">
+              {mains.map((id) => {
+                const best = sets.filter((s) => s.exerciseId === id).sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
+                const ex = program.exercises[id];
+                const v = (best.e1rm ?? 0) - (ex.bodyweightLoad ? (best.bodyweightKg ?? 0) : 0);
+                return (
+                  <li key={id} className="flex justify-between">
+                    <span>{ex.name}</span>
+                    <span className="font-semibold">
+                      {ex.bodyweightLoad ? '+' : ''}
+                      {fmtKg(v)} kg
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        <SuggestionsCard sessionId={session.id} />
+        {session.notes && <p className="card text-sm">{session.notes}</p>}
+        <Link to="/" className="btn-primary w-full">
+          Listo
+        </Link>
+      </div>
+    </Page>
+  );
+}

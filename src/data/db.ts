@@ -1,0 +1,254 @@
+import Dexie, { type Table } from 'dexie';
+import type { CalendarAdjustment } from '../domain/calendar';
+import type { LoadAdjustment } from '../domain/program';
+import type { SuggestionKind } from '../domain/progression';
+import type { DayKey } from '../domain/dates';
+import type { DayId } from './programSchema';
+import type { CheckinAnswers, ReadinessColor } from '../domain/readiness';
+
+export interface Settings {
+  id: 'main';
+  onboarded: boolean;
+  name?: string;
+  startDate: DayKey;
+  heightCm: number;
+  targetWeightKg: number;
+  barKg: number;
+  plates: number[];
+  gymTime: string;
+  kickboxingTime: string;
+  theme: 'dark' | 'light' | 'system';
+  sound: boolean;
+  backup: {
+    owner?: string;
+    repo: string;
+    tokenPlain?: string;
+    tokenEnc?: string;
+    includePhotos: boolean;
+  };
+  demoLoaded?: boolean;
+  lastBackupAt?: number;
+  lastExportAt?: number;
+  createdAt: number;
+}
+
+export interface Demo {
+  demo?: 1;
+}
+
+export interface Session extends Demo {
+  id?: number;
+  date: DayKey;
+  week: number;
+  day: DayId;
+  status: 'active' | 'paused' | 'done';
+  startedAt: number;
+  endedAt?: number;
+  pausedMs?: number;
+  pausedAt?: number;
+  rpe?: number;
+  notes?: string;
+  readiness?: number;
+  substitutions?: Record<number, string>; // rowIndex → exerciseId
+  warmupDone?: string[];
+  durationMin?: number;
+}
+
+export interface SetLog extends Demo {
+  id?: number;
+  sessionId: number;
+  date: DayKey;
+  week: number;
+  exerciseId: string;
+  /** Ejercicio original del plan si hubo sustitución. */
+  plannedExerciseId?: string;
+  rowIndex: number;
+  setIndex: number;
+  role: 'straight' | 'top' | 'backoff';
+  targetReps?: number;
+  targetRepsMax?: number;
+  targetKg?: number;
+  targetRir?: [number, number];
+  reps?: number | null;
+  kg?: number | null;
+  /** Para lastre (bw_plus): peso corporal usado para el e1RM. */
+  bodyweightKg?: number;
+  rir?: number | null;
+  seconds?: number | null;
+  meters?: number | null;
+  broken?: boolean;
+  ts: number;
+  e1rm?: number | null;
+}
+
+export interface DailyLog extends Demo {
+  date: DayKey;
+  weightKg?: number;
+  fatPct?: number;
+  fatMethod?: 'espejo' | 'báscula' | 'pliegues';
+  waistCm?: number;
+  waterEvents?: { ts: number; ml: number }[];
+  sleepH?: number;
+  sleepQuality?: number;
+  bedTime?: string;
+  wakeTime?: string;
+  creatine?: boolean;
+}
+
+export interface Food extends Demo {
+  id?: number;
+  name: string;
+  portion: string;
+  proteinG: number;
+  kcal?: number;
+  source: 'plantilla' | 'propio' | 'openfoodfacts';
+  templateId?: string;
+  barcode?: string;
+  per100?: { proteinG: number; kcal?: number };
+  favorite?: boolean;
+  pending?: boolean;
+  createdAt: number;
+}
+
+export interface FoodEntry extends Demo {
+  id?: number;
+  date: DayKey;
+  ts: number;
+  meal?: string;
+  foodId?: number;
+  text: string;
+  qty: number;
+  proteinG: number;
+  kcal?: number;
+}
+
+export interface Checkin extends Demo {
+  date: DayKey;
+  answers: CheckinAnswers;
+  score: number;
+  color: ReadinessColor;
+  recommendation: string;
+  ts: number;
+}
+
+export interface KickboxingLog extends Demo {
+  id?: number;
+  date: DayKey;
+  minutes: number;
+  rpe: number;
+  sparring: boolean;
+  hardSparring?: boolean;
+  rounds?: number;
+  notes?: string;
+  srpe: number;
+}
+
+export interface Photo extends Demo {
+  id?: number;
+  date: DayKey;
+  pose: 'frente' | 'lado' | 'espalda';
+  blob: Blob;
+  weightKg?: number;
+}
+
+export interface Suggestion extends Demo {
+  id?: number;
+  kind: SuggestionKind;
+  status: 'pendiente' | 'aceptada' | 'ignorada';
+  exerciseId?: string;
+  week: number;
+  day?: DayId;
+  text: string;
+  detail: string;
+  adjustment?: Omit<LoadAdjustment, 'createdAt' | 'reason' | 'id' | 'suggestionId'>;
+  sessionId?: number;
+  createdAt: number;
+  resolvedAt?: number;
+  loadAdjustmentId?: number;
+  calendarAdjustmentId?: number;
+}
+
+export interface BackupLog {
+  id?: number;
+  ts: number;
+  target: 'github' | 'archivo';
+  bytes: number;
+  result: 'ok' | 'error';
+  message?: string;
+  path?: string;
+}
+
+export type CalAdj = CalendarAdjustment & Demo;
+export type LoadAdj = LoadAdjustment & Demo;
+
+export class LoopDB extends Dexie {
+  settings!: Table<Settings, 'main'>;
+  calendarAdjustments!: Table<CalAdj, number>;
+  loadAdjustments!: Table<LoadAdj, number>;
+  suggestions!: Table<Suggestion, number>;
+  sessions!: Table<Session, number>;
+  sets!: Table<SetLog, number>;
+  dailyLogs!: Table<DailyLog, string>;
+  foods!: Table<Food, number>;
+  foodEntries!: Table<FoodEntry, number>;
+  checkins!: Table<Checkin, string>;
+  kickboxing!: Table<KickboxingLog, number>;
+  photos!: Table<Photo, number>;
+  backups!: Table<BackupLog, number>;
+
+  constructor(name = 'loop') {
+    super(name);
+    this.version(1).stores({
+      settings: 'id',
+      calendarAdjustments: '++id, kind, demo',
+      loadAdjustments: '++id, exerciseId, demo',
+      suggestions: '++id, status, sessionId, createdAt, demo',
+      sessions: '++id, date, status, [week+day], demo',
+      sets: '++id, sessionId, exerciseId, date, ts, demo',
+      dailyLogs: 'date, demo',
+      foods: '++id, name, barcode, favorite, source, demo',
+      foodEntries: '++id, date, foodId, ts, demo',
+      checkins: 'date, demo',
+      kickboxing: '++id, date, demo',
+      photos: '++id, date, pose, demo',
+      backups: '++id, ts',
+    });
+  }
+}
+
+export const db = new LoopDB();
+
+export const TABLES = [
+  'settings',
+  'calendarAdjustments',
+  'loadAdjustments',
+  'suggestions',
+  'sessions',
+  'sets',
+  'dailyLogs',
+  'foods',
+  'foodEntries',
+  'checkins',
+  'kickboxing',
+  'photos',
+  'backups',
+] as const;
+export type TableName = (typeof TABLES)[number];
+
+export function defaultSettings(startDate: DayKey, heightCm = 186, targetWeightKg = 85): Settings {
+  return {
+    id: 'main',
+    onboarded: false,
+    startDate,
+    heightCm,
+    targetWeightKg,
+    barKg: 20,
+    plates: [25, 20, 15, 10, 5, 2.5, 1.25],
+    gymTime: '06:30',
+    kickboxingTime: '18:00',
+    theme: 'dark',
+    sound: true,
+    backup: { repo: 'loop-data', includePhotos: false },
+    createdAt: Date.now(),
+  };
+}

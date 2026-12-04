@@ -1,0 +1,147 @@
+import { addDays, diffDays, isoWeekday, mondayOf, type DayKey } from './dates';
+import { holidayName } from './holidays';
+import type { DayId } from '../data/programSchema';
+
+export type CalendarAdjustment =
+  | { id?: number; kind: 'pause'; monday: DayKey; createdAt: number; note?: string }
+  | { id?: number; kind: 'repeat'; week: number; createdAt: number; note?: string }
+  | { id?: number; kind: 'move'; from: DayKey; to: DayKey; createdAt: number; note?: string }
+  /** Inserta una semana de descarga (contenido de la semana 8) en ese lunes y corre el resto. */
+  | { id?: number; kind: 'deload'; monday: DayKey; createdAt: number; note?: string };
+
+export const DELOAD_WEEK = 8;
+
+export interface ScheduleEntry {
+  weekday: number;
+  type: 'gym' | 'kickboxing' | 'rest';
+  day?: DayId;
+}
+
+export interface CalendarConfig {
+  startDate: DayKey;
+  totalWeeks: number;
+  schedule: ScheduleEntry[];
+  adjustments: CalendarAdjustment[];
+}
+
+export type TimelineEntry =
+  | { kind: 'week'; monday: DayKey; week: number; repeat: boolean; insertedDeload?: boolean }
+  | { kind: 'paused'; monday: DayKey; note?: string };
+
+/** Lista de semanas calendario (lunes) desde el inicio hasta la última semana del programa. */
+export function buildTimeline(cfg: CalendarConfig): TimelineEntry[] {
+  const start = mondayOf(cfg.startDate);
+  const paused = new Map<DayKey, string | undefined>();
+  for (const a of cfg.adjustments) if (a.kind === 'pause') paused.set(mondayOf(a.monday), a.note);
+  const deloads = new Set<DayKey>();
+  for (const a of cfg.adjustments) if (a.kind === 'deload') deloads.add(mondayOf(a.monday));
+  const repeats = new Map<number, number>();
+  for (const a of cfg.adjustments) if (a.kind === 'repeat') repeats.set(a.week, (repeats.get(a.week) ?? 0) + 1);
+
+  const queue: { week: number; repeat: boolean }[] = [];
+  for (let w = 1; w <= cfg.totalWeeks; w++) {
+    queue.push({ week: w, repeat: false });
+    for (let r = 0; r < (repeats.get(w) ?? 0); r++) queue.push({ week: w, repeat: true });
+  }
+  const out: TimelineEntry[] = [];
+  let monday = start;
+  let guard = 0;
+  while (queue.length && guard++ < 200) {
+    if (paused.has(monday)) out.push({ kind: 'paused', monday, note: paused.get(monday) });
+    else if (deloads.has(monday)) out.push({ kind: 'week', monday, week: DELOAD_WEEK, repeat: true, insertedDeload: true });
+    else {
+      const q = queue.shift()!;
+      out.push({ kind: 'week', monday, week: q.week, repeat: q.repeat });
+    }
+    monday = addDays(monday, 7);
+  }
+  return out;
+}
+
+export type WeekStatus =
+  | { status: 'preseason'; daysUntil: number }
+  | { status: 'active'; week: number; monday: DayKey; repeat: boolean; index: number; insertedDeload?: boolean }
+  | { status: 'paused'; monday: DayKey; index: number; note?: string }
+  | { status: 'finished'; daysSince: number };
+
+export function weekOf(date: DayKey, cfg: CalendarConfig, timeline = buildTimeline(cfg)): WeekStatus {
+  const start = mondayOf(cfg.startDate);
+  const dd = diffDays(start, date);
+  if (dd < 0) return { status: 'preseason', daysUntil: -dd };
+  const idx = Math.floor(dd / 7);
+  const e = timeline[idx];
+  if (!e) {
+    const lastSunday = addDays(timeline[timeline.length - 1]?.monday ?? start, 6);
+    return { status: 'finished', daysSince: diffDays(lastSunday, date) };
+  }
+  if (e.kind === 'paused') return { status: 'paused', monday: e.monday, index: idx, note: e.note };
+  return { status: 'active', week: e.week, monday: e.monday, repeat: e.repeat, index: idx, insertedDeload: e.insertedDeload };
+}
+
+export type DayPlan =
+  | { kind: 'gym'; week: number; day: DayId; holiday?: string; movedFrom?: DayKey; repeat: boolean }
+  | { kind: 'kickboxing'; week: number; holiday?: string }
+  | { kind: 'rest'; week: number; holiday?: string; movedTo?: DayKey }
+  | { kind: 'paused'; holiday?: string; note?: string }
+  | { kind: 'preseason'; daysUntil: number; holiday?: string }
+  | { kind: 'finished'; holiday?: string };
+
+function basePlan(date: DayKey, cfg: CalendarConfig, timeline: TimelineEntry[]): DayPlan {
+  const holiday = holidayName(date);
+  const ws = weekOf(date, cfg, timeline);
+  if (ws.status === 'preseason') return { kind: 'preseason', daysUntil: ws.daysUntil, holiday };
+  if (ws.status === 'finished') return { kind: 'finished', holiday };
+  if (ws.status === 'paused') return { kind: 'paused', holiday, note: ws.note };
+  const entry = cfg.schedule.find((s) => s.weekday === isoWeekday(date));
+  if (!entry || entry.type === 'rest') return { kind: 'rest', week: ws.week, holiday };
+  if (entry.type === 'kickboxing') return { kind: 'kickboxing', week: ws.week, holiday };
+  return { kind: 'gym', week: ws.week, day: entry.day!, holiday, repeat: ws.repeat };
+}
+
+/** Plan de un día, incluidas las sesiones movidas. */
+export function planFor(date: DayKey, cfg: CalendarConfig, timeline = buildTimeline(cfg)): DayPlan {
+  const moves = cfg.adjustments.filter((a): a is Extract<CalendarAdjustment, { kind: 'move' }> => a.kind === 'move');
+  const incoming = moves.find((m) => m.to === date);
+  if (incoming) {
+    const orig = basePlan(incoming.from, cfg, timeline);
+    if (orig.kind === 'gym') return { ...orig, holiday: holidayName(date), movedFrom: incoming.from };
+  }
+  const outgoing = moves.find((m) => m.from === date);
+  const base = basePlan(date, cfg, timeline);
+  if (outgoing && base.kind === 'gym') return { kind: 'rest', week: base.week, holiday: base.holiday, movedTo: outgoing.to };
+  return base;
+}
+
+/** Todas las sesiones de gimnasio en orden cronológico con su fecha. */
+export function gymSessions(cfg: CalendarConfig): { date: DayKey; week: number; day: DayId; repeat: boolean }[] {
+  const tl = buildTimeline(cfg);
+  if (!tl.length) return [];
+  const out: { date: DayKey; week: number; day: DayId; repeat: boolean }[] = [];
+  const first = tl[0].monday;
+  const last = addDays(tl[tl.length - 1].monday, 6);
+  const extraTo = cfg.adjustments.flatMap((a) => (a.kind === 'move' ? [a.to] : []));
+  const end = extraTo.reduce((m, d) => (d > m ? d : m), last);
+  for (let d = first; d <= end; d = addDays(d, 1)) {
+    const p = planFor(d, cfg, tl);
+    if (p.kind === 'gym') out.push({ date: d, week: p.week, day: p.day, repeat: p.repeat });
+  }
+  return out;
+}
+
+/** Próximo día de gimnasio después de `date` (excluido). */
+export function nextGym(date: DayKey, cfg: CalendarConfig, horizon = 120) {
+  const tl = buildTimeline(cfg);
+  for (let i = 1; i <= horizon; i++) {
+    const d = addDays(date, i);
+    const p = planFor(d, cfg, tl);
+    if (p.kind === 'gym') return { date: d, plan: p };
+    if (p.kind === 'finished') return null;
+  }
+  return null;
+}
+
+/** Fecha (lunes) en que arranca una semana del programa. */
+export function mondayOfWeek(week: number, cfg: CalendarConfig): DayKey | undefined {
+  const e = buildTimeline(cfg).find((t) => t.kind === 'week' && t.week === week);
+  return e?.monday;
+}

@@ -1,0 +1,320 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+/* ---------- Íconos (SVG inline, sin emojis) ---------- */
+
+const paths: Record<string, string> = {
+  home: 'M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+  plan: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4',
+  plus: 'M12 5v14M5 12h14',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  book: 'M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  check: 'M5 12l5 5L20 7',
+  x: 'M6 6l12 12M18 6L6 18',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',
+  drop: 'M12 3s7 7.5 7 12a7 7 0 1 1-14 0c0-4.5 7-12 7-12z',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  scale: 'M4 7h16l-2 13H6zM9 7a3 3 0 0 1 6 0',
+  food: 'M7 2v9a3 3 0 0 0 6 0V2M10 2v20M17 2c-2 3-2 7 0 9v11',
+  timer: 'M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 10v4l2 2M9 2h6',
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M7 4h4v16H7zM14 4h4v16h-4z',
+  back: 'M15 18l-6-6 6-6',
+  next: 'M9 18l6-6-6-6',
+  video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  swap: 'M7 7h13l-3-3M17 17H4l3 3',
+  camera: 'M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  glove: 'M7 21h9v-5l3-4V7a2 2 0 0 0-4 0V5a2 2 0 0 0-4 0 2 2 0 0 0-4 0v8l-2-2a2 2 0 0 0-3 3l5 5z',
+  pill: 'M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7zM8.5 8.5l7 7',
+  heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
+  ruler: 'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  share: 'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5',
+  undo: 'M3 7v6h6M3 13a9 9 0 1 0 3-7',
+  trash: 'M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15',
+  star: 'M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z',
+  barcode: 'M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14',
+  bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  calendar: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 13h3v3H8z',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  download: 'M12 3v13M7 11l5 5 5-5M4 21h16',
+  upload: 'M12 21V8M7 13l5-5 5 5M4 3h16',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
+  photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.01',
+  weights: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
+};
+
+export function Icon({ name, size = 22, className = '', label }: { name: keyof typeof paths | string; size?: number; className?: string; label?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <path d={paths[name] ?? paths.info} />
+    </svg>
+  );
+}
+
+/* ---------- Hoja inferior ---------- */
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      prev?.focus?.();
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button aria-label="Cerrar" className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="safe-bottom relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-ink p-4 pb-6 outline-none ring-1 ring-line"
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id={titleId} className="h2">
+            {title}
+          </h2>
+          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Cerrar">
+            <Icon name="x" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/* ---------- Info (cómo se calcula) ---------- */
+
+export function Info({ children, label = 'Cómo se calcula' }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="inline-flex h-11 w-11 items-center justify-center text-muted" aria-label={label} onClick={() => setOpen(true)}>
+        <Icon name="info" size={18} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
+        <div className="space-y-2 text-sm leading-relaxed">{children}</div>
+      </Sheet>
+    </>
+  );
+}
+
+/* ---------- Anillo ---------- */
+
+export function Ring({ value, max, label, sub, color = '#C4622D', size = 76 }: { value: number; max: number; label: string; sub: string; color?: string; size?: number }) {
+  const r = size / 2 - 6;
+  const c = 2 * Math.PI * r;
+  const p = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className="flex flex-col items-center gap-1" role="img" aria-label={`${label}: ${sub}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--c-line))" strokeWidth={8} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={8}
+          strokeLinecap="round"
+          strokeDasharray={`${c * p} ${c}`}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: 'stroke-dasharray 0.6s ease' }}
+        />
+        <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[13px] font-bold">
+          {Math.round(p * 100)}%
+        </text>
+      </svg>
+      <span className="text-xs font-semibold">{label}</span>
+      <span className="num text-xs text-muted">{sub}</span>
+    </div>
+  );
+}
+
+/* ---------- Escala de chips ---------- */
+
+export function ChipScale({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: number | undefined | null;
+  onChange: (v: number) => void;
+  options: { v: number; t: string }[];
+  label: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <button key={o.v} type="button" className="chip num" aria-pressed={value === o.v} onClick={() => onChange(o.v)}>
+          {o.t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => ({ v: a + i, t: String(a + i) }));
+
+/* ---------- Stepper numérico ---------- */
+
+export function Stepper({ value, onChange, step, min = 0, label, suffix }: { value: number; onChange: (v: number) => void; step: number; min?: number; label: string; suffix?: string }) {
+  return (
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
+      <button type="button" className="btn-ghost w-14 text-xl" aria-label={`${label} menos ${step}`} onClick={() => onChange(Math.max(min, Math.round((value - step) * 100) / 100))}>
+        −
+      </button>
+      <div className="num min-w-[84px] text-center text-2xl font-bold" aria-live="polite">
+        {value}
+        {suffix && <span className="ml-1 text-base text-muted">{suffix}</span>}
+      </div>
+      <button type="button" className="btn-ghost w-14 text-xl" aria-label={`${label} más ${step}`} onClick={() => onChange(Math.round((value + step) * 100) / 100)}>
+        +
+      </button>
+    </div>
+  );
+}
+
+/* ---------- Toast ---------- */
+
+type ToastMsg = { id: number; text: string; action?: { label: string; run: () => void } };
+const listeners = new Set<(t: ToastMsg) => void>();
+let tid = 0;
+export function toast(text: string, action?: ToastMsg['action']) {
+  const t = { id: ++tid, text, action };
+  listeners.forEach((l) => l(t));
+}
+
+export function Toaster() {
+  const [items, setItems] = useState<ToastMsg[]>([]);
+  useEffect(() => {
+    const l = (t: ToastMsg) => {
+      setItems((x) => [...x, t]);
+      setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), 4000);
+    };
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
+      {items.map((t) => (
+        <div key={t.id} className="pop pointer-events-auto flex items-center gap-3 rounded-xl bg-raised px-4 py-3 text-sm shadow-lg ring-1 ring-line">
+          <span>{t.text}</span>
+          {t.action && (
+            <button
+              className="font-semibold text-accent-text"
+              onClick={() => {
+                t.action!.run();
+                setItems((x) => x.filter((y) => y.id !== t.id));
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Varios ---------- */
+
+export function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h2>
+        {right}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{children}</p>;
+}
+
+export function Page({ title, children, back, right }: { title: string; children: ReactNode; back?: () => void; right?: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-xl px-4 pb-32">
+      <header className="safe-top sticky top-0 z-20 -mx-4 mb-3 flex items-center gap-2 bg-ink/95 px-4 py-3 backdrop-blur">
+        {back && (
+          <button className="btn-ghost btn-sm" onClick={back} aria-label="Volver">
+            <Icon name="back" />
+          </button>
+        )}
+        <h1 className="h1 flex-1 truncate">{title}</h1>
+        {right}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+export function NumberInput({
+  value,
+  onChange,
+  label,
+  suffix,
+  placeholder,
+  id,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+  suffix?: string;
+  placeholder?: string;
+  id?: string;
+}) {
+  const gen = useId();
+  const iid = id ?? gen;
+  return (
+    <div>
+      <label htmlFor={iid} className="label">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={iid}
+          inputMode="decimal"
+          className="field num pr-12"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))}
+        />
+        {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">{suffix}</span>}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+node_modules
+dist
+dev-dist
+*.local
+.env
+.env.*
+*.json.enc
+*.enc
+loop-export-*.json
+loop-export-*.csv
+exports/
+playwright-report
+test-results
+.DS_Store

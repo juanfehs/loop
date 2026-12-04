@@ -1,0 +1,317 @@
+import { db, type DailyLog, type SetLog, type Session, type Settings, type Suggestion } from './db';
+import type { DayId, Program } from './programSchema';
+import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
+import { addDays, dayKey, type DayKey } from '../domain/dates';
+import { effectiveRows, type LoadAdjustment } from '../domain/program';
+import { e1rm } from '../domain/strength';
+import { weightTrend } from '../domain/body';
+import { evaluateSession, performanceRatio, shouldSuggestDeload, type LoggedSet } from '../domain/progression';
+
+export async function getSettings(): Promise<Settings | undefined> {
+  return db.settings.get('main');
+}
+
+export async function patchSettings(patch: Partial<Settings>) {
+  const cur = await db.settings.get('main');
+  if (!cur) return;
+  await db.settings.put({ ...cur, ...patch });
+}
+
+export function calendarConfig(settings: Pick<Settings, 'startDate'>, program: Program, adjustments: CalendarConfig['adjustments']): CalendarConfig {
+  return { startDate: settings.startDate, totalWeeks: program.meta.weeks, schedule: program.weeklySchedule, adjustments };
+}
+
+/* ---------- Registro diario ---------- */
+
+export async function patchDaily(date: DayKey, patch: Partial<DailyLog>) {
+  await db.transaction('rw', db.dailyLogs, async () => {
+    const cur = (await db.dailyLogs.get(date)) ?? { date };
+    await db.dailyLogs.put({ ...cur, ...patch, date });
+  });
+}
+
+export async function addWater(date: DayKey, ml: number) {
+  await db.transaction('rw', db.dailyLogs, async () => {
+    const cur = (await db.dailyLogs.get(date)) ?? { date };
+    await db.dailyLogs.put({ ...cur, waterEvents: [...(cur.waterEvents ?? []), { ts: Date.now(), ml }] });
+  });
+}
+
+export async function undoWater(date: DayKey) {
+  await db.transaction('rw', db.dailyLogs, async () => {
+    const cur = await db.dailyLogs.get(date);
+    if (!cur?.waterEvents?.length) return;
+    await db.dailyLogs.put({ ...cur, waterEvents: cur.waterEvents.slice(0, -1) });
+  });
+}
+
+export const waterMl = (d?: DailyLog) => (d?.waterEvents ?? []).reduce((a, e) => a + e.ml, 0);
+
+/** Siembra la biblioteca con las plantillas de comida del programa (una sola vez). */
+export async function ensureMealTemplates(program: Program) {
+  const existing = await db.foods.where('source').equals('plantilla').toArray();
+  const have = new Set(existing.map((f) => f.templateId));
+  const toAdd = program.mealTemplates
+    .filter((m) => !have.has(m.id))
+    .map((m) => ({
+      name: m.name,
+      portion: m.items,
+      proteinG: m.proteinG,
+      source: 'plantilla' as const,
+      templateId: m.id,
+      favorite: true,
+      createdAt: Date.now(),
+    }));
+  if (toAdd.length) await db.foods.bulkAdd(toAdd);
+}
+
+export async function logFood(date: DayKey, foodId: number, qty = 1) {
+  const f = await db.foods.get(foodId);
+  if (!f) return;
+  await db.foodEntries.add({
+    date,
+    ts: Date.now(),
+    foodId,
+    text: f.name,
+    qty,
+    proteinG: Math.round(f.proteinG * qty * 10) / 10,
+    kcal: f.kcal !== undefined ? Math.round(f.kcal * qty) : undefined,
+  });
+}
+
+/* ---------- Peso corporal ---------- */
+
+export async function weightPoints() {
+  const logs = await db.dailyLogs.toArray();
+  return logs.filter((l) => l.weightKg).map((l) => ({ date: l.date, kg: l.weightKg! }));
+}
+
+export async function trendOn(date: DayKey, fallback: number): Promise<number> {
+  const pts = (await weightPoints()).filter((p) => p.date <= date);
+  const t = weightTrend(pts, date);
+  return t.length ? t[t.length - 1].trend : fallback;
+}
+
+/* ---------- Sesiones ---------- */
+
+export async function activeSession(): Promise<Session | undefined> {
+  return db.sessions.where('status').anyOf('active', 'paused').last();
+}
+
+export async function startSession(date: DayKey, week: number, day: DayId): Promise<number> {
+  const existing = await db.sessions.where('date').equals(date).and((s) => s.week === week && s.day === day && s.status !== 'done').first();
+  if (existing?.id) {
+    if (existing.status === 'paused') await resumeSession(existing.id);
+    return existing.id;
+  }
+  const ck = await db.checkins.get(date);
+  return db.sessions.add({ date, week, day, status: 'active', startedAt: Date.now(), readiness: ck?.score, warmupDone: [] });
+}
+
+export async function pauseSession(id: number) {
+  await db.sessions.update(id, { status: 'paused', pausedAt: Date.now() });
+}
+
+export async function resumeSession(id: number) {
+  const s = await db.sessions.get(id);
+  if (!s) return;
+  const extra = s.pausedAt ? Date.now() - s.pausedAt : 0;
+  await db.sessions.update(id, { status: 'active', pausedAt: undefined, pausedMs: (s.pausedMs ?? 0) + extra });
+}
+
+export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>): number | null {
+  if (!s.kg && !s.bodyweightKg) return null;
+  const load = (s.kg ?? 0) + (s.bodyweightKg ?? 0);
+  return e1rm(load, s.reps ?? 0, s.rir ?? 0);
+}
+
+export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }) {
+  const e = setE1rm(set);
+  if (set.id) {
+    await db.sets.put({ ...set, id: set.id, e1rm: e });
+    return set.id;
+  }
+  return db.sets.add({ ...set, e1rm: e });
+}
+
+/** Última carga usada en un ejercicio (para pre-llenar accesorios). Respeta sugerencias aceptadas. */
+export async function lastLoadFor(exerciseId: string): Promise<number | undefined> {
+  const sets = await db.sets.where('exerciseId').equals(exerciseId).sortBy('ts');
+  const last = [...sets].reverse().find((s) => s.kg);
+  const adjs = (await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray()).filter((a) => a.absoluteKg);
+  const lastAdj = adjs.sort((a, b) => b.createdAt - a.createdAt)[0];
+  if (lastAdj && (!last || lastAdj.createdAt > last.ts)) return lastAdj.absoluteKg;
+  return last?.kg ?? undefined;
+}
+
+/** Cierra la sesión: guarda RPE, evalúa reglas y crea sugerencias. */
+export async function finishSession(program: Program, sessionId: number, rpe: number, notes?: string) {
+  const s = await db.sessions.get(sessionId);
+  if (!s) return [];
+  const endedAt = Date.now();
+  const durationMin = Math.max(1, Math.round((endedAt - s.startedAt - (s.pausedMs ?? 0)) / 60000));
+  await db.sessions.update(sessionId, { status: 'done', endedAt, rpe, notes, durationMin });
+
+  const loadAdjs = await db.loadAdjustments.toArray();
+  const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+  const logged: LoggedSet[] = sets.map((x) => ({
+    rowIndex: x.rowIndex,
+    setIndex: x.setIndex,
+    exerciseId: x.plannedExerciseId ?? x.exerciseId,
+    role: x.role,
+    reps: x.reps,
+    kg: x.kg,
+    rir: x.rir,
+    broken: x.broken,
+    done: true,
+    targetReps: x.targetReps,
+  }));
+  const prevSetsCache = new Map<string, LoggedSet[] | undefined>();
+  for (const exId of ['incline_bench', 'overhead_press']) {
+    const prevSessions = await db.sessions.where('status').equals('done').and((x) => x.id !== sessionId && x.date <= s.date).sortBy('date');
+    let found: LoggedSet[] | undefined;
+    for (const ps of prevSessions.reverse()) {
+      const st = await db.sets.where('sessionId').equals(ps.id!).and((x) => (x.plannedExerciseId ?? x.exerciseId) === exId).toArray();
+      if (st.length) {
+        found = st.map((x) => ({ ...x, done: true, exerciseId: exId }));
+        break;
+      }
+    }
+    prevSetsCache.set(exId, found);
+  }
+  const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) => prevSetsCache.get(id));
+
+  // Descarga anticipada
+  const ratios = await recentPerformanceRatios(program, 2, s.date);
+  const colors = (await db.checkins.where('date').between(addDays(s.date, -1), s.date, true, true).sortBy('date')).map((c) => c.color);
+  const deloadReason = shouldSuggestDeload(ratios, colors.length === 2 ? colors : []);
+  const now = Date.now();
+  const out: Suggestion[] = drafts.map((d) => ({ ...d, status: 'pendiente', sessionId, createdAt: now }));
+  if (deloadReason && s.week < 8) {
+    out.push({ kind: 'deload', status: 'pendiente', week: s.week + 1, text: 'Considera adelantar una semana de descarga', detail: deloadReason, sessionId, createdAt: now });
+  }
+  // Evita duplicados pendientes del mismo tipo/ejercicio/semana
+  const pending = await db.suggestions.where('status').equals('pendiente').toArray();
+  const fresh = out.filter((o) => !pending.some((p) => p.kind === o.kind && p.exerciseId === o.exerciseId && p.week === o.week));
+  if (fresh.length) await db.suggestions.bulkAdd(fresh);
+  return fresh;
+}
+
+/** Ratio e1RM real / planeado del top set de básicos en las últimas sesiones (más reciente al final). */
+export async function recentPerformanceRatios(program: Program, n: number, until: DayKey): Promise<(number | null)[]> {
+  const sessions = (await db.sessions.where('status').equals('done').and((x) => x.date <= until).sortBy('date')).slice(-n);
+  const loadAdjs = await db.loadAdjustments.toArray();
+  const out: (number | null)[] = [];
+  for (const s of sessions) out.push(await sessionRatio(program, s, loadAdjs));
+  return out;
+}
+
+export async function sessionRatio(program: Program, s: Session, loadAdjs: LoadAdjustment[]): Promise<number | null> {
+  const rows = effectiveRows(program, s.week, s.day, loadAdjs);
+  const sets = await db.sets.where('sessionId').equals(s.id!).toArray();
+  const ratios: number[] = [];
+  for (const r of rows) {
+    if (!r.exercise.main || r.test || r.plannedKg === undefined) continue;
+    if (r.role === 'backoff') continue;
+    const st = sets.filter((x) => x.rowIndex === r.index && x.kg !== null && x.reps);
+    const best = st.sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
+    if (!best) continue;
+    const bw = best.bodyweightKg ?? 0;
+    const ratio = performanceRatio(
+      { kg: (best.kg ?? 0) + bw, reps: best.reps ?? 0, rir: best.rir ?? r.rirTarget?.[0] ?? 2 },
+      { kg: r.plannedKg + bw, reps: r.repsMin ?? 1, rir: r.rirTarget?.[0] ?? 2 },
+    );
+    if (ratio) ratios.push(ratio);
+  }
+  if (!ratios.length) return null;
+  return ratios.reduce((a, b) => a + b, 0) / ratios.length;
+}
+
+/* ---------- Sugerencias y ajustes ---------- */
+
+export async function acceptSuggestion(program: Program, id: number) {
+  const s = await db.suggestions.get(id);
+  if (!s || s.status !== 'pendiente') return;
+  const patch: Partial<Suggestion> = { status: 'aceptada', resolvedAt: Date.now() };
+  if (s.kind === 'deload') {
+    const settings = await getSettings();
+    const calAdjs = await db.calendarAdjustments.toArray();
+    const cfg = calendarConfig(settings!, program, calAdjs);
+    // Inserta la descarga el próximo lunes
+    const today = dayKey();
+    const tl = buildTimeline(cfg);
+    const nextMonday = tl.map((t) => t.monday).find((m) => m > today) ?? addDays(today, 7);
+    patch.calendarAdjustmentId = await db.calendarAdjustments.add({ kind: 'deload', monday: nextMonday, createdAt: Date.now(), note: s.detail });
+  } else if (s.adjustment) {
+    patch.loadAdjustmentId = await db.loadAdjustments.add({ ...s.adjustment, reason: s.text, createdAt: Date.now(), suggestionId: id });
+  }
+  await db.suggestions.update(id, patch);
+  void program;
+}
+
+export async function ignoreSuggestion(id: number) {
+  await db.suggestions.update(id, { status: 'ignorada', resolvedAt: Date.now() });
+}
+
+export async function undoSuggestion(id: number) {
+  const s = await db.suggestions.get(id);
+  if (!s) return;
+  if (s.loadAdjustmentId) await db.loadAdjustments.delete(s.loadAdjustmentId);
+  if (s.calendarAdjustmentId) await db.calendarAdjustments.delete(s.calendarAdjustmentId);
+  await db.suggestions.update(id, { status: 'pendiente', resolvedAt: undefined, loadAdjustmentId: undefined, calendarAdjustmentId: undefined });
+}
+
+/* ---------- Récords ---------- */
+
+export interface PR {
+  exerciseId: string;
+  e1rm: number;
+  kg: number;
+  reps: number;
+  date: DayKey;
+  week: number;
+  setId: number;
+}
+
+export function bestBy(sets: SetLog[]): Map<string, PR> {
+  const best = new Map<string, PR>();
+  for (const s of sets) {
+    if (!s.e1rm || !s.id) continue;
+    const id = s.exerciseId;
+    const cur = best.get(id);
+    if (!cur || s.e1rm > cur.e1rm) best.set(id, { exerciseId: id, e1rm: s.e1rm, kg: s.kg ?? 0, reps: s.reps ?? 0, date: s.date, week: s.week, setId: s.id });
+  }
+  return best;
+}
+
+/** Récords logrados en una sesión: e1RM mejor que todo lo anterior (y que la línea base del ciclo 1). */
+export async function sessionPRs(program: Program, sessionId: number): Promise<{ exerciseId: string; e1rm: number; prev: number; kg: number; reps: number }[]> {
+  const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+  const s = await db.sessions.get(sessionId);
+  if (!s) return [];
+  const prevAll = await db.sets.where('ts').below(Math.min(...sets.map((x) => x.ts), Date.now())).toArray();
+  const prevBest = bestBy(prevAll.filter((x) => x.sessionId !== sessionId));
+  const now = bestBy(sets);
+  const out: { exerciseId: string; e1rm: number; prev: number; kg: number; reps: number }[] = [];
+  for (const [id, pr] of now) {
+    const ex = program.exercises[id];
+    if (!ex?.e1rm) continue;
+    const base = program.baselinePRs.find((b) => b.exerciseId === id);
+    const baseE = base ? e1rm(base.kg + (base.loadType === 'bw_plus' ? (sets.find((x) => x.exerciseId === id)?.bodyweightKg ?? 0) : 0), Number(base.reps.split('-')[0]), 0) ?? 0 : 0;
+    const prev = Math.max(prevBest.get(id)?.e1rm ?? 0, baseE);
+    if (pr.e1rm > prev + 0.01) out.push({ exerciseId: id, e1rm: pr.e1rm, prev, kg: pr.kg, reps: pr.reps });
+  }
+  return out;
+}
+
+export async function plannedMondayOf(program: Program, week: number) {
+  const settings = await getSettings();
+  const calAdjs = await db.calendarAdjustments.toArray();
+  return mondayOfWeek(week, calendarConfig(settings!, program, calAdjs));
+}
+
+export async function planToday(program: Program, date = dayKey()) {
+  const settings = await getSettings();
+  const calAdjs = await db.calendarAdjustments.toArray();
+  return planFor(date, calendarConfig(settings!, program, calAdjs));
+}
