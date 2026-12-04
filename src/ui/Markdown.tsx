@@ -79,7 +79,13 @@ export function blocks(md: string): ReactNode[] {
       const head = cells(rows[0]);
       const body = rows.slice(rows[1] && /^\|?\s*-/.test(rows[1]) ? 2 : 1).map(cells);
       out.push(
-        <div key={key} className="-mx-4 overflow-x-auto px-4">
+        <div
+          key={key}
+          className="-mx-4 overflow-x-auto px-4"
+          tabIndex={0}
+          role="region"
+          aria-label="Tabla (desliza para ver más)"
+        >
           <table>
             <thead>
               <tr>

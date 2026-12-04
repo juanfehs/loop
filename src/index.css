@@ -84,7 +84,9 @@ textarea {
 .chip {
   @apply inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line px-3 text-sm font-semibold;
 }
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[aria-checked='true'],
+.chip[aria-selected='true'] {
   @apply border-accent bg-accent text-accent-fg;
 }
 

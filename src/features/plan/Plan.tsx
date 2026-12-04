@@ -218,10 +218,12 @@ export function BlocksDiagram() {
               className={`rounded-2xl p-3 ${b.block === 4 ? 'ring-2 ring-b2' : 'ring-1 ring-line'}`}
               style={{ background: `${BLOCK_COLORS[b.block]}22` }}
             >
-              <p
-                className="text-xs font-bold uppercase"
-                style={{ color: BLOCK_COLORS[b.block] === '#3E5C76' ? undefined : BLOCK_COLORS[b.block] }}
-              >
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase">
+                <span
+                  aria-hidden
+                  className="inline-block h-2.5 w-2.5 rounded-full"
+                  style={{ background: BLOCK_COLORS[b.block] }}
+                />
                 {b.block} · {b.name}
               </p>
               <p className="num text-xs text-muted">

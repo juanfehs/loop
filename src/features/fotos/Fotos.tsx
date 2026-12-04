@@ -65,7 +65,6 @@ export default function Fotos() {
             role="tab"
             aria-selected={pose === k}
             className="chip flex-1"
-            aria-pressed={pose === k}
             onClick={() => setPose(k)}
           >
             {l}

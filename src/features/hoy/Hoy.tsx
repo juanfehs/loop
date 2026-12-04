@@ -5,7 +5,7 @@ import { useCalendar, useLoadAdjustments, useProgram, useSettings, useToday } fr
 import { useDay, useTargets, useTrend } from '../../app/hooks';
 import { db } from '../../data/db';
 import { patchDaily } from '../../data/repo';
-import { nextGym, weekOf, type DayPlan } from '../../domain/calendar';
+import { nextGym, planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import {
   diffDays,
   formatDateLong,
@@ -49,7 +49,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
-  const plan = targets.plan as DayPlan;
+  const plan: DayPlan = planFor(today, cal.cfg, cal.timeline);
   const week = ws.status === 'active' ? ws.week : undefined;
   const wInfo = week ? weekInfo(program, week) : undefined;
   const block = week ? blockOf(program, week) : undefined;
@@ -155,7 +155,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           </Info>
         </div>
         <div className="grid grid-cols-4 gap-1">
-          <button onClick={() => onQuick('comida')} aria-label="Registrar comida">
+          <button onClick={() => onQuick('comida')}>
+            <span className="sr-only">Registrar comida:</span>
             <Ring
               value={day.protein}
               max={targets.protein[0]}
@@ -163,7 +164,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               sub={`${Math.round(day.protein)}/${targets.protein[0]} g`}
             />
           </button>
-          <button onClick={() => onQuick('agua')} aria-label="Registrar agua">
+          <button onClick={() => onQuick('agua')}>
+            <span className="sr-only">Registrar agua:</span>
             <Ring
               value={day.water / 1000}
               max={targets.waterL}
@@ -172,7 +174,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               color="#3B82F6"
             />
           </button>
-          <button onClick={() => onQuick('sueño')} aria-label="Registrar sueño">
+          <button onClick={() => onQuick('sueño')}>
+            <span className="sr-only">Registrar sueño:</span>
             <Ring
               value={day.daily?.sleepH ?? 0}
               max={8}
@@ -183,12 +186,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           </button>
           <button
             aria-pressed={!!day.daily?.creatine}
-            aria-label="Creatina tomada"
             onClick={async () => {
               await patchDaily(today, { creatine: !day.daily?.creatine });
               if (!day.daily?.creatine) toast('Creatina registrada');
             }}
           >
+            <span className="sr-only">Marcar creatina tomada:</span>
             <Ring
               value={day.daily?.creatine ? 1 : 0}
               max={1}

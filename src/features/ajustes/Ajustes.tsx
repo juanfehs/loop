@@ -227,7 +227,7 @@ function Apariencia({ s }: { s: Settings }) {
             role="radio"
             aria-checked={s.theme === k}
             className="chip flex-1"
-            aria-pressed={s.theme === k}
+
             onClick={() => patchSettings({ theme: k })}
           >
             {l}
@@ -628,7 +628,7 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
         <button
           role="radio"
           aria-checked={mode === 'merge'}
-          aria-pressed={mode === 'merge'}
+
           className="chip flex-1"
           onClick={() => setMode('merge')}
         >
@@ -637,7 +637,7 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
         <button
           role="radio"
           aria-checked={mode === 'replace'}
-          aria-pressed={mode === 'replace'}
+
           className="chip flex-1"
           onClick={() => setMode('replace')}
         >
