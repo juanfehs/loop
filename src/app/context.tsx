@@ -42,7 +42,60 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
         Cargando el plan…
       </div>
     );
-  return <ProgramCtx.Provider value={program}>{children}</ProgramCtx.Provider>;
+  return (
+    <ProgramCtx.Provider value={program}>
+      <DataProvider program={program}>{children}</DataProvider>
+    </ProgramCtx.Provider>
+  );
+}
+
+interface AppData {
+  settings: Settings | undefined;
+  calendar: { cfg: CalendarConfig; timeline: TimelineEntry[] } | null;
+  loadAdjustments: LoadAdjustment[];
+}
+const DataCtx = createContext<AppData | null>(null);
+
+/**
+ * Ajustes, calendario y ajustes de carga se consultan UNA vez aquí y se comparten.
+ * Así ninguna pantalla ve un estado "cargando" distinto al de las demás.
+ */
+function DataProvider({ program, children }: { program: Program; children: ReactNode }) {
+  const settings = useLiveQuery(
+    async () => (await db.settings.get('main')) ?? null,
+    [],
+    undefined as Settings | null | undefined,
+  );
+  const adjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []);
+  const loads = useLiveQuery(() => db.loadAdjustments.toArray(), []);
+  const value = useMemo<AppData | null>(() => {
+    if (settings === undefined || !adjs || !loads) return null;
+    const s = settings ?? undefined;
+    let calendar: AppData['calendar'] = null;
+    if (s) {
+      const cfg: CalendarConfig = {
+        startDate: s.startDate,
+        totalWeeks: program.meta.weeks,
+        schedule: program.weeklySchedule,
+        adjustments: adjs,
+      };
+      calendar = { cfg, timeline: buildTimeline(cfg) };
+    }
+    return { settings: s, calendar, loadAdjustments: loads };
+  }, [settings, adjs, loads, program]);
+  if (!value)
+    return (
+      <div className="flex h-full items-center justify-center text-muted" role="status">
+        Cargando…
+      </div>
+    );
+  return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
+}
+
+function useData(): AppData {
+  const d = useContext(DataCtx);
+  if (!d) throw new Error('Sin datos');
+  return d;
 }
 
 export function useProgram(): Program {
@@ -51,34 +104,17 @@ export function useProgram(): Program {
   return p;
 }
 
-export function useSettings(): Settings | undefined | null {
-  // null = cargando; undefined = sin configurar
-  const s = useLiveQuery(
-    async () => (await db.settings.get('main')) ?? undefined,
-    [],
-    null as Settings | undefined | null,
-  );
-  return s;
+/** Ajustes del usuario; undefined = aún sin configurar (onboarding). Nunca está "cargando". */
+export function useSettings(): Settings | undefined {
+  return useData().settings;
 }
 
 export function useCalendar(): { cfg: CalendarConfig; timeline: TimelineEntry[] } | null {
-  const program = useProgram();
-  const settings = useSettings();
-  const adjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []);
-  return useMemo(() => {
-    if (!settings || !adjs) return null;
-    const cfg: CalendarConfig = {
-      startDate: settings.startDate,
-      totalWeeks: program.meta.weeks,
-      schedule: program.weeklySchedule,
-      adjustments: adjs,
-    };
-    return { cfg, timeline: buildTimeline(cfg) };
-  }, [settings, adjs, program]);
+  return useData().calendar;
 }
 
 export function useLoadAdjustments(): LoadAdjustment[] {
-  return useLiveQuery(() => db.loadAdjustments.toArray(), []) ?? [];
+  return useData().loadAdjustments;
 }
 
 /** Clave del día local que se actualiza a medianoche y al volver a la app. */
@@ -105,5 +141,5 @@ export function applyTheme(theme: Settings['theme'] | undefined) {
     theme === undefined ||
     (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0A0F1A' : '#FFFFFF');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#07090F' : '#F2F2F7');
 }

@@ -23,7 +23,7 @@ export function InstallGuide() {
   return (
     <>
       <div className="safe-top mx-auto max-w-xl px-4 pt-2">
-        <div className="flex items-center gap-3 rounded-xl bg-raised p-3 text-sm ring-1 ring-b2">
+        <div className="glass flex items-center gap-3 rounded-[22px] p-3 pl-4 text-sm">
           <span className="flex-1">Instala Loop en tu pantalla de inicio para usarla sin conexión.</span>
           <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>
             Cómo
@@ -69,7 +69,7 @@ export function InstallGuide() {
             </span>
           </li>
         </ol>
-        <p className="mt-4 rounded-xl bg-surface p-3 text-sm">
+        <p className="mt-4 rounded-2xl bg-surface p-3 text-sm">
           <b>Importante:</b> los datos de la app instalada son distintos de los de Safari. Instálala primero y
           registra siempre desde el ícono.
         </p>

@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-04
+
+### Cambiado
+
+- Nuevo diseño "glass" inspirado en Apple: fondo con luz de color difusa, tarjetas translúcidas con desenfoque, barra de pestañas flotante, hojas y avisos de vidrio, títulos grandes, listas agrupadas tipo iOS, controles segmentados y la fuente del sistema (SF Pro en el iPhone). Funciona en tema oscuro y claro.
+- Temporizador de descanso como barra flotante de vidrio; series hechas en verde con check redondo.
+- Colores de anillos y gráficas con la paleta del sistema de Apple.
+- Cada pantalla abre arriba en vez de conservar el desplazamiento de la anterior.
+
+### Corregido
+
+- **La app fallaba al terminar el registro si la fecha de inicio era futura** (pretemporada): Hoy leía los ajustes antes de que cargaran (`Cannot read properties of null (reading 'startDate')`). Ahora los ajustes, el calendario y los ajustes de carga se cargan una sola vez para toda la app y ninguna pantalla los ve vacíos.
+- E2E nueva con 4 casos de registro (pretemporada, ciclo en curso, inicio que no es lunes, ciclo terminado) que recorre todas las pantallas sin errores.
+
 ## [0.5.0] - 2026-12-04
 
 ### Agregado

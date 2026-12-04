@@ -107,21 +107,26 @@ export function Sheet({
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button aria-label="Cerrar" className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <button
+        aria-label="Cerrar"
+        className="fade-in absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
       <div
         ref={ref}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="safe-bottom relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-ink p-4 pb-6 outline-none ring-1 ring-line"
+        className="glass-strong sheet-in safe-bottom relative mx-2 mb-2 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[32px] px-5 pb-6 pt-2 outline-none"
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id={titleId} className="h2">
+        <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-fg/20" />
+        <div className="mb-4 flex items-center justify-between">
+          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
             {title}
           </h2>
-          <button className="btn-ghost btn-sm" onClick={onClose} aria-label="Cerrar">
-            <Icon name="x" />
+          <button className="btn-icon" onClick={onClose} aria-label="Cerrar">
+            <Icon name="x" size={18} />
           </button>
         </div>
         {children}
@@ -138,7 +143,7 @@ export function Info({ children, label = 'Cómo se calcula' }: { children: React
   return (
     <>
       <button
-        className="inline-flex h-11 w-11 items-center justify-center text-muted"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:text-fg"
         aria-label={label}
         onClick={() => setOpen(true)}
       >
@@ -158,7 +163,7 @@ export function Ring({
   max,
   label,
   sub,
-  color = '#C4622D',
+  color = '#FF7A2F',
   size = 76,
 }: {
   value: number;
@@ -168,24 +173,36 @@ export function Ring({
   color?: string;
   size?: number;
 }) {
-  const r = size / 2 - 6;
+  const r = size / 2 - 7;
   const c = 2 * Math.PI * r;
   const p = max > 0 ? Math.min(1, value / max) : 0;
   return (
     <div className="flex flex-col items-center gap-1" role="img" aria-label={`${label}: ${sub}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--c-line))" strokeWidth={8} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
           stroke={color}
-          strokeWidth={8}
+          strokeOpacity={0.18}
+          strokeWidth={9}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={9}
           strokeLinecap="round"
+          style={{
+            transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)',
+            filter: `drop-shadow(0 0 6px ${color}66)`,
+          }}
           strokeDasharray={`${c * p} ${c}`}
+          strokeOpacity={p > 0 ? 1 : 0}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dasharray 0.6s ease' }}
         />
         <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[13px] font-bold">
           {Math.round(p * 100)}%
@@ -303,7 +320,7 @@ export function Toaster() {
       {items.map((t) => (
         <div
           key={t.id}
-          className="pop pointer-events-auto flex items-center gap-3 rounded-xl bg-raised px-4 py-3 text-sm shadow-lg ring-1 ring-line"
+          className="glass-strong pop pointer-events-auto flex items-center gap-3 rounded-full px-5 py-3 text-sm font-medium"
         >
           <span>{t.text}</span>
           {t.action && (
@@ -325,28 +342,32 @@ export function Toaster() {
 
 /* ---------- Varios ---------- */
 
+/** Sección agrupada estilo iOS: encabezado pequeño y contenido en una tarjeta de vidrio. */
 export function Section({
   title,
   children,
   right,
+  plain,
 }: {
   title: string;
   children: ReactNode;
   right?: ReactNode;
+  /** Sin tarjeta (cuando el contenido ya trae la suya). */
+  plain?: boolean;
 }) {
   return (
     <section className="space-y-2">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h2>
+      <div className="flex min-h-[28px] items-center justify-between">
+        <h2 className="eyebrow px-1 text-muted">{title}</h2>
         {right}
       </div>
-      {children}
+      {plain ? children : <div className="card space-y-3">{children}</div>}
     </section>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{children}</p>;
+  return <p className="py-1 text-sm leading-relaxed text-muted">{children}</p>;
 }
 
 export function Page({
@@ -362,10 +383,10 @@ export function Page({
 }) {
   return (
     <div className="mx-auto max-w-xl px-4 pb-32">
-      <header className="safe-top sticky top-0 z-20 -mx-4 mb-3 flex items-center gap-2 bg-ink/95 px-4 py-3 backdrop-blur">
+      <header className="glass-bar safe-top sticky top-0 z-20 -mx-4 mb-4 flex items-center gap-3 px-4 pb-3 pt-3">
         {back && (
-          <button className="btn-ghost btn-sm" onClick={back} aria-label="Volver">
-            <Icon name="back" />
+          <button className="btn-icon" onClick={back} aria-label="Volver">
+            <Icon name="back" size={20} />
           </button>
         )}
         <h1 className="h1 flex-1 truncate">{title}</h1>

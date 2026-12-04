@@ -413,7 +413,7 @@ function FoodPanel() {
           / {target[0]}-{target[1]} g de proteína
         </span>
       </p>
-      <div role="tablist" className="flex gap-1 rounded-xl bg-surface p-1">
+      <div role="tablist" className="segmented">
         {(
           [
             ['rapido', 'Rápido'],
@@ -426,7 +426,7 @@ function FoodPanel() {
             key={k}
             role="tab"
             aria-selected={tab === k}
-            className={`min-h-[44px] flex-1 rounded-lg text-sm font-semibold ${tab === k ? 'bg-raised' : 'text-muted'}`}
+            className="min-h-[44px]"
             onClick={() => setTab(k)}
           >
             {l}
@@ -483,7 +483,7 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
         {foods.map((f) => (
           <li key={f.id}>
             <button
-              className="flex min-h-[56px] w-full items-center gap-3 rounded-xl bg-surface px-3 text-left"
+              className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-surface px-3 text-left"
               onClick={() => onAdd(f)}
             >
               <span className="flex-1">
@@ -520,7 +520,7 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
         {list.map((f) => (
           <li key={f.id} className="flex items-center gap-2">
             <button
-              className="flex min-h-[52px] flex-1 items-center gap-2 rounded-xl bg-surface px-3 text-left"
+              className="flex min-h-[52px] flex-1 items-center gap-2 rounded-2xl bg-surface px-3 text-left"
               onClick={() => onAdd(f)}
             >
               <span className="flex-1">

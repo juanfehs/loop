@@ -65,6 +65,18 @@ Registro de decisiones y desviaciones respecto a la especificación, con su raz�
 - Las tablas de la guía que se desplazan de lado son enfocables con teclado.
 - axe sin violaciones graves ni críticas en las 10 pantallas principales (prueba e2e).
 
+### Diseño glass (v0.6.0)
+
+- Material: fondo translúcido + `backdrop-filter: blur() saturate()`, borde de 1 px claro y brillo interior arriba, sobre una capa fija de luz ambiental (`body::before`, sin animación para no gastar batería). Sin soporte de `backdrop-filter` el vidrio pasa a opaco.
+- Las superficies que llevan texto crítico (barra de pestañas, hojas, temporizador) usan el vidrio "fuerte" (88-90 % opaco) para que el contenido de atrás no compita con el texto.
+- Botón principal: degradado `#B4501C` → `#9C4519`; texto blanco da 5.12:1 en el tono más claro.
+- Contrastes de texto sobre el vidrio: oscuro, naranja `#FF9F5A` 7.92:1 y secundario `#98A2B3` 6.23:1; claro, secundario `#6E6E73` 4.78:1, naranja `#A84F1F` 5.21:1, ok `#1E7B3A` 5.02:1, aviso `#A85A00` 4.80:1, error `#C4281C` 5.40:1. Chip seleccionado (tinte 10 %): 4.62:1 en claro y 7.76:1 en oscuro.
+- Fuente: pila del sistema (`-apple-system`, SF Pro) con Inter como respaldo local; no se descarga ninguna fuente externa.
+
+### Error de registro con fecha futura (v0.6.0)
+
+- Causa: cada pantalla consultaba los ajustes con su propio `useLiveQuery`, que arranca en `null`; la tarjeta de pretemporada de Hoy leía `settings.startDate` en ese primer render. Arreglo de raíz: un `DataProvider` carga ajustes, calendario y ajustes de carga una vez y muestra "Cargando…" hasta tenerlos; todas las pantallas leen de ahí.
+
 ## Pruebas
 
 - Unitarias: calendario (todos los casos de 4.1), las 602 filas del JSON se muestran igual que `raw`, readiness, cuerpo, volumen, ACWR, insights, progresión, `.ics`, cifrado, ida y vuelta respaldo → restauración (prueba profunda), frase errada, CSV y demo.

@@ -43,14 +43,14 @@ export function ResumeSessionBanner() {
     <div className="safe-top mx-auto max-w-xl px-4 pt-2">
       <Link
         to={`/entreno/${s.id}`}
-        className="flex items-center gap-3 rounded-xl bg-accent p-3 text-accent-fg"
+        className="btn-primary w-full justify-start gap-3 rounded-[20px] px-4 py-3 text-left"
       >
         <Icon name="play" />
         <span className="flex-1 text-sm font-semibold">
           {s.status === 'paused' ? 'Sesión en pausa' : 'Sesión en curso'}: Día {s.day} –{' '}
           {program.dayTemplates[s.day].name} · {formatDayShort(s.date)}
         </span>
-        <span className="text-sm">Continuar</span>
+        <span className="rounded-full bg-white/20 px-3 py-1 text-sm">Continuar</span>
       </Link>
     </div>
   );

@@ -74,7 +74,7 @@ export default function Revision() {
             {r.tops.length ? (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-navy text-left text-white">
+                  <tr className="thead-glass text-left">
                     <th className="p-2">Básico</th>
                     <th className="p-2">Plan</th>
                     <th className="p-2">Hecho</th>
@@ -82,7 +82,7 @@ export default function Revision() {
                 </thead>
                 <tbody className="num">
                   {r.tops.map((t) => (
-                    <tr key={t.name} className="border-b border-line odd:bg-surface">
+                    <tr key={t.name} className="border-b border-line">
                       <td className="p-2">{t.name}</td>
                       <td className="p-2 text-muted">{t.plan}</td>
                       <td className="p-2">
@@ -112,7 +112,7 @@ export default function Revision() {
             {r.suggestions.length ? (
               <ul className="space-y-1 text-sm">
                 {r.suggestions.map((s) => (
-                  <li key={s.id} className="rounded-lg bg-surface px-3 py-2">
+                  <li key={s.id} className="rounded-xl bg-surface px-3 py-2">
                     {s.text} <span className="text-muted">({s.status})</span>
                   </li>
                 ))}
@@ -145,7 +145,7 @@ export default function Revision() {
             <Section title={`Próxima semana · S${r.nextWeek.week}`}>
               <ul className="space-y-2 text-sm">
                 {r.nextWeek.days.map((d) => (
-                  <li key={d.day} className="rounded-lg bg-surface px-3 py-2">
+                  <li key={d.day} className="rounded-xl bg-surface px-3 py-2">
                     <b>
                       Día {d.day} · {d.name}
                     </b>

@@ -15,7 +15,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
       <main className="mx-auto max-w-xl space-y-4 p-6" role="alert">
         <h1 className="text-xl font-bold">Algo falló en esta pantalla</h1>
         <p className="text-muted">Tus datos están a salvo. Vuelve a Hoy o recarga la app.</p>
-        <pre className="overflow-x-auto rounded-xl bg-surface p-3 text-xs">{this.state.error.message}</pre>
+        <pre className="overflow-x-auto rounded-2xl bg-surface p-3 text-xs">{this.state.error.message}</pre>
         <a className="btn-primary w-full" href="#/">
           Volver a Hoy
         </a>

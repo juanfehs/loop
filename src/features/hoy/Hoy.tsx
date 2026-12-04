@@ -94,7 +94,11 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       </header>
 
       {block && (
-        <div className="h-1 rounded-full" style={{ background: BLOCK_COLORS[block.block] }} aria-hidden />
+        <div
+          className="h-1 w-14 rounded-full"
+          style={{ background: BLOCK_COLORS[block.block] }}
+          aria-hidden
+        />
       )}
 
       {/* Check-in */}
@@ -171,7 +175,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               max={targets.waterL}
               label="Agua"
               sub={`${(day.water / 1000).toFixed(2)}/${targets.waterL} L`}
-              color="#3B82F6"
+              color="#0A84FF"
             />
           </button>
           <button onClick={() => onQuick('sueño')}>
@@ -181,7 +185,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               max={8}
               label="Sueño"
               sub={day.daily?.sleepH ? `${fmtKg(day.daily.sleepH)} h` : '–'}
-              color="#8B5CF6"
+              color="#BF5AF2"
             />
           </button>
           <button
@@ -197,7 +201,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               max={1}
               label="Creatina"
               sub={day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'}
-              color="#2F8F83"
+              color="#2BB07F"
             />
           </button>
         </div>
@@ -218,7 +222,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 
       <div className="grid grid-cols-2 gap-3">
         <Link to="/revision" className="btn-ghost">
-          <Icon name="calendar" /> Revisión semanal
+          <Icon name="calendar" /> Revisión
         </Link>
         <Link to="/fotos" className="btn-ghost">
           <Icon name="camera" /> Fotos
@@ -226,7 +230,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       </div>
 
       {(backupDays === null || backupDays > 7) && (
-        <Link to="/ajustes" className="card flex items-center gap-3 text-sm ring-1 ring-warn">
+        <Link to="/ajustes" className="card flex items-center gap-3 text-sm">
           <Icon name="lock" className="text-warn" />
           <span className="flex-1">
             {backupDays === null
@@ -277,7 +281,7 @@ function DayCard({
       if (r.exercise.main)
         mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
     return (
-      <section className="card space-y-3 ring-1 ring-line" aria-label="Sesión de hoy">
+      <section className="card space-y-3" aria-label="Sesión de hoy">
         <div className="flex items-baseline justify-between">
           <h2 className="h2">
             <span className="text-accent-text">Día {plan.day}</span> – {t.name}
@@ -350,8 +354,8 @@ function DayCard({
           Faltan <span className="num text-accent-text">{plan.daysUntil}</span> días
         </h2>
         <p className="text-sm text-muted">
-          El Macrociclo 2 empieza el {formatDateLong(settings!.startDate)}. Mientras tanto, registra peso,
-          cintura, sueño y comida para tener tu línea base.
+          El Macrociclo 2 empieza el {formatDateLong(settings?.startDate ?? program.meta.defaultStartDate)}.
+          Mientras tanto, registra peso, cintura, sueño y comida para tener tu línea base.
         </p>
         <Link to="/ajustes" className="btn-ghost btn-sm">
           Cambiar fecha de inicio

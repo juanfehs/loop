@@ -155,7 +155,7 @@ function Fuerza({ data }: { data: AllData }) {
       <Section title="Récords (e1RM)">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-navy text-left text-white">
+            <tr className="thead-glass text-left">
               <th className="p-2">Ejercicio</th>
               <th className="p-2">Ciclo 1</th>
               <th className="p-2">Mejor ciclo 2</th>
@@ -173,10 +173,14 @@ function Fuerza({ data }: { data: AllData }) {
                   : null;
                 const plus = e.bodyweightLoad ? '+' : '';
                 return (
-                  <tr key={e.id} className="border-b border-line odd:bg-surface">
+                  <tr key={e.id} className="border-b border-line">
                     <td className="p-2">{e.name}</td>
-                    <td className="p-2 text-muted">{base ? `${plus}${fmtKg(base)} kg` : '–'}</td>
-                    <td className={`p-2 font-semibold ${val && base && val > base ? 'text-ok' : ''}`}>
+                    <td className="whitespace-nowrap p-2 text-muted">
+                      {base ? `${plus}${fmtKg(base)} kg` : '–'}
+                    </td>
+                    <td
+                      className={`whitespace-nowrap p-2 font-semibold ${val && base && val > base ? 'text-ok' : ''}`}
+                    >
                       {val ? `${plus}${fmtKg(val)} kg` : '–'}
                       {b && (
                         <span className="block text-xs font-normal text-muted">
@@ -287,7 +291,7 @@ function Cuerpo({ data }: { data: AllData }) {
         <Section title="Promedio semanal (lunes a domingo)">
           <ul className="num space-y-1 text-sm">
             {wa.map((w) => (
-              <li key={w.monday} className="flex justify-between rounded-lg bg-surface px-3 py-2">
+              <li key={w.monday} className="flex justify-between rounded-xl bg-surface px-3 py-2">
                 <span>Semana del {formatDate(w.monday)}</span>
                 <span className="font-semibold">
                   {w.avg.toFixed(2)} kg{' '}
@@ -333,7 +337,7 @@ function Cuerpo({ data }: { data: AllData }) {
           <LineChart
             x={waist.map((d) => ts(d.date))}
             series={[
-              { label: 'Cintura (cm)', color: '#2F8F83', values: waist.map((d) => d.waistCm!), points: true },
+              { label: 'Cintura (cm)', color: '#2BB07F', values: waist.map((d) => d.waistCm!), points: true },
             ]}
             height={160}
           />
@@ -345,7 +349,7 @@ function Cuerpo({ data }: { data: AllData }) {
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-xl bg-surface p-2">
+    <div className="rounded-2xl bg-surface p-2">
       <p className="text-xs text-muted">{label}</p>
       <p className="font-bold">{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
@@ -424,7 +428,7 @@ function Nutricion({ data }: { data: AllData }) {
           <LineChart
             x={days.map(ts)}
             series={[
-              { label: 'Agua (L)', color: '#3B82F6', values: water, points: true },
+              { label: 'Agua (L)', color: '#0A84FF', values: water, points: true },
               { label: 'Meta', color: '#64748B', values: waterT, dash: [6, 4] },
             ]}
           />
@@ -465,7 +469,7 @@ function Recuperacion({ data }: { data: AllData }) {
         {sleep.some((s) => s !== null) ? (
           <LineChart
             x={days.map(ts)}
-            series={[{ label: 'Sueño (h)', color: '#8B5CF6', values: sleep, points: true }]}
+            series={[{ label: 'Sueño (h)', color: '#BF5AF2', values: sleep, points: true }]}
             band={[7.5, 9]}
             height={170}
           />
@@ -592,7 +596,7 @@ function Volumen({ data }: { data: AllData }) {
               </div>
               <div className="relative h-3 rounded bg-surface">
                 <div
-                  className="absolute h-3 rounded bg-[#2F8F83]/30"
+                  className="absolute h-3 rounded bg-[#2BB07F]/30"
                   style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }}
                 />
                 <div
@@ -628,7 +632,7 @@ function Insights({ data }: { data: AllData }) {
       {list.length ? (
         <ul className="space-y-2">
           {list.map((i) => (
-            <li key={i.id} className="rounded-xl bg-surface p-3 text-sm">
+            <li key={i.id} className="rounded-2xl bg-surface p-3 text-sm">
               {i.text}
             </li>
           ))}

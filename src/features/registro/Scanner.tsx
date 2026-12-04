@@ -183,7 +183,7 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
         )}
       </div>
       {product && (
-        <div className="space-y-2 rounded-xl bg-surface p-3">
+        <div className="space-y-2 rounded-2xl bg-surface p-3">
           <p className="font-semibold">{product.name}</p>
           <p className="num text-sm text-muted">
             {product.proteinPer100} g de proteína

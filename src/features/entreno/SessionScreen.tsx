@@ -221,7 +221,7 @@ function ActiveSession({ session }: { session: Session }) {
 
   return (
     <div className={`min-h-full ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
-      <header className="safe-top sticky top-0 z-20 border-b border-line bg-ink/95 backdrop-blur">
+      <header className="glass-bar safe-top sticky top-0 z-20 border-b border-line">
         <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-2">
           <div className="flex-1">
             <p className="text-xs text-muted">
@@ -420,7 +420,7 @@ function ActiveSession({ session }: { session: Session }) {
                         return (
                           <li
                             key={si}
-                            className={`flex items-center gap-2 rounded-xl px-2 ${done ? 'bg-raised' : 'bg-ink'}`}
+                            className={`flex items-center gap-2 rounded-2xl px-2 transition ${done ? 'bg-ok/10' : 'bg-[var(--raised)]'}`}
                           >
                             <button
                               className="num flex min-h-[52px] flex-1 items-center gap-3 text-left"
@@ -446,7 +446,7 @@ function ActiveSession({ session }: { session: Session }) {
                               {done?.broken && <span className="text-xs text-bad">técnica rota</span>}
                             </button>
                             <button
-                              className={`flex h-12 w-12 items-center justify-center rounded-xl ${done ? 'bg-ok text-ink' : 'border-2 border-line text-muted'}`}
+                              className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink shadow-[0_4px_14px_-4px_rgb(var(--c-ok)/0.7)]' : 'border-2 border-line text-muted'}`}
                               aria-label={
                                 done
                                   ? `Serie ${si + 1} registrada`
@@ -490,40 +490,43 @@ function ActiveSession({ session }: { session: Session }) {
 
       {timer.timer && (
         <div
-          className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-raised"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
+          style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
           role="timer"
           aria-live="off"
         >
-          <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
-            <div className="flex-1">
-              <p className={`num text-3xl font-bold ${timer.remaining === 0 ? 'text-ok' : ''}`}>
-                {timer.remaining === 0 ? '¡Vamos!' : fmtClock(timer.remaining)}
-              </p>
-              <p className="truncate text-sm text-muted">{timer.timer.label}</p>
+          <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden rounded-[28px]">
+            <div className="flex items-center gap-2 px-4 py-3">
+              <div className="flex-1">
+                <p className={`num text-3xl font-bold ${timer.remaining === 0 ? 'text-ok' : ''}`}>
+                  {timer.remaining === 0 ? '¡Vamos!' : fmtClock(timer.remaining)}
+                </p>
+                <p className="truncate text-sm text-muted">{timer.timer.label}</p>
+              </div>
+              <button
+                className="btn-ghost btn-sm num"
+                onClick={() => timer.add(-15)}
+                aria-label="Restar 15 segundos"
+              >
+                −15
+              </button>
+              <button
+                className="btn-ghost btn-sm num"
+                onClick={() => timer.add(15)}
+                aria-label="Sumar 15 segundos"
+              >
+                +15
+              </button>
+              <button className="btn-ghost btn-sm" onClick={timer.skip}>
+                Saltar
+              </button>
             </div>
-            <button
-              className="btn-ghost btn-sm num"
-              onClick={() => timer.add(-15)}
-              aria-label="Restar 15 segundos"
-            >
-              −15
-            </button>
-            <button
-              className="btn-ghost btn-sm num"
-              onClick={() => timer.add(15)}
-              aria-label="Sumar 15 segundos"
-            >
-              +15
-            </button>
-            <button className="btn-ghost btn-sm" onClick={timer.skip}>
-              Saltar
-            </button>
-          </div>
-          <div className="h-1 bg-line">
-            <div
-              className="h-1 bg-accent-text"
-              style={{ width: `${(timer.remaining / (timer.timer.total * 1000)) * 100}%` }}
-            />
+            <div className="h-1 bg-line">
+              <div
+                className="h-1 rounded-full bg-accent-text"
+                style={{ width: `${(timer.remaining / (timer.timer.total * 1000)) * 100}%` }}
+              />
+            </div>
           </div>
         </div>
       )}

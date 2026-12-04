@@ -50,10 +50,13 @@ function GuiaIndex() {
         </span>
         <Icon name="next" />
       </Link>
-      <ol className="space-y-2">
+      <ol className="group-list">
         {CHAPTERS.map((c, i) => (
           <li key={c.slug}>
-            <Link to={c.slug} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3">
+            <Link
+              to={c.slug}
+              className="flex min-h-[52px] items-center gap-3 px-4 py-3 transition active:bg-[var(--raised)]"
+            >
               <span className="num w-6 text-sm text-muted">{i + 1}</span>
               <span className="flex-1">{c.title}</span>
               <Icon name="next" size={18} />
@@ -128,11 +131,14 @@ function Library() {
       {groups.length === 0 && <Empty>Sin resultados.</Empty>}
       {groups.map(([c, l]) => (
         <section key={c} className="mb-5">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{CATEGORY[c]}</h2>
-          <ul className="space-y-1">
+          <h2 className="eyebrow mb-2 px-1 text-muted">{CATEGORY[c]}</h2>
+          <ul className="group-list">
             {l.map((e) => (
               <li key={e.id}>
-                <Link to={e.id} className="flex items-center justify-between rounded-xl bg-surface px-4 py-3">
+                <Link
+                  to={e.id}
+                  className="flex min-h-[52px] items-center justify-between px-4 py-3 transition active:bg-[var(--raised)]"
+                >
                   <span>
                     <span className="block">{e.name}</span>
                     <span className="text-xs text-muted">{e.pattern}</span>
@@ -209,7 +215,7 @@ function ExerciseDetail() {
           </p>
           <ul className="num max-h-72 space-y-1 overflow-y-auto text-sm">
             {uses.map((u, i) => (
-              <li key={i} className="flex justify-between rounded-lg bg-surface px-3 py-1.5">
+              <li key={i} className="flex justify-between rounded-xl bg-surface px-3 py-1.5">
                 <span className="text-muted">
                   S{u.week} · Día {u.day}
                 </span>
@@ -225,7 +231,7 @@ function ExerciseDetail() {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-surface p-2">
+    <div className="glass rounded-2xl p-3">
       <dt className="text-xs text-muted">{label}</dt>
       <dd>{value}</dd>
     </div>

@@ -71,7 +71,7 @@ function PlanHome() {
         <Section title="Metas de la semana 15">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-navy text-left text-white">
+              <tr className="thead-glass text-left">
                 <th className="p-2">Ejercicio</th>
                 <th className="p-2">Ciclo 1</th>
                 <th className="p-2">Meta</th>
@@ -82,7 +82,7 @@ function PlanHome() {
                 const b = program.baselinePRs.find((x) => x.exerciseId === g.exerciseId);
                 const plus = g.loadType === 'bw_plus' ? '+' : '';
                 return (
-                  <tr key={g.exerciseId} className="border-b border-line odd:bg-surface">
+                  <tr key={g.exerciseId} className="border-b border-line">
                     <td className="p-2">{program.exercises[g.exerciseId]?.name}</td>
                     <td className="p-2 text-muted">{b ? `${plus}${b.kg} kg ×${b.reps}` : 'se estancó'}</td>
                     <td className="p-2 font-semibold">
@@ -104,7 +104,7 @@ function PlanHome() {
             {adjs.map((a) => {
               const s = accepted.find((x) => x.loadAdjustmentId === a.id);
               return (
-                <li key={a.id} className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm">
+                <li key={a.id} className="flex items-center gap-2 rounded-2xl bg-surface p-3 text-sm">
                   <span className="flex-1">
                     <b>{program.exercises[a.exerciseId]?.name}</b>:{' '}
                     {a.deltaKg !== undefined
@@ -128,7 +128,7 @@ function PlanHome() {
               );
             })}
             {calAdjs.map((a) => (
-              <li key={a.id} className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm">
+              <li key={a.id} className="flex items-center gap-2 rounded-2xl bg-surface p-3 text-sm">
                 <span className="flex-1">{describeCal(a)}</span>
                 <button
                   className="btn-ghost btn-sm"
@@ -215,7 +215,7 @@ export function BlocksDiagram() {
           return (
             <div
               key={b.block}
-              className={`rounded-2xl p-3 ${b.block === 4 ? 'ring-2 ring-b2' : 'ring-1 ring-line'}`}
+              className={`glass rounded-[20px] p-3 ${b.block === 4 ? 'ring-2 ring-b2' : ''}`}
               style={{ background: `${BLOCK_COLORS[b.block]}22` }}
             >
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase">
@@ -292,16 +292,16 @@ function WeekView() {
           </span>
         </div>
         <p className="text-sm text-muted">{b.method}</p>
-        {b.checkpoint && t.week === 7 && <p className="rounded-xl bg-surface p-3 text-sm">{b.checkpoint}</p>}
+        {b.checkpoint && t.week === 7 && <p className="rounded-2xl bg-surface p-3 text-sm">{b.checkpoint}</p>}
         {b.testProtocol && t.week === 16 && (
-          <p className="rounded-xl bg-surface p-3 text-sm">{b.testProtocol}</p>
+          <p className="rounded-2xl bg-surface p-3 text-sm">{b.testProtocol}</p>
         )}
         <ul className="space-y-2">
           {days.map((d) => {
             const p = planFor(d, cal.cfg, cal.timeline);
             const h = holidayName(d);
             return (
-              <li key={d} className="rounded-xl bg-surface p-3">
+              <li key={d} className="rounded-2xl bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex-1">
                     <span className="font-semibold">{WEEKDAYS[days.indexOf(d)]}</span>{' '}
@@ -425,7 +425,7 @@ export function SessionTable() {
       <div className="-mx-4 overflow-x-auto px-4">
         <table className="w-full min-w-[620px] text-sm" aria-label={`Sesión semana ${w} día ${d}`}>
           <thead>
-            <tr className="bg-navy text-left text-white">
+            <tr className="thead-glass text-left">
               <th className="p-2">Ejercicio</th>
               <th className="p-2">Series×Reps</th>
               <th className="p-2">Carga</th>

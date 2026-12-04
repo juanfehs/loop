@@ -11,9 +11,9 @@ export default {
       colors: {
         navy: '#13233F',
         ink: 'rgb(var(--c-bg) / <alpha-value>)',
-        surface: 'rgb(var(--c-surface) / <alpha-value>)',
-        raised: 'rgb(var(--c-raised) / <alpha-value>)',
-        line: 'rgb(var(--c-line) / <alpha-value>)',
+        surface: 'var(--surface)',
+        raised: 'var(--raised)',
+        line: 'var(--line)',
         fg: 'rgb(var(--c-fg) / <alpha-value>)',
         muted: 'rgb(var(--c-muted) / <alpha-value>)',
         accent: 'rgb(var(--c-accent) / <alpha-value>)',
@@ -28,7 +28,10 @@ export default {
         warn: 'rgb(var(--c-warn) / <alpha-value>)',
         bad: 'rgb(var(--c-bad) / <alpha-value>)',
       },
-      fontFamily: { sans: ['"Inter Variable"', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        // En iPhone y Mac se ve con SF Pro (la fuente del sistema de Apple); Inter queda de respaldo.
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],
+      },
     },
   },
   plugins: [],

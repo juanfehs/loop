@@ -46,12 +46,17 @@ function Shell() {
   const loc = useLocation();
   const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({ open: false });
 
-  useEffect(() => applyTheme(settings?.theme), [settings?.theme]);
+  useEffect(() => {
+    applyTheme(settings?.theme);
+  }, [settings?.theme]);
+  // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
   useEffect(() => {
     if (settings?.onboarded) void ensureMealTemplates(program);
   }, [settings?.onboarded, program]);
 
-  if (settings === null) return null;
   if (!settings || !settings.onboarded) return <Onboarding />;
 
   const inSession = /^\/entreno\/\d+/.test(loc.pathname);
@@ -130,30 +135,31 @@ function BottomNav({ onPlus }: { onPlus: () => void }) {
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-accent-text' : 'text-muted'}`
+        `flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition duration-200 ${
+          isActive ? 'bg-[var(--raised)] text-accent-text' : 'text-muted'
+        }`
       }
     >
-      <Icon name={icon} />
+      <Icon name={icon} size={22} />
       {label}
     </NavLink>
   );
   return (
     <nav
       aria-label="Navegación principal"
-      className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink/95 backdrop-blur"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
+      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto flex max-w-xl items-center px-2">
+      <div className="glass-strong pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-full p-1.5">
         {item('/', 'home', 'Hoy')}
         {item('/plan', 'plan', 'Plan')}
-        <div className="flex flex-1 justify-center">
-          <button
-            aria-label="Registro rápido"
-            onClick={onPlus}
-            className="-mt-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg ring-4 ring-ink"
-          >
-            <Icon name="plus" size={30} />
-          </button>
-        </div>
+        <button
+          aria-label="Registro rápido"
+          onClick={onPlus}
+          className="btn-primary mx-1 h-[54px] min-h-0 w-[54px] shrink-0 rounded-full p-0"
+        >
+          <Icon name="plus" size={28} />
+        </button>
         {item('/progreso', 'chart', 'Progreso')}
         {item('/guia', 'book', 'Guía')}
       </div>

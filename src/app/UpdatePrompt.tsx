@@ -26,7 +26,7 @@ export function UpdatePrompt() {
     <div className="safe-top fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-2">
       <div
         role="status"
-        className="flex w-full max-w-xl items-center gap-3 rounded-xl bg-raised p-3 text-sm shadow-lg ring-1 ring-line"
+        className="glass-strong pop flex w-full max-w-xl items-center gap-3 rounded-[22px] p-3 pl-4 text-sm"
       >
         <span className="flex-1">
           Nueva versión disponible.

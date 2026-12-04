@@ -336,7 +336,7 @@ function Comparator({ photos }: { photos: Photo[] }) {
           ))}
         </select>
       </div>
-      <div className="relative aspect-[3/4] w-full select-none overflow-hidden rounded-xl bg-surface">
+      <div className="relative aspect-[3/4] w-full select-none overflow-hidden rounded-2xl bg-surface">
         <img src={ub} alt={`Después, ${label(pb)}`} className="absolute inset-0 h-full w-full object-cover" />
         <img
           src={ua}
