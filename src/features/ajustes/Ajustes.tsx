@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useProgram, useSettings } from '../../app/context';
 import { db, type Settings } from '../../data/db';
@@ -38,21 +39,30 @@ const TABLE_NAMES: Record<string, string> = {
   checkins: 'check-ins',
   kickboxing: 'kickboxing',
   photos: 'fotos',
+  cycles: 'ciclos',
 };
 
 export default function Ajustes() {
   const s = useSettings();
   const nav = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+  }, [hash]);
   if (!s) return <Page title="Ajustes">Cargando…</Page>;
   return (
     <Page title="Ajustes" back={() => nav(-1)}>
       <div className="space-y-8">
         <Perfil s={s} />
         <Gimnasio s={s} />
+        <Ciclo1Ajustes />
         <Apariencia s={s} />
+        <Pantalla />
         <CalendarioIcs s={s} />
         <Respaldo s={s} />
-        <ExportImport s={s} />
+        <div id="exportar" className="scroll-mt-28">
+          <ExportImport s={s} />
+        </div>
         <Almacenamiento />
         <Demo s={s} />
         <Borrar />
@@ -238,7 +248,7 @@ function Apariencia({ s }: { s: Settings }) {
         label="Sonido al terminar el descanso"
         checked={s.sound}
         onChange={(v) => patchSettings({ sound: v })}
-        hint="El iPhone en silencio no suena; también vibra y destella la pantalla."
+        hint="El iPhone en silencio no suena. Safari en iPhone no permite vibrar desde una web: la pantalla destella al terminar."
       />
     </Section>
   );

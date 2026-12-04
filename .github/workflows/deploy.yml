@@ -26,16 +26,29 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npx playwright install --with-deps webkit
-      # e2e en iPhone 13 (WebKit): construye y sirve el build de producción
+      # e2e (WebKit) en iPhone 13 y en iPhone 17 Pro con zona segura simulada.
+      # Ese build lleva VITE_SIM=1 (ver playwright.config.ts) y NO es el que se publica.
       - run: npm run e2e
         env:
           CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-iphone17pro
+          path: tests/screens/iphone17pro
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-results
           path: test-results
           retention-days: 7
+      # Build limpio para publicar: sin el simulador.
+      - run: npm run build
+        env:
+          VITE_SIM: ''
+      - name: El build publicado no incluye el simulador
+        run: "! grep -q 'loop.sim' dist/assets/*.js"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

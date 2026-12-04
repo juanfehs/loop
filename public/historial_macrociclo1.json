@@ -1,0 +1,8133 @@
+{
+ "schema": "loop.history/1",
+ "cycle": {
+  "id": "macrociclo-1",
+  "title": "Macrociclo 1 — Strength & Conditioning (squash)",
+  "weeks": 17,
+  "startDate": "2026-08-10",
+  "endDate": "2026-12-04",
+  "startDateSource": "Derivada: el 13 nov 2026 se reportó estar en la semana 14 → semana 1 = lunes 10 ago 2026. Editable.",
+  "schedule": "El manual decía lunes/martes/viernes; se entrenó martes (Día A), jueves (Día B) y viernes (Día C). Squash intenso los sábados; boxeo algunos sábados.",
+  "sport": "Squash competitivo",
+  "source": "Entrenamiento_.pdf (manual de 17 semanas, inglés)",
+  "blocks": [
+   {
+    "block": 1,
+    "weeks": [
+     1,
+     4
+    ],
+    "name": "Fundación"
+   },
+   {
+    "block": 2,
+    "weeks": [
+     5,
+     8
+    ],
+    "name": "Fuerza"
+   },
+   {
+    "block": "competencia",
+    "weeks": [
+     9,
+     9
+    ],
+    "name": "Semana de competencia (taper)"
+   },
+   {
+    "block": 3,
+    "weeks": [
+     10,
+     13
+    ],
+    "name": "Fuerza + potencia"
+   },
+   {
+    "block": 4,
+    "weeks": [
+     14,
+     17
+    ],
+    "name": "Pico (taper en la 17)"
+   }
+  ]
+ },
+ "exercisesNotInCycle2": {
+  "jump_shrug": {
+   "id": "jump_shrug",
+   "name": "Jump shrug",
+   "manualName": "Jump Shrug",
+   "category": "potencia"
+  },
+  "high_pull": {
+   "id": "high_pull",
+   "name": "High pull",
+   "manualName": "High Pull",
+   "category": "potencia"
+  },
+  "muscle_clean": {
+   "id": "muscle_clean",
+   "name": "Muscle clean",
+   "manualName": "Muscle Clean",
+   "category": "potencia"
+  },
+  "tall_clean": {
+   "id": "tall_clean",
+   "name": "Tall clean",
+   "manualName": "Tall Clean",
+   "category": "potencia"
+  },
+  "clean_pull": {
+   "id": "clean_pull",
+   "name": "Clean pull",
+   "manualName": "Clean Pull",
+   "category": "potencia"
+  },
+  "cmj": {
+   "id": "cmj",
+   "name": "Salto con contramovimiento (CMJ)",
+   "manualName": "Countermovement Jump",
+   "category": "salto"
+  },
+  "pogo_jump": {
+   "id": "pogo_jump",
+   "name": "Pogo jumps",
+   "manualName": "Pogo Jump",
+   "category": "salto"
+  },
+  "depth_landing": {
+   "id": "depth_landing",
+   "name": "Depth landing (aterrizaje)",
+   "manualName": "Depth Landing",
+   "category": "salto"
+  },
+  "single_leg_bounds": {
+   "id": "single_leg_bounds",
+   "name": "Saltos a una pierna",
+   "manualName": "Single-Leg Bounds",
+   "category": "salto"
+  },
+  "front_squat": {
+   "id": "front_squat",
+   "name": "Sentadilla frontal",
+   "manualName": "Front Squat",
+   "category": "basico"
+  },
+  "goblet_squat": {
+   "id": "goblet_squat",
+   "name": "Sentadilla goblet",
+   "manualName": "Goblet Squat",
+   "category": "accesorio"
+  },
+  "walking_lunges": {
+   "id": "walking_lunges",
+   "name": "Zancadas caminando",
+   "manualName": "Walking Lunges",
+   "category": "accesorio"
+  },
+  "farmer_walk": {
+   "id": "farmer_walk",
+   "name": "Caminata de granjero",
+   "manualName": "Farmer Walk",
+   "category": "core"
+  },
+  "dead_bug": {
+   "id": "dead_bug",
+   "name": "Dead bug",
+   "manualName": "Dead Bug",
+   "category": "core"
+  },
+  "landmine_rotation": {
+   "id": "landmine_rotation",
+   "name": "Rotación con landmine",
+   "manualName": "Landmine Rotation",
+   "category": "core"
+  },
+  "cable_wood_chop": {
+   "id": "cable_wood_chop",
+   "name": "Leñador en polea",
+   "manualName": "Cable Wood Chop",
+   "category": "core"
+  },
+  "front_rack_mobility": {
+   "id": "front_rack_mobility",
+   "name": "Movilidad de rack frontal",
+   "manualName": "Front Rack Mobility",
+   "category": "movilidad"
+  },
+  "easy_bike": {
+   "id": "easy_bike",
+   "name": "Bici o remo suave",
+   "manualName": "Easy Bike/Row",
+   "category": "cardio"
+  }
+ },
+ "weeks": [
+  {
+   "week": 1,
+   "blockLabel": "Fundación",
+   "name": "Línea base",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "jump_shrug",
+       "name": "Jump shrug",
+       "manualName": "Jump Shrug",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "90s",
+       "note": "Jump the bar, shrug tall"
+      },
+      {
+       "exerciseId": "high_pull",
+       "name": "High pull",
+       "manualName": "High Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 25
+       },
+       "rest": "90s",
+       "note": "Elbows high and outside"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "3 min",
+       "note": "RPE 7, full depth",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "3 min",
+       "note": "RPE 7, controlled eccentric",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "bw_plus",
+        "kg": 12.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7, chest to bar",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "60s",
+       "note": "Rotation – drive from hips"
+      }
+     ],
+     "date": "2026-08-11"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "front_rack_mobility",
+       "name": "Movilidad de rack frontal",
+       "manualName": "Front Rack Mobility",
+       "category": "movilidad",
+       "role": "straight",
+       "raw": "3×30s",
+       "sets": "3",
+       "durationSec": "30",
+       "load": {
+        "type": "auto",
+        "text": "PVC/bar"
+       },
+       "rest": "45s",
+       "note": "Elbows lifted, tall spine"
+      },
+      {
+       "exerciseId": "goblet_squat",
+       "name": "Sentadilla goblet",
+       "manualName": "Goblet Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "90s",
+       "note": "Upright torso, full depth"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "2 min",
+       "note": "RPE 7, add load next time it’s easy",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 67.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 42.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7, ribs down",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "auto",
+        "text": "autoreg."
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg."
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation – resist the pull"
+      }
+     ],
+     "date": "2026-08-13"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "jump_shrug",
+       "name": "Jump shrug",
+       "manualName": "Jump Shrug",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "90s",
+       "note": "Jump the bar, shrug tall"
+      },
+      {
+       "exerciseId": "high_pull",
+       "name": "High pull",
+       "manualName": "High Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 25
+       },
+       "rest": "90s",
+       "note": "Elbows high and outside"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "3 min",
+       "note": "RPE 7 – brace before every rep",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×10",
+       "sets": "4",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "2 min",
+       "note": "RPE 7, full lockout",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "90s",
+       "note": "Tall posture, no shrugging"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×6",
+       "sets": "3",
+       "reps": "6",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control, hamstring"
+      },
+      {
+       "exerciseId": "ab_wheel",
+       "name": "Rueda abdominal",
+       "manualName": "Ab Wheel",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Anti-extension – brace, don’t sag"
+      }
+     ],
+     "date": "2026-08-14"
+    }
+   },
+   "weekStart": "2026-08-10"
+  },
+  {
+   "week": 2,
+   "blockLabel": "Fundación",
+   "name": "Volumen",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "jump_shrug",
+       "name": "Jump shrug",
+       "manualName": "Jump Shrug",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "90s",
+       "note": "Jump the bar, shrug tall"
+      },
+      {
+       "exerciseId": "high_pull",
+       "name": "High pull",
+       "manualName": "High Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "90s",
+       "note": "Elbows high and outside"
+      },
+      {
+       "exerciseId": "cmj",
+       "name": "Salto con contramovimiento (CMJ)",
+       "manualName": "Countermovement Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×5",
+       "sets": "3",
+       "reps": "5",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Full arm swing, jump for height"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "3 min",
+       "note": "RPE 7, same load, more reps",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "3 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "bw_plus",
+        "kg": 12.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "60s",
+       "note": "Rotation – high to low"
+      }
+     ],
+     "date": "2026-08-18"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "front_rack_mobility",
+       "name": "Movilidad de rack frontal",
+       "manualName": "Front Rack Mobility",
+       "category": "movilidad",
+       "role": "straight",
+       "raw": "3×30s",
+       "sets": "3",
+       "durationSec": "30",
+       "load": {
+        "type": "auto",
+        "text": "PVC/bar"
+       },
+       "rest": "45s",
+       "note": "Elbows lifted, tall spine"
+      },
+      {
+       "exerciseId": "goblet_squat",
+       "name": "Sentadilla goblet",
+       "manualName": "Goblet Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "90s",
+       "note": "Add load vs. Week 1 if clean"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "2 min",
+       "note": "RPE 7–7.5",
+       "rpeTarget": [
+        7,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 67.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–7.5",
+       "rpeTarget": [
+        7,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 42.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–7.5",
+       "rpeTarget": [
+        7,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg."
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×15",
+       "sets": "3",
+       "reps": "15",
+       "load": {
+        "type": "auto",
+        "text": "autoreg."
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension – flat low back"
+      }
+     ],
+     "date": "2026-08-20"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "jump_shrug",
+       "name": "Jump shrug",
+       "manualName": "Jump Shrug",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "90s",
+       "note": "Jump the bar, shrug tall"
+      },
+      {
+       "exerciseId": "high_pull",
+       "name": "High pull",
+       "manualName": "High Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "90s",
+       "note": "Elbows high and outside"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "3 min",
+       "note": "RPE 7 – brace before every rep",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×10",
+       "sets": "4",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "90s",
+       "note": "Add load vs. Week 1 if clean"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×6",
+       "sets": "3",
+       "reps": "6",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control, hamstring"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-08-21"
+    }
+   },
+   "weekStart": "2026-08-17"
+  },
+  {
+   "week": 3,
+   "blockLabel": "Fundación",
+   "name": "Subida de carga",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "2 min",
+       "note": "Pull to the rack with the arms, no catch"
+      },
+      {
+       "exerciseId": "tall_clean",
+       "name": "Tall clean",
+       "manualName": "Tall Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "Knees under fast, partial-squat catch"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "3 min",
+       "note": "RPE 7.5, full depth",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "kg",
+        "kg": 87.5
+       },
+       "rest": "3 min",
+       "note": "RPE 7.5",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×6",
+       "sets": "4",
+       "reps": "6",
+       "load": {
+        "type": "bw_plus",
+        "kg": 15
+       },
+       "rest": "2 min",
+       "note": "RPE 7.5",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "60s",
+       "note": "Rotation – drive from hips"
+      }
+     ],
+     "date": "2026-08-25"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "2 min",
+       "note": "Technique focus, unrushed"
+      },
+      {
+       "exerciseId": "clean_pull",
+       "name": "Clean pull",
+       "manualName": "Clean Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "Full pull mechanics, finish tall"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "2 min",
+       "note": "Add load vs. Week 2 if clean"
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 70
+       },
+       "rest": "2 min",
+       "note": "RPE 7.5",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "RPE 7.5",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-08-27"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "2 min",
+       "note": "Technique focus, unrushed"
+      },
+      {
+       "exerciseId": "clean_pull",
+       "name": "Clean pull",
+       "manualName": "Clean Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "Full pull mechanics, finish tall"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "3 min",
+       "note": "RPE 7.5 – brace before every rep",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×10",
+       "sets": "4",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "2 min",
+       "note": "RPE 7.5",
+       "rpeTarget": [
+        7.5,
+        7.5
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "90s",
+       "note": "Add load vs. Week 2 if clean"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control, hamstring"
+      },
+      {
+       "exerciseId": "ab_wheel",
+       "name": "Rueda abdominal",
+       "manualName": "Ab Wheel",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-08-28"
+    }
+   },
+   "weekStart": "2026-08-24"
+  },
+  {
+   "week": 4,
+   "blockLabel": "Fundación",
+   "name": "Cierre de bloque",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 32.5
+       },
+       "rest": "2 min",
+       "note": "Pull to the rack with the arms"
+      },
+      {
+       "exerciseId": "tall_clean",
+       "name": "Tall clean",
+       "manualName": "Tall Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 27.5
+       },
+       "rest": "2 min",
+       "note": "Knees under fast, partial-squat catch"
+      },
+      {
+       "exerciseId": "cmj",
+       "name": "Salto con contramovimiento (CMJ)",
+       "manualName": "Countermovement Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×5",
+       "sets": "3",
+       "reps": "5",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Full arm swing, jump for height"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8, same load, more reps",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 87.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "bw_plus",
+        "kg": 15
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "60s",
+       "note": "Rotation – high to low"
+      }
+     ],
+     "date": "2026-09-01"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 32.5
+       },
+       "rest": "2 min",
+       "note": "Technique focus, unrushed"
+      },
+      {
+       "exerciseId": "clean_pull",
+       "name": "Clean pull",
+       "manualName": "Clean Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Full pull mechanics, finish tall"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 70
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×15",
+       "sets": "3",
+       "reps": "15",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-09-03"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "muscle_clean",
+       "name": "Muscle clean",
+       "manualName": "Muscle Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 32.5
+       },
+       "rest": "2 min",
+       "note": "Technique focus, unrushed"
+      },
+      {
+       "exerciseId": "clean_pull",
+       "name": "Clean pull",
+       "manualName": "Clean Pull",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Full pull mechanics, finish tall"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×4",
+       "sets": "3",
+       "reps": "4",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×8",
+       "sets": "4",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "straight",
+       "raw": "4×10",
+       "sets": "4",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "90s",
+       "note": "Add load vs. Week 3 if clean"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control, hamstring"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-09-04"
+    }
+   },
+   "weekStart": "2026-08-31"
+  },
+  {
+   "week": 5,
+   "blockLabel": "Fuerza",
+   "name": "Inicio de intensificación",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "2 min",
+       "note": "Bar mid-thigh, jump and catch quarter-squat"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 95
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 81.25
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 17.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 15
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-09-08"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 30
+       },
+       "rest": "2 min",
+       "note": "Technique focus, lighter than Monday"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8, add load from Block 1",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 72.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 47.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable+"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-09-10"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 40
+       },
+       "rest": "2 min",
+       "note": "Dip 2 in, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      },
+      {
+       "exerciseId": "ab_wheel",
+       "name": "Rueda abdominal",
+       "manualName": "Ab Wheel",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-09-11"
+    }
+   },
+   "weekStart": "2026-09-07"
+  },
+  {
+   "week": 6,
+   "blockLabel": "Fuerza",
+   "name": "Construcción",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 37.5
+       },
+       "rest": "2 min",
+       "note": "Bar mid-thigh, jump and catch"
+      },
+      {
+       "exerciseId": "cmj",
+       "name": "Salto con contramovimiento (CMJ)",
+       "manualName": "Countermovement Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×5",
+       "sets": "3",
+       "reps": "5",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Jump for height"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 96.25
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 81.25
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 17.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-09-15"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 32.5
+       },
+       "rest": "2 min",
+       "note": "Technique focus"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 72.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 47.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "90s",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×15",
+       "sets": "3",
+       "reps": "15",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.+"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-09-17"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 42.5
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 112.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 95
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable+"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-09-18"
+    }
+   },
+   "weekStart": "2026-09-14"
+  },
+  {
+   "week": 7,
+   "blockLabel": "Fuerza",
+   "name": "Pico de volumen",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 40
+       },
+       "rest": "2 min",
+       "note": "Bar mid-thigh, jump and catch"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW+"
+       },
+       "rest": "90s",
+       "note": "Higher box if crisp"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 82.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 22.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-09-22"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "2 min",
+       "note": "Technique focus"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 75
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.++"
+       },
+       "rest": "90s",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.++"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable+"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-09-24"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×4",
+       "sets": "3",
+       "reps": "4",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavy"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      },
+      {
+       "exerciseId": "ab_wheel",
+       "name": "Rueda abdominal",
+       "manualName": "Ab Wheel",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-09-25"
+    }
+   },
+   "weekStart": "2026-09-21"
+  },
+  {
+   "week": 8,
+   "blockLabel": "Fuerza",
+   "name": "Pico del bloque",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×3",
+       "sets": "4",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 42.5
+       },
+       "rest": "2 min",
+       "note": "Bar mid-thigh, jump and catch"
+      },
+      {
+       "exerciseId": "cmj",
+       "name": "Salto con contramovimiento (CMJ)",
+       "manualName": "Countermovement Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×5",
+       "sets": "3",
+       "reps": "5",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Jump for height"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 112.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – heaviest of the block",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 95
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 98.75
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 83.75
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-09-29"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "hang_power_clean",
+       "name": "Hang power clean",
+       "manualName": "Hang Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 37.5
+       },
+       "rest": "2 min",
+       "note": "Technique focus, keep it clean before Week 9"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 75
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×10",
+       "sets": "3",
+       "reps": "10",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "chest_supported_row",
+       "name": "Remo con pecho apoyado",
+       "manualName": "Chest Supported Row",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×12",
+       "sets": "3",
+       "reps": "12",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.++"
+       },
+       "rest": "90s",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "standing_calf_raise",
+       "name": "Elevación de talones de pie",
+       "manualName": "Standing Calf Raise",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×15",
+       "sets": "3",
+       "reps": "15",
+       "load": {
+        "type": "auto",
+        "text": "autoreg.++"
+       },
+       "rest": "60s",
+       "note": "Full stretch to full contraction"
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-10-01"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 47.5
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×4",
+       "sets": "3",
+       "reps": "4",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "90s",
+       "note": "Stick the landing – last power day before competition"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – heaviest of the block",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-5",
+       "sets": "1",
+       "reps": "3-5",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "3×4-5",
+       "sets": "3",
+       "reps": "4-5",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavy+"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable+"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-10-02"
+    }
+   },
+   "weekStart": "2026-09-28"
+  },
+  {
+   "week": 9,
+   "blockLabel": "Competencia",
+   "name": "Taper",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Activación (corta)",
+     "items": [
+      {
+       "exerciseId": "jump_shrug",
+       "name": "Jump shrug",
+       "manualName": "Jump Shrug",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 20
+       },
+       "rest": "90s",
+       "note": "Light, fast, technique only"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2 min",
+       "note": "RPE 6 – no grind, crisp reps",
+       "rpeTarget": [
+        6,
+        6
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 75
+       },
+       "rest": "2 min",
+       "note": "RPE 6",
+       "rpeTarget": [
+        6,
+        6
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 10
+       },
+       "rest": "2 min",
+       "note": "RPE 6",
+       "rpeTarget": [
+        6,
+        6
+       ]
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Maintain explosiveness, full recovery"
+      }
+     ],
+     "date": "2026-10-06"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Recuperación (opcional)",
+     "items": [
+      {
+       "exerciseId": "easy_bike",
+       "name": "Bici o remo suave",
+       "manualName": "Easy Bike/Row",
+       "category": "cardio",
+       "role": "straight",
+       "raw": "10 min",
+       "minutes": 10,
+       "load": {
+        "type": "auto",
+        "text": "light"
+       },
+       "rest": "—",
+       "note": "Conversational pace, blood flow only"
+      }
+     ],
+     "date": "2026-10-08"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Activación (corta)",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 25
+       },
+       "rest": "90s",
+       "note": "Light, fast, technique only"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2 min",
+       "note": "RPE 6 – brace, crisp reps",
+       "rpeTarget": [
+        6,
+        6
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2 min",
+       "note": "RPE 6",
+       "rpeTarget": [
+        6,
+        6
+       ]
+      },
+      {
+       "exerciseId": "cmj",
+       "name": "Salto con contramovimiento (CMJ)",
+       "manualName": "Countermovement Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Maintain explosiveness, full recovery"
+      }
+     ],
+     "date": "2026-10-09"
+    }
+   },
+   "weekStart": "2026-10-05"
+  },
+  {
+   "week": 10,
+   "blockLabel": "Fuerza + potencia",
+   "name": "Recarga",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×2",
+       "sets": "4",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 40
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – chest up, bar close"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW+"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 112.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 97.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 17.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-10-13"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "2 min",
+       "note": "Technique focus, lighter than Monday"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 75
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8 – elbows up, upright torso",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 65
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 77.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 52.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable++"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-10-15"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 35
+       },
+       "rest": "2 min",
+       "note": "Moderate load, clean positions"
+      },
+      {
+       "exerciseId": "depth_landing",
+       "name": "Depth landing (aterrizaje)",
+       "manualName": "Depth Landing",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Land and stick, no jump"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×30 m",
+       "sets": "3",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heavy"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      }
+     ],
+     "date": "2026-10-16"
+    }
+   },
+   "weekStart": "2026-10-12"
+  },
+  {
+   "week": 11,
+   "blockLabel": "Fuerza + potencia",
+   "name": "Construcción",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×2",
+       "sets": "4",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – chest up, bar close"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW+"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 98.75
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 86.25
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 22.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-10-20"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 40
+       },
+       "rest": "2 min",
+       "note": "Technique focus"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 77.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 67.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 77.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 52.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-10-22"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 40
+       },
+       "rest": "2 min",
+       "note": "Moderate load, clean positions"
+      },
+      {
+       "exerciseId": "depth_landing",
+       "name": "Depth landing (aterrizaje)",
+       "manualName": "Depth Landing",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Land and stick, no jump"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "walking_lunges",
+       "name": "Zancadas caminando",
+       "manualName": "Walking Lunges",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "90s",
+       "note": "Single-leg, controlled tempo"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      }
+     ],
+     "date": "2026-10-23"
+    }
+   },
+   "weekStart": "2026-10-19"
+  },
+  {
+   "week": 12,
+   "blockLabel": "Fuerza + potencia",
+   "name": "Consolidación",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×2",
+       "sets": "4",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – chest up, bar close"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW+"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 87.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 22.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-10-27"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "Technique focus"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 80
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 70
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier++"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 80
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable++"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-10-29"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 45
+       },
+       "rest": "2 min",
+       "note": "Moderate load, clean positions"
+      },
+      {
+       "exerciseId": "depth_landing",
+       "name": "Depth landing (aterrizaje)",
+       "manualName": "Depth Landing",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×4",
+       "sets": "3",
+       "reps": "4",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Land and stick, no jump"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 125
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "walking_lunges",
+       "name": "Zancadas caminando",
+       "manualName": "Walking Lunges",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate+"
+       },
+       "rest": "90s",
+       "note": "Single-leg, controlled tempo"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      }
+     ],
+     "date": "2026-10-30"
+    }
+   },
+   "weekStart": "2026-10-26"
+  },
+  {
+   "week": 13,
+   "blockLabel": "Fuerza + potencia",
+   "name": "Pico del bloque",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "4×2",
+       "sets": "4",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – heaviest of the block"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW+"
+       },
+       "rest": "90s",
+       "note": "Step down, no rebound"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 101.25
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 87.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 27.5
+       },
+       "rest": "2 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier+"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-11-03"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Hipertrofia y técnica",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Technique focus"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 82.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 72.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8/side",
+       "sets": "3",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 80
+       },
+       "rest": "2 min",
+       "note": "RPE 8–9",
+       "rpeTarget": [
+        8,
+        9
+       ]
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Press militar",
+       "manualName": "Overhead Press",
+       "category": "basico",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2 min",
+       "note": "RPE 8–9",
+       "rpeTarget": [
+        8,
+        9
+       ]
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-11-05"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Moderate load, clean positions"
+      },
+      {
+       "exerciseId": "depth_landing",
+       "name": "Depth landing (aterrizaje)",
+       "manualName": "Depth Landing",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×4",
+       "sets": "3",
+       "reps": "4",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Land and stick, no jump"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – brace before every rep",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 127.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "2×3-4",
+       "sets": "2",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "walking_lunges",
+       "name": "Zancadas caminando",
+       "manualName": "Walking Lunges",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavier"
+       },
+       "rest": "90s",
+       "note": "Single-leg, controlled tempo"
+      },
+      {
+       "exerciseId": "nordic_curl",
+       "name": "Curl nórdico",
+       "manualName": "Nordic Curl",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "3×8",
+       "sets": "3",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW/assisted"
+       },
+       "rest": "90s",
+       "note": "Eccentric control"
+      }
+     ],
+     "date": "2026-11-06"
+    }
+   },
+   "weekStart": "2026-11-02"
+  },
+  {
+   "week": 14,
+   "blockLabel": "Pico",
+   "name": "Reintroducción de potencia",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 57.5
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – speed off the ground"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW++"
+       },
+       "rest": "2 min",
+       "note": "Maximum height, full recovery"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 100
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 22.5
+       },
+       "rest": "2 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 20
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavy"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-11-10"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Potencia y técnica",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×2-4",
+       "sets": "1",
+       "reps": "2-4",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8–9",
+       "rpeTarget": [
+        8,
+        9
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 72.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×8/side",
+       "sets": "2",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×6-8",
+       "sets": "2",
+       "reps": "6-8",
+       "load": {
+        "type": "kg",
+        "kg": 82.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×10/side",
+       "sets": "3",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable++"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-11-12"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2 min",
+       "note": "Moderate, sharp positions"
+      },
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 47.5
+       },
+       "rest": "2 min",
+       "note": "Drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Maximum distance, full recovery"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – brace before every rep",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 125
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 112.5
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×30 m",
+       "sets": "2",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "heaviest"
+       },
+       "rest": "90s",
+       "note": "Tall posture"
+      }
+     ],
+     "date": "2026-11-13"
+    }
+   },
+   "weekStart": "2026-11-09"
+  },
+  {
+   "week": 15,
+   "blockLabel": "Pico",
+   "name": "Construcción",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 60
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – speed off the ground"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW++"
+       },
+       "rest": "2 min",
+       "note": "Maximum height, full recovery"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 120
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 107.5
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 101.25
+       },
+       "rest": "3 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 91.25
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 22.5
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "cable_wood_chop",
+       "name": "Leñador en polea",
+       "manualName": "Cable Wood Chop",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heavy"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-11-17"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Potencia y técnica",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 52.5
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×2-4",
+       "sets": "1",
+       "reps": "2-4",
+       "load": {
+        "type": "kg",
+        "kg": 87.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8–9",
+       "rpeTarget": [
+        8,
+        9
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 75
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×8/side",
+       "sets": "2",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest+"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×6-8",
+       "sets": "2",
+       "reps": "6-8",
+       "load": {
+        "type": "kg",
+        "kg": 82.5
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "3×12/side",
+       "sets": "3",
+       "reps": "12",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-11-19"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 57.5
+       },
+       "rest": "2 min",
+       "note": "Moderate, sharp positions"
+      },
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Maximum distance, full recovery"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – brace before every rep",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 127.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "walking_lunges",
+       "name": "Zancadas caminando",
+       "manualName": "Walking Lunges",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest"
+       },
+       "rest": "90s",
+       "note": "Single-leg, controlled tempo"
+      }
+     ],
+     "date": "2026-11-20"
+    }
+   },
+   "weekStart": "2026-11-16"
+  },
+  {
+   "week": 16,
+   "blockLabel": "Pico",
+   "name": "Máxima intensidad",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 62.5
+       },
+       "rest": "2.5 min",
+       "note": "From the floor – speed off the ground"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW++"
+       },
+       "rest": "2 min",
+       "note": "Maximum height, full recovery"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 110
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 92.5
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 27.5
+       },
+       "rest": "2 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-11-24"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Potencia y técnica",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×8",
+       "sets": "2",
+       "reps": "8",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×2-4",
+       "sets": "1",
+       "reps": "2-4",
+       "load": {
+        "type": "kg",
+        "kg": 90
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×3-4",
+       "sets": "1",
+       "reps": "3-4",
+       "load": {
+        "type": "kg",
+        "kg": 77.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×8/side",
+       "sets": "2",
+       "reps": "8",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest++"
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×6-8",
+       "sets": "2",
+       "reps": "6-8",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "2 min",
+       "note": "RPE 8–9",
+       "rpeTarget": [
+        8,
+        9
+       ]
+      },
+      {
+       "exerciseId": "pallof_press",
+       "name": "Pallof press",
+       "manualName": "Pallof Press",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "cable++"
+       },
+       "rest": "45s",
+       "note": "Anti-rotation"
+      }
+     ],
+     "date": "2026-11-26"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "3×2",
+       "sets": "3",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 60
+       },
+       "rest": "2 min",
+       "note": "Moderate, sharp positions"
+      },
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 52.5
+       },
+       "rest": "2 min",
+       "note": "Drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "3×3",
+       "sets": "3",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Maximum distance, full recovery"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 125
+       },
+       "rest": "3 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 112.5
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 130
+       },
+       "rest": "2.5 min",
+       "note": "RPE 9 – heaviest of the macrocycle",
+       "rpeTarget": [
+        9,
+        9
+       ]
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1-2×2-3",
+       "sets": "1-2",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "2 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "walking_lunges",
+       "name": "Zancadas caminando",
+       "manualName": "Walking Lunges",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "heaviest+"
+       },
+       "rest": "90s",
+       "note": "Single-leg, controlled tempo"
+      }
+     ],
+     "date": "2026-11-27"
+    }
+   },
+   "weekStart": "2026-11-23"
+  },
+  {
+   "week": 17,
+   "blockLabel": "Pico",
+   "name": "Taper y cierre",
+   "days": {
+    "A": {
+     "day": "A",
+     "manualDay": "Monday",
+     "realWeekday": 2,
+     "realWeekdayName": "Martes",
+     "name": "Fuerza máxima",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×2",
+       "sets": "2",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 55
+       },
+       "rest": "2 min",
+       "note": "Crisp positions, no grinding"
+      },
+      {
+       "exerciseId": "box_jump",
+       "name": "Box jump",
+       "manualName": "Box Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Full recovery"
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 115
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Sentadilla trasera",
+       "manualName": "Back Squat",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×2-3",
+       "sets": "1",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 102.5
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 95
+       },
+       "rest": "3 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Press banca",
+       "manualName": "Bench Press",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×2-3",
+       "sets": "1",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 85
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "weighted_pullup",
+       "name": "Dominada lastrada",
+       "manualName": "Weighted Pull-up",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "bw_plus",
+        "kg": 25
+       },
+       "rest": "2 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "landmine_rotation",
+       "name": "Rotación con landmine",
+       "manualName": "Landmine Rotation",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "60s",
+       "note": "Rotation"
+      }
+     ],
+     "date": "2026-12-01"
+    },
+    "B": {
+     "day": "B",
+     "manualDay": "Tuesday",
+     "realWeekday": 4,
+     "realWeekdayName": "Jueves",
+     "name": "Potencia y técnica",
+     "items": [
+      {
+       "exerciseId": "push_press",
+       "name": "Push press",
+       "manualName": "Push Press",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "kg",
+        "kg": 47.5
+       },
+       "rest": "2 min",
+       "note": "Dip, drive vertical, punch overhead"
+      },
+      {
+       "exerciseId": "pogo_jump",
+       "name": "Pogo jumps",
+       "manualName": "Pogo Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×6",
+       "sets": "2",
+       "reps": "6",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "60s",
+       "note": "Stiff ankles, fast ground contact"
+      },
+      {
+       "exerciseId": "front_squat",
+       "name": "Sentadilla frontal",
+       "manualName": "Front Squat",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×2-4",
+       "sets": "1",
+       "reps": "2-4",
+       "load": {
+        "type": "kg",
+        "kg": 80
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "bulgarian_split_squat",
+       "name": "Sentadilla búlgara",
+       "manualName": "Bulgarian Split Squat",
+       "category": "accesorio",
+       "role": "straight",
+       "raw": "2×6/side",
+       "sets": "2",
+       "reps": "6",
+       "perSide": true,
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "2 min",
+       "note": "RPE 7",
+       "rpeTarget": [
+        7,
+        7
+       ]
+      },
+      {
+       "exerciseId": "incline_bench",
+       "name": "Press inclinado",
+       "manualName": "Incline Bench",
+       "category": "basico",
+       "role": "straight",
+       "raw": "2×6-8",
+       "sets": "2",
+       "reps": "6-8",
+       "load": {
+        "type": "kg",
+        "kg": 77.5
+       },
+       "rest": "2 min",
+       "note": "RPE 7–8",
+       "rpeTarget": [
+        7,
+        8
+       ]
+      },
+      {
+       "exerciseId": "dead_bug",
+       "name": "Dead bug",
+       "manualName": "Dead Bug",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×10/side",
+       "sets": "2",
+       "reps": "10",
+       "perSide": true,
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "45s",
+       "note": "Anti-extension"
+      }
+     ],
+     "date": "2026-12-03"
+    },
+    "C": {
+     "day": "C",
+     "manualDay": "Friday",
+     "realWeekday": 5,
+     "realWeekdayName": "Viernes",
+     "name": "Cadena posterior y potencia",
+     "items": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power clean",
+       "manualName": "Power Clean",
+       "category": "potencia",
+       "role": "straight",
+       "raw": "2×2",
+       "sets": "2",
+       "reps": "2",
+       "load": {
+        "type": "kg",
+        "kg": 50
+       },
+       "rest": "2 min",
+       "note": "Crisp positions, no grinding"
+      },
+      {
+       "exerciseId": "broad_jump",
+       "name": "Salto largo",
+       "manualName": "Broad Jump",
+       "category": "salto",
+       "role": "straight",
+       "raw": "2×3",
+       "sets": "2",
+       "reps": "3",
+       "load": {
+        "type": "bodyweight",
+        "text": "BW"
+       },
+       "rest": "2 min",
+       "note": "Full recovery"
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 117.5
+       },
+       "rest": "3 min",
+       "note": "RPE 8 – brace before every rep",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "deadlift",
+       "name": "Peso muerto convencional",
+       "manualName": "Deadlift",
+       "category": "basico",
+       "role": "backoff",
+       "raw": "1×2-3",
+       "sets": "1",
+       "reps": "2-3",
+       "load": {
+        "type": "kg",
+        "kg": 105
+       },
+       "rest": "2.5 min",
+       "note": "Bar speed priority"
+      },
+      {
+       "exerciseId": "hip_thrust",
+       "name": "Hip thrust",
+       "manualName": "Hip Thrust",
+       "category": "basico",
+       "role": "top",
+       "raw": "1×1-3",
+       "sets": "1",
+       "reps": "1-3",
+       "load": {
+        "type": "kg",
+        "kg": 122.5
+       },
+       "rest": "2.5 min",
+       "note": "RPE 8",
+       "rpeTarget": [
+        8,
+        8
+       ]
+      },
+      {
+       "exerciseId": "farmer_walk",
+       "name": "Caminata de granjero",
+       "manualName": "Farmer Walk",
+       "category": "core",
+       "role": "straight",
+       "raw": "2×30 m",
+       "sets": "2",
+       "distanceM": "30",
+       "load": {
+        "type": "auto",
+        "text": "moderate"
+       },
+       "rest": "90s",
+       "note": "Tall posture, finish the macrocycle clean"
+      }
+     ],
+     "date": "2026-12-04"
+    }
+   },
+   "weekStart": "2026-11-30"
+  }
+ ],
+ "reported": {
+  "bodyMetrics": [
+   {
+    "date": "2026-08-10",
+    "weightKg": 80,
+    "bodyFatPct": 15,
+    "bodyFatMethod": "estimación del manual al inicio",
+    "approx": true
+   },
+   {
+    "date": "2026-11-13",
+    "weightKg": 81.5,
+    "bodyFatPct": 12,
+    "bodyFatMethod": "autoestimación visual",
+    "approx": true
+   },
+   {
+    "date": "2026-12-03",
+    "weightKg": 82.5,
+    "note": "Reportado: 'debo estar en 83-82'",
+    "approx": true
+   }
+  ],
+  "lifts": [
+   {
+    "week": 7,
+    "date": "2026-09-22",
+    "exerciseId": "bench_press",
+    "kg": 100,
+    "reps": 6,
+    "note": "'6 reps con 100 kg en press plano' (semana 7, reportado en la 8)"
+   },
+   {
+    "week": 7,
+    "date": "2026-09-22",
+    "exerciseId": "weighted_pullup",
+    "kg": 30,
+    "reps": null,
+    "loadType": "bw_plus",
+    "note": "'dominadas con 30 kg de lastre' (reps no dichas)"
+   },
+   {
+    "week": 7,
+    "date": "2026-09-25",
+    "exerciseId": "hip_thrust",
+    "kg": 150,
+    "reps": null,
+    "note": "'150 kg en hip thrust' (reps no dichas)"
+   },
+   {
+    "week": 7,
+    "date": "2026-09-22",
+    "exerciseId": "back_squat",
+    "kg": 130,
+    "reps": null,
+    "note": "'130 squat' (reps no dichas)"
+   },
+   {
+    "week": 14,
+    "date": "2026-11-12",
+    "exerciseId": "incline_bench",
+    "kg": 82.5,
+    "reps": 5,
+    "note": "Prescrito 2×6-8; logró ~5 reps"
+   }
+  ]
+ }
+}

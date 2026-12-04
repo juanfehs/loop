@@ -1,4 +1,5 @@
 import { db, type DailyLog, type SetLog, type Session, type Settings, type Suggestion } from './db';
+import { C2, cycleOf, isReal } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
 import { addDays, dayKey, type DayKey } from '../domain/dates';
@@ -112,11 +113,16 @@ export async function activeSession(): Promise<Session | undefined> {
   return db.sessions.where('status').anyOf('active', 'paused').last();
 }
 
-export async function startSession(date: DayKey, week: number, day: DayId): Promise<number> {
+export async function startSession(
+  date: DayKey,
+  week: number,
+  day: DayId,
+  cycleId: string = C2,
+): Promise<number> {
   const existing = await db.sessions
     .where('date')
     .equals(date)
-    .and((s) => s.week === week && s.day === day && s.status !== 'done')
+    .and((s) => s.week === week && s.day === day && s.status !== 'done' && cycleOf(s) === cycleId)
     .first();
   if (existing?.id) {
     if (existing.status === 'paused') await resumeSession(existing.id);
@@ -131,6 +137,8 @@ export async function startSession(date: DayKey, week: number, day: DayId): Prom
     startedAt: Date.now(),
     readiness: ck?.score,
     warmupDone: [],
+    cycleId,
+    source: 'registrado',
   });
 }
 
@@ -157,6 +165,10 @@ export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>)
 
 export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }) {
   const e = setE1rm(set);
+  if (!set.id && !set.cycleId) {
+    const s = await db.sessions.get(set.sessionId);
+    set = { ...set, cycleId: s ? cycleOf(s) : C2, source: 'registrado' };
+  }
   if (set.id) {
     await db.sets.put({ ...set, id: set.id, e1rm: e });
     return set.id;
@@ -183,6 +195,8 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   const endedAt = Date.now();
   const durationMin = Math.max(1, Math.round((endedAt - s.startedAt - (s.pausedMs ?? 0)) / 60000));
   await db.sessions.update(sessionId, { status: 'done', endedAt, rpe, notes, durationMin });
+  // Las reglas de progresión son del ciclo 2: una sesión del ciclo 1 no genera sugerencias.
+  if (cycleOf(s) !== C2) return [];
 
   const loadAdjs = await db.loadAdjustments.toArray();
   const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
@@ -203,7 +217,7 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     const prevSessions = await db.sessions
       .where('status')
       .equals('done')
-      .and((x) => x.id !== sessionId && x.date <= s.date)
+      .and((x) => x.id !== sessionId && x.date <= s.date && cycleOf(x) === C2)
       .sortBy('date');
     let found: LoggedSet[] | undefined;
     for (const ps of prevSessions.reverse()) {
@@ -261,7 +275,7 @@ export async function recentPerformanceRatios(
     await db.sessions
       .where('status')
       .equals('done')
-      .and((x) => x.date <= until)
+      .and((x) => x.date <= until && cycleOf(x) === C2)
       .sortBy('date')
   ).slice(-n);
   const loadAdjs = await db.loadAdjustments.toArray();
@@ -359,7 +373,7 @@ export interface PR {
 export function bestBy(sets: SetLog[]): Map<string, PR> {
   const best = new Map<string, PR>();
   for (const s of sets) {
-    if (!s.e1rm || !s.id) continue;
+    if (!s.e1rm || !s.id || !isReal(s)) continue;
     const id = s.exerciseId;
     const cur = best.get(id);
     if (!cur || s.e1rm > cur.e1rm)

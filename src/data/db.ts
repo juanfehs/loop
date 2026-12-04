@@ -36,8 +36,26 @@ export interface Demo {
   demo?: 1;
 }
 
+/** De dónde sale un dato de entreno. Solo `plan_importado` es una estimación. */
+export type DataSource = 'registrado' | 'plan_importado' | 'reportado' | 'confirmado';
+
+export interface Cycle {
+  id: string;
+  title: string;
+  startDate: DayKey;
+  endDate: DayKey;
+  status: 'completed' | 'active' | 'planned';
+  source: string;
+  importedAt?: number;
+  /** Semanas del ciclo 1 que el usuario ya revisó (asistente "Revisa tu ciclo 1"). */
+  reviewedWeeks?: number[];
+}
+
 export interface Session extends Demo {
   id?: number;
+  /** Ciclo al que pertenece (sin valor = macrociclo-2, datos anteriores a la v0.7). */
+  cycleId?: string;
+  source?: DataSource;
   date: DayKey;
   week: number;
   day: DayId;
@@ -57,6 +75,10 @@ export interface Session extends Demo {
 export interface SetLog extends Demo {
   id?: number;
   sessionId: number;
+  cycleId?: string;
+  source?: DataSource;
+  /** Estimado que contradice lo que el usuario dijo: no cuenta para récords hasta confirmarlo. */
+  unverified?: boolean;
   date: DayKey;
   week: number;
   exerciseId: string;
@@ -93,6 +115,9 @@ export interface DailyLog extends Demo {
   bedTime?: string;
   wakeTime?: string;
   creatine?: boolean;
+  /** Medición aproximada (importada del historial). */
+  approx?: boolean;
+  importedFrom?: string;
 }
 
 export interface Food extends Demo {
@@ -195,6 +220,7 @@ export class LoopDB extends Dexie {
   kickboxing!: Table<KickboxingLog, number>;
   photos!: Table<Photo, number>;
   backups!: Table<BackupLog, number>;
+  cycles!: Table<Cycle, string>;
 
   constructor(name = 'loop') {
     super(name);
@@ -213,6 +239,30 @@ export class LoopDB extends Dexie {
       photos: '++id, date, pose, demo',
       backups: '++id, ts',
     });
+    // v2 (Loop 0.7): SOLO agrega. Tabla de ciclos e índices nuevos; los datos existentes
+    // quedan intactos y ganan cycleId = macrociclo-2 y source = registrado.
+    this.version(2)
+      .stores({
+        sessions: '++id, date, status, [week+day], demo, cycleId',
+        sets: '++id, sessionId, exerciseId, date, ts, demo, cycleId, source',
+        cycles: 'id',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('sessions')
+          .toCollection()
+          .modify((s: Session) => {
+            if (!s.cycleId) s.cycleId = 'macrociclo-2';
+            if (!s.source) s.source = 'registrado';
+          });
+        await tx
+          .table('sets')
+          .toCollection()
+          .modify((s: SetLog) => {
+            if (!s.cycleId) s.cycleId = 'macrociclo-2';
+            if (!s.source) s.source = 'registrado';
+          });
+      });
   }
 }
 
@@ -232,6 +282,7 @@ export const TABLES = [
   'kickboxing',
   'photos',
   'backups',
+  'cycles',
 ] as const;
 export type TableName = (typeof TABLES)[number];
 

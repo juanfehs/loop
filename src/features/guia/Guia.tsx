@@ -64,6 +64,11 @@ function GuiaIndex() {
           </li>
         ))}
       </ol>
+      <p className="mt-6 px-1 text-xs text-muted">
+        Límites del iPhone: una app web no puede usar la Dynamic Island ni Actividades en Vivo, ni vibrar, ni
+        avisarte con la app cerrada. El descanso se ve en la barra del temporizador y la pantalla destella al
+        terminar.
+      </p>
     </Page>
   );
 }

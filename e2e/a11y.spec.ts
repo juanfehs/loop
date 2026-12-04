@@ -42,5 +42,5 @@ test('agua en 2 toques desde Hoy', async ({ page }) => {
   await dismissOverlays(page);
   await page.getByRole('button', { name: /^Registrar agua/ }).click();
   await page.getByRole('button', { name: '+500', exact: true }).click();
-  await expect(page.getByRole('img', { name: /Agua: 0\.50/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Agua: 0\.5 \// })).toBeVisible();
 });

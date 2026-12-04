@@ -55,23 +55,27 @@ export default function CheckinPage() {
   return (
     <Page title="Check-in" back={() => nav(-1)}>
       <div className="space-y-5">
-        <div className="grid grid-cols-2 items-end gap-3">
-          <NumberInput label="Horas de sueño" suffix="h" value={sleepH} onChange={setSleepH} />
-          <div>
-            <p className="label">Calidad del sueño</p>
-            <ChipScale
-              label="Calidad del sueño"
-              value={a.sleepQuality}
-              onChange={set('sleepQuality')}
-              options={five}
-            />
-          </div>
-        </div>
+        <NumberInput label="Horas de sueño" suffix="h" value={sleepH} onChange={setSleepH} />
+        <Q label="Calidad del sueño (1 = mala, 5 = excelente)">
+          <ChipScale
+            label="Calidad del sueño"
+            value={a.sleepQuality}
+            onChange={set('sleepQuality')}
+            options={five}
+            row
+          />
+        </Q>
         <Q label="Dolor muscular (1 = nada, 5 = mucho)">
-          <ChipScale label="Dolor muscular" value={a.soreness} onChange={set('soreness')} options={five} />
+          <ChipScale
+            label="Dolor muscular"
+            value={a.soreness}
+            onChange={set('soreness')}
+            options={five}
+            row
+          />
         </Q>
         <Q label="Estrés (1 = tranquilo, 5 = mucho)">
-          <ChipScale label="Estrés" value={a.stress} onChange={set('stress')} options={five} />
+          <ChipScale label="Estrés" value={a.stress} onChange={set('stress')} options={five} row />
         </Q>
         <Q label="Ganas de entrenar (1 = ninguna, 5 = muchas)">
           <ChipScale
@@ -79,6 +83,7 @@ export default function CheckinPage() {
             value={a.motivation}
             onChange={set('motivation')}
             options={five}
+            row
           />
         </Q>
         <Q label={`Dolor de rodilla derecha: ${a.knee ?? 0}/10`}>

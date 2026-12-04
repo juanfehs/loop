@@ -4,7 +4,9 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
 
 export default defineConfig({
   base: '/loop/',
@@ -14,7 +16,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['programa_macrociclo2.json', 'icons/*.png', 'icons/*.svg'],
+      includeAssets: [
+        'programa_macrociclo2.json',
+        'historial_macrociclo1.json',
+        'icons/*.png',
+        'icons/*.svg',
+      ],
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,webmanifest}'],

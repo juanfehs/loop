@@ -2,6 +2,36 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-04
+
+### Agregado
+
+- **Historial del Macrociclo 1**: tarjeta "Importa tu Macrociclo 1" en Hoy (17 semanas, 51 sesiones, 3 mediciones, 5 marcas), importación en un toque, idempotente y que se deshace desde Ajustes. Las sesiones quedan como _estimadas_ (rangos al valor menor, RIR = 10 − RPE mayor), las marcas que reportaste como _reportadas_ y el press inclinado de la semana 14 con tus 82.5 kg × 5. Las mediciones solo entran en días sin registro tuyo y quedan marcadas como aproximadas.
+- **Revisa tu ciclo 1** (Progreso): semana por semana, "Así fue" o "Cambiar" (kg, reps, RIR) en las series clave, con "Semanas revisadas: n/17". Se puede dejar a medias.
+- Progreso con selector **Ciclo 1 · Ciclo 2 · Todo**: e1RM estimado (punteado), reportado y confirmado (puntos), registrado (línea), plan y meta S15, franja de transición y leyenda. Proyección del peso a la meta. Tarjeta "Ciclo 1 en números" y tablero de récords con la fuente (línea base, reportado, confirmado o registrado) y "Completar reps" para las marcas sin repeticiones.
+- Plan → **Ciclos**: el Macrociclo 1 en solo lectura con los días reales de la semana.
+- Hoy: la última sesión del ciclo 1 (viernes de la semana 17) se registra de verdad; entre el 5 de diciembre y el inicio del Ciclo 2, tarjeta de **Transición** con los días que faltan y lo mejor del ciclo 1.
+- Ajustes → **Pantalla**: zonas seguras medidas, viewport, densidad, modo app y versión. Ajustes → **Macrociclo 1**: mover la fecha de inicio, importar o deshacer.
+- Pantallas de inicio para el iPhone 17 Pro y 17 Pro Max.
+
+### Cambiado
+
+- **Diseño para el iPhone 17 Pro y la Dynamic Island**: un solo cromo superior (franja detrás de la barra de estado + avisos apilados debajo), títulos grandes que se compactan al desplazar, botones de esquina de 44 px a 8 px de la zona segura, hojas y temporizador por encima de la barra de inicio, esquinas concéntricas con la pantalla, `100dvh` y sin rebote que muestre el fondo.
+- El aviso de nueva versión recomienda exportar un respaldo antes de actualizar (con botón) y no deja actualizar durante un entreno.
+- Sesiones del Plan como tarjetas en el iPhone (la tabla se cortaba), check-in alineado, agua con 1 decimal y creatina como check.
+
+### Corregido
+
+- Las clases de zona segura ya no se pisan con el padding (`pt-*`/`pb-*`); una prueba lo impide en adelante.
+- Estados vacíos y avisos que quedaban bajo la isla; doble zona segura con el aviso de sesión en curso.
+- Etiquetas del diagrama de bloques encimadas, texto de vibración en Ajustes, `theme-color` inconsistente (ahora oscuro y claro).
+
+### Pruebas
+
+- Migración de la base de v0.6.0 a v0.7.0 con datos de ejemplo: todo queda idéntico y solo se agregan `cycleId` y `source`.
+- Historial: exactamente 51 sesiones, cargas iguales al JSON, sin duplicados al reimportar, deshacer conserva lo tuyo.
+- E2E "iPhone 17 Pro" (WebKit, 402×874, DPR 3) con la zona segura simulada: recorre todas las pantallas y estados, arriba y desplazado, y falla si algo choca con la isla, la barra de estado o la de inicio. Las capturas quedan como artefacto del workflow.
+
 ## [0.6.0] - 2026-12-04
 
 ### Cambiado

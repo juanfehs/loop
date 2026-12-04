@@ -15,6 +15,7 @@ import { Icon, Toaster } from '../ui/ui';
 import { UpdatePrompt } from './UpdatePrompt';
 import { ErrorBoundary } from './ErrorBoundary';
 import { InstallGuide } from './InstallGuide';
+import { TopChrome } from './TopChrome';
 import { Onboarding } from '../features/onboarding/Onboarding';
 import { Hoy } from '../features/hoy/Hoy';
 import { QuickSheet, type QuickKind } from '../features/registro/QuickSheet';
@@ -57,18 +58,28 @@ function Shell() {
     if (settings?.onboarded) void ensureMealTemplates(program);
   }, [settings?.onboarded, program]);
 
-  if (!settings || !settings.onboarded) return <Onboarding />;
+  if (!settings || !settings.onboarded)
+    return (
+      <>
+        <TopChrome>
+          <InstallGuide />
+        </TopChrome>
+        <Onboarding />
+      </>
+    );
 
   const inSession = /^\/entreno\/\d+/.test(loc.pathname);
   return (
     <>
-      <InstallGuide />
-      <UpdatePrompt />
-      {!inSession && <ResumeSessionBanner />}
+      <TopChrome>
+        <UpdatePrompt />
+        {!inSession && <ResumeSessionBanner />}
+        <InstallGuide />
+      </TopChrome>
       <ErrorBoundary resetKey={loc.pathname}>
         <Suspense
           fallback={
-            <div className="p-6 text-muted" role="status">
+            <div className="pt-chrome-4 px-6 text-muted" role="status">
               Cargando…
             </div>
           }
@@ -147,8 +158,7 @@ function BottomNav({ onPlus }: { onPlus: () => void }) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+      className="pb-float pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
     >
       <div className="glass-strong pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-full p-1.5">
         {item('/', 'home', 'Hoy')}

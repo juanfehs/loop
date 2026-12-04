@@ -20,6 +20,7 @@ export function LineChart({
   yLabel,
   dates = true,
   band,
+  xBand,
 }: {
   x: number[];
   series: ChartSeries[];
@@ -27,6 +28,8 @@ export function LineChart({
   yLabel?: string;
   dates?: boolean;
   band?: [number, number];
+  /** Franja vertical suave (x en las mismas unidades que `x`), p. ej. la transición entre ciclos. */
+  xBand?: [number, number];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -68,21 +71,30 @@ export function LineChart({
           paths: s.line === false ? () => null : undefined,
         })),
       ],
-      hooks: band
-        ? {
-            drawClear: [
-              (u: uPlot) => {
-                const ctx = u.ctx;
-                const y0 = u.valToPos(band[1], 'y', true);
-                const y1 = u.valToPos(band[0], 'y', true);
-                ctx.save();
-                ctx.fillStyle = 'rgba(47,143,131,0.15)';
-                ctx.fillRect(u.bbox.left, y0, u.bbox.width, y1 - y0);
-                ctx.restore();
-              },
-            ],
-          }
-        : undefined,
+      hooks:
+        band || xBand
+          ? {
+              drawClear: [
+                (u: uPlot) => {
+                  const ctx = u.ctx;
+                  ctx.save();
+                  if (band) {
+                    const y0 = u.valToPos(band[1], 'y', true);
+                    const y1 = u.valToPos(band[0], 'y', true);
+                    ctx.fillStyle = 'rgba(47,143,131,0.15)';
+                    ctx.fillRect(u.bbox.left, y0, u.bbox.width, y1 - y0);
+                  }
+                  if (xBand) {
+                    const x0 = Math.max(u.bbox.left, u.valToPos(xBand[0], 'x', true));
+                    const x1 = Math.min(u.bbox.left + u.bbox.width, u.valToPos(xBand[1], 'x', true));
+                    ctx.fillStyle = 'rgba(148,163,184,0.16)';
+                    if (x1 > x0) ctx.fillRect(x0, u.bbox.top, x1 - x0, u.bbox.height);
+                  }
+                  ctx.restore();
+                },
+              ],
+            }
+          : undefined,
     };
     const u = new uPlot(opts, [x, ...series.map((s) => s.values)] as uPlot.AlignedData, el);
     const ro = new ResizeObserver(() => u.setSize({ width: el.clientWidth, height }));
@@ -91,7 +103,7 @@ export function LineChart({
       ro.disconnect();
       u.destroy();
     };
-  }, [x, series, height, yLabel, dates, band]);
+  }, [x, series, height, yLabel, dates, band, xBand]);
   return (
     <div
       ref={ref}

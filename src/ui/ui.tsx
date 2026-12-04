@@ -118,7 +118,8 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="glass-strong sheet-in safe-bottom relative mx-2 mb-2 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[32px] px-5 pb-6 pt-2 outline-none"
+        className="glass-strong sheet-in radius-device-8 max-h-sheet pb-safe-6 relative mx-2 mb-2 w-full max-w-xl overflow-y-auto px-5 outline-none"
+        style={{ paddingTop: '0.5rem' }}
       >
         <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-fg/20" />
         <div className="mb-4 flex items-center justify-between">
@@ -221,14 +222,22 @@ export function ChipScale({
   onChange,
   options,
   label,
+  row,
 }: {
   value: number | undefined | null;
   onChange: (v: number) => void;
   options: { v: number; t: string }[];
   label: string;
+  /** Todas las opciones en una fila de igual ancho. */
+  row?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label={label}
+      className={row ? 'grid gap-2' : 'flex flex-wrap gap-2'}
+      style={row ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
+    >
       {options.map((o) => (
         <button
           key={o.v}
@@ -314,7 +323,8 @@ export function Toaster() {
   }, []);
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
+      style={{ bottom: 'calc(var(--sab) + 96px)' }}
       aria-live="polite"
     >
       {items.map((t) => (
@@ -370,6 +380,33 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-1 text-sm leading-relaxed text-muted">{children}</p>;
 }
 
+/** true cuando el título grande ya pasó por debajo de la barra compacta. */
+function useCompactTitle() {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const chrome =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')) || 0;
+      setOn(el.getBoundingClientRect().bottom < chrome + 60);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return { ref, on };
+}
+
 export function Page({
   title,
   children,
@@ -381,17 +418,40 @@ export function Page({
   back?: () => void;
   right?: ReactNode;
 }) {
+  const compact = useCompactTitle();
+  const hasButtons = !!back || !!right;
   return (
-    <div className="mx-auto max-w-xl px-4 pb-32">
-      <header className="glass-bar safe-top sticky top-0 z-20 -mx-4 mb-4 flex items-center gap-3 px-4 pb-3 pt-3">
-        {back && (
-          <button className="btn-icon" onClick={back} aria-label="Volver">
+    <div className="pt-chrome mx-auto max-w-xl px-4 pb-32">
+      {/* Barra compacta (título pequeño centrado) que aparece al hacer scroll, como en iOS. */}
+      <header
+        className={`top-chrome sticky z-20 -mx-4 flex items-center gap-2 px-4 transition-colors duration-200 ${
+          hasButtons ? 'h-[60px]' : 'h-11'
+        } ${compact.on ? 'glass-bar border-b border-line' : ''}`}
+      >
+        {back ? (
+          <button className="btn-icon shrink-0" onClick={back} aria-label="Volver">
             <Icon name="back" size={20} />
           </button>
+        ) : (
+          hasButtons && <span className="w-11 shrink-0" />
         )}
-        <h1 className="h1 flex-1 truncate">{title}</h1>
-        {right}
+        <p
+          aria-hidden
+          className={`min-w-0 flex-1 truncate text-center text-[17px] font-semibold transition-opacity duration-200 ${
+            compact.on ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          {title}
+        </p>
+        {right ? (
+          <div className="flex shrink-0 items-center gap-2">{right}</div>
+        ) : (
+          hasButtons && <span className="w-11 shrink-0" />
+        )}
       </header>
+      <h1 ref={compact.ref} className="h1 mb-4">
+        {title}
+      </h1>
       {children}
     </div>
   );

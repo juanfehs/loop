@@ -1,12 +1,47 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { programSchema, type Program } from '../data/programSchema';
-import { db, type Settings } from '../data/db';
+import { db, type Cycle, type Settings } from '../data/db';
+import { buildCycle1Program, fetchHistory, type History } from '../data/history';
+import { C1 } from '../data/sources';
 import { buildTimeline, type CalendarConfig, type TimelineEntry } from '../domain/calendar';
 import { dayKey, type DayKey } from '../domain/dates';
 import type { LoadAdjustment } from '../domain/program';
 
 const ProgramCtx = createContext<Program | null>(null);
+
+export interface Cycle1 {
+  history: History;
+  program: Program;
+}
+const Cycle1Ctx = createContext<Cycle1 | null>(null);
+
+/** Historial del ciclo 1 (programa en la misma forma que el del ciclo 2), o null si no cargó. */
+export function useCycle1(): Cycle1 | null {
+  return useContext(Cycle1Ctx);
+}
+
+/** Registro del ciclo 1 en la base (fecha de inicio editable, importado, semanas revisadas). */
+export function useCycle1Record() {
+  return useData().cycle1Record;
+}
+
+/**
+ * Hace que todo lo de adentro use el programa de un ciclo (por ejemplo, el modo entreno de una
+ * sesión del ciclo 1). Los ajustes de carga del ciclo 2 no aplican a otro ciclo.
+ */
+export function ProgramScope({ cycleId, children }: { cycleId?: string; children: ReactNode }) {
+  const c1 = useCycle1();
+  const data = useData();
+  const base = useProgram();
+  const isC1 = cycleId === C1 && !!c1;
+  const value = useMemo(() => (isC1 ? { ...data, loadAdjustments: [] } : data), [isC1, data]);
+  return (
+    <ProgramCtx.Provider value={isC1 ? c1!.program : base}>
+      <DataCtx.Provider value={value}>{children}</DataCtx.Provider>
+    </ProgramCtx.Provider>
+  );
+}
 
 export async function fetchProgram(): Promise<Program> {
   const res = await fetch(`${import.meta.env.BASE_URL}programa_macrociclo2.json`, { cache: 'no-cache' });
@@ -25,26 +60,35 @@ export async function fetchProgram(): Promise<Program> {
 
 export function ProgramProvider({ children }: { children: ReactNode }) {
   const [program, setProgram] = useState<Program | null>(null);
+  const [history, setHistory] = useState<History | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     fetchProgram().then(setProgram, (e: Error) => setError(e.message));
+    // El historial es opcional: si no carga, la app sigue funcionando sin el ciclo 1.
+    fetchHistory().then(setHistory, () => setHistory(null));
   }, []);
+  const cycle1 = useMemo<Cycle1 | null>(
+    () => (program && history ? { history, program: buildCycle1Program(history, program) } : null),
+    [program, history],
+  );
   if (error)
     return (
-      <div className="p-6">
+      <div className="pt-safe-4 px-6">
         <h1 className="h1 mb-2">No se pudo abrir el plan</h1>
         <p className="text-muted">{error}</p>
       </div>
     );
-  if (!program)
+  if (!program || history === undefined)
     return (
-      <div className="flex h-full items-center justify-center text-muted" role="status">
+      <div className="pt-safe-4 flex min-h-[100dvh] items-center justify-center text-muted" role="status">
         Cargando el plan…
       </div>
     );
   return (
     <ProgramCtx.Provider value={program}>
-      <DataProvider program={program}>{children}</DataProvider>
+      <Cycle1Ctx.Provider value={cycle1}>
+        <DataProvider program={program}>{children}</DataProvider>
+      </Cycle1Ctx.Provider>
     </ProgramCtx.Provider>
   );
 }
@@ -53,6 +97,7 @@ interface AppData {
   settings: Settings | undefined;
   calendar: { cfg: CalendarConfig; timeline: TimelineEntry[] } | null;
   loadAdjustments: LoadAdjustment[];
+  cycle1Record: Cycle | null;
 }
 const DataCtx = createContext<AppData | null>(null);
 
@@ -68,8 +113,13 @@ function DataProvider({ program, children }: { program: Program; children: React
   );
   const adjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []);
   const loads = useLiveQuery(() => db.loadAdjustments.toArray(), []);
+  const c1rec = useLiveQuery(
+    async () => (await db.cycles.get(C1)) ?? null,
+    [],
+    undefined as Cycle | null | undefined,
+  );
   const value = useMemo<AppData | null>(() => {
-    if (settings === undefined || !adjs || !loads) return null;
+    if (settings === undefined || !adjs || !loads || c1rec === undefined) return null;
     const s = settings ?? undefined;
     let calendar: AppData['calendar'] = null;
     if (s) {
@@ -81,11 +131,11 @@ function DataProvider({ program, children }: { program: Program; children: React
       };
       calendar = { cfg, timeline: buildTimeline(cfg) };
     }
-    return { settings: s, calendar, loadAdjustments: loads };
-  }, [settings, adjs, loads, program]);
+    return { settings: s, calendar, loadAdjustments: loads, cycle1Record: c1rec };
+  }, [settings, adjs, loads, program, c1rec]);
   if (!value)
     return (
-      <div className="flex h-full items-center justify-center text-muted" role="status">
+      <div className="pt-safe-4 flex min-h-[100dvh] items-center justify-center text-muted" role="status">
         Cargando…
       </div>
     );
@@ -135,11 +185,17 @@ export function useToday(): DayKey {
   return today;
 }
 
+export const THEME_DARK = '#07090F';
+export const THEME_LIGHT = '#F2F2F7';
+
 export function applyTheme(theme: Settings['theme'] | undefined) {
   const dark =
     theme === 'dark' ||
     theme === undefined ||
     (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#07090F' : '#F2F2F7');
+  // El tema de la app manda sobre el del sistema: ambas variantes de theme-color toman su color.
+  document
+    .querySelectorAll('meta[name="theme-color"]')
+    .forEach((m) => m.setAttribute('content', dark ? THEME_DARK : THEME_LIGHT));
 }

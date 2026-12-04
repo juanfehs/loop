@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { waterMl } from '../data/repo';
+import { C2, cycleOf } from '../data/sources';
 import { weightTrend, proteinTarget, waterTargetL } from '../domain/body';
 import { addDays, type DayKey } from '../domain/dates';
 import { planFor } from '../domain/calendar';
@@ -57,9 +58,13 @@ export function useTargets(today: DayKey) {
   }, [cal, today, current, program, kickToday]);
 }
 
+/**
+ * Todos los datos. `sessions` y `sets` son SOLO del ciclo 2 (lo que usan el plan, los insights,
+ * la revisión y las sugerencias); el historial de todos los ciclos va en `allSessions`/`allSets`.
+ */
 export function useAllData() {
   return useLiveQuery(async () => {
-    const [sessions, sets, daily, food, checkins, kick, suggestions] = await Promise.all([
+    const [allSessions, allSets, daily, food, checkins, kick, suggestions] = await Promise.all([
       db.sessions.toArray(),
       db.sets.toArray(),
       db.dailyLogs.toArray(),
@@ -68,6 +73,8 @@ export function useAllData() {
       db.kickboxing.toArray(),
       db.suggestions.toArray(),
     ]);
-    return { sessions, sets, daily, food, checkins, kick, suggestions };
+    const sessions = allSessions.filter((s) => cycleOf(s) === C2);
+    const sets = allSets.filter((s) => cycleOf(s) === C2);
+    return { sessions, sets, allSessions, allSets, daily, food, checkins, kick, suggestions };
   }, []);
 }

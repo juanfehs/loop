@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Link } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { db } from '../data/db';
 
@@ -23,22 +24,26 @@ export function UpdatePrompt() {
   }, []);
   if (!need) return null;
   return (
-    <div className="safe-top fixed inset-x-0 top-0 z-40 flex justify-center px-3 pt-2">
-      <div
-        role="status"
-        className="glass-strong pop flex w-full max-w-xl items-center gap-3 rounded-[22px] p-3 pl-4 text-sm"
-      >
+    <div role="status" className="glass-strong pop rounded-[22px] p-3 pl-4 text-sm">
+      <div className="flex items-center gap-3">
         <span className="flex-1">
-          Nueva versión disponible.
-          {active > 0 && (
-            <span className="block text-muted">Termina o pausa el entreno para actualizar.</span>
-          )}
+          <b>Nueva versión disponible.</b>
+          <span className="block text-muted">
+            {active > 0
+              ? 'Termina o pausa el entreno para actualizar.'
+              : 'Te recomiendo exportar un respaldo antes de actualizar.'}
+          </span>
         </span>
-        <button className="btn-primary btn-sm" disabled={active > 0} onClick={() => updateFn?.(true)}>
-          Actualizar
-        </button>
         <button className="btn-ghost btn-sm" onClick={() => setNeed(false)}>
           Luego
+        </button>
+      </div>
+      <div className="mt-2 flex gap-2">
+        <Link to="/ajustes#exportar" className="btn-ghost btn-sm flex-1">
+          Exportar respaldo
+        </Link>
+        <button className="btn-primary btn-sm flex-1" disabled={active > 0} onClick={() => updateFn?.(true)}>
+          Actualizar
         </button>
       </div>
     </div>

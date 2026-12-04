@@ -4,7 +4,7 @@ import { useLoadAdjustments, useProgram } from '../../app/context';
 import { db, type Session } from '../../data/db';
 import { sessionPRs } from '../../data/repo';
 import { formatDate, fmtKg } from '../../domain/dates';
-import { effectiveRows } from '../../domain/program';
+import { dayName, effectiveRows } from '../../domain/program';
 import { Icon, Page } from '../../ui/ui';
 import { SuggestionsCard } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
@@ -37,7 +37,7 @@ export function Summary({ session }: { session: Session }) {
             {formatDate(session.date)} · Semana {session.week}
           </p>
           <h2 className="h2">
-            Día {session.day} – {program.dayTemplates[session.day].name}
+            Día {session.day} – {dayName(program, session.week, session.day)}
           </h2>
           <dl className="num mt-3 grid grid-cols-2 gap-3 text-sm">
             <div>

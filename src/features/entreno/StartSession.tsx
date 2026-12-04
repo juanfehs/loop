@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useProgram, useToday } from '../../app/context';
+import { useCalendar, useCycle1, useCycle1Record, useProgram, useToday } from '../../app/context';
+import { C1, cycleOf } from '../../data/sources';
+import { cycle1Days } from '../../data/history';
+import { dayName } from '../../domain/program';
 import { db } from '../../data/db';
 import { startSession } from '../../data/repo';
 import { planFor } from '../../domain/calendar';
@@ -14,17 +17,25 @@ export function StartTodaySession() {
   const today = useToday();
   const nav = useNavigate();
   const [msg, setMsg] = useState('Preparando la sesión…');
+  const c1 = useCycle1();
+  const c1rec = useCycle1Record();
   useEffect(() => {
     if (!cal) return;
     const p = planFor(today, cal.cfg, cal.timeline);
-    if (p.kind !== 'gym') {
-      setMsg('Hoy no hay sesión de gimnasio en el plan.');
+    if (p.kind === 'gym') {
+      startSession(today, p.week, p.day).then((id) => nav(`/entreno/${id}`, { replace: true }));
       return;
     }
-    startSession(today, p.week, p.day).then((id) => nav(`/entreno/${id}`, { replace: true }));
-  }, [cal, today, nav]);
+    // Sesión del ciclo 1 pendiente hoy (por ejemplo, el viernes de la semana 17).
+    const d1 = c1 ? cycle1Days(c1.history, c1rec?.startDate).find((d) => d.date === today) : undefined;
+    if (d1) {
+      startSession(today, d1.week, d1.day, C1).then((id) => nav(`/entreno/${id}`, { replace: true }));
+      return;
+    }
+    setMsg('Hoy no hay sesión de gimnasio en el plan.');
+  }, [cal, today, nav, c1, c1rec]);
   return (
-    <main className="mx-auto max-w-xl p-6">
+    <main className="pt-chrome-4 mx-auto max-w-xl px-6">
       <p role="status">{msg}</p>
       <Link to="/" className="btn-ghost mt-4">
         Volver a Hoy
@@ -37,10 +48,12 @@ export function StartTodaySession() {
 export function ResumeSessionBanner() {
   const s = useLiveQuery(() => db.sessions.where('status').anyOf('active', 'paused').last(), []);
   const program = useProgram();
+  const c1 = useCycle1();
   const loc = useLocation();
   if (!s || loc.pathname.startsWith('/entreno')) return null;
+  const prog = cycleOf(s) === C1 && c1 ? c1.program : program;
   return (
-    <div className="safe-top mx-auto max-w-xl px-4 pt-2">
+    <div>
       <Link
         to={`/entreno/${s.id}`}
         className="btn-primary w-full justify-start gap-3 rounded-[20px] px-4 py-3 text-left"
@@ -48,7 +61,8 @@ export function ResumeSessionBanner() {
         <Icon name="play" />
         <span className="flex-1 text-sm font-semibold">
           {s.status === 'paused' ? 'Sesión en pausa' : 'Sesión en curso'}: Día {s.day} –{' '}
-          {program.dayTemplates[s.day].name} · {formatDayShort(s.date)}
+          {dayName(prog, s.week, s.day)}
+          {cycleOf(s) === C1 ? ' (ciclo 1)' : ''} · {formatDayShort(s.date)}
         </span>
         <span className="rounded-full bg-white/20 px-3 py-1 text-sm">Continuar</span>
       </Link>

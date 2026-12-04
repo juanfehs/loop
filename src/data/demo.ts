@@ -206,15 +206,16 @@ export async function loadDemo(program: Program, today = dayKey()) {
   );
 }
 
+/** Tablas sin datos de demostración (ni índice `demo`). */
+const NO_DEMO = new Set(['settings', 'backups', 'cycles']);
+
 export async function clearDemo() {
+  const tables = TABLES.filter((t) => !NO_DEMO.has(t));
   await db.transaction(
     'rw',
-    TABLES.filter((t) => t !== 'settings' && t !== 'backups').map((t) => db.table(t)),
+    tables.map((t) => db.table(t)),
     async () => {
-      for (const t of TABLES) {
-        if (t === 'settings' || t === 'backups') continue;
-        await db.table(t).where('demo').equals(1).delete();
-      }
+      for (const t of tables) await db.table(t).where('demo').equals(1).delete();
     },
   );
   await db.settings.update('main', { demoLoaded: false });

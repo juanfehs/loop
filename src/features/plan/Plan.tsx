@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useToday } from '../../app/context';
@@ -23,11 +23,15 @@ import {
   effectiveRows,
   loadText,
   noteText,
+  restOf,
+  dayName,
   setsRepsText,
+  type LoadAdjustment,
   weekInfo,
 } from '../../domain/program';
-import type { DayId } from '../../data/programSchema';
+import type { DayId, Program } from '../../data/programSchema';
 import { Icon, Page, Section, Sheet, toast } from '../../ui/ui';
+import { Cycle1Plan, Cycle1Session, CyclesSection } from './Cycle1Plan';
 
 export default function Plan() {
   return (
@@ -35,6 +39,8 @@ export default function Plan() {
       <Route index element={<PlanHome />} />
       <Route path="s/:monday" element={<WeekView />} />
       <Route path="sesion/:week/:day" element={<SessionTable />} />
+      <Route path="ciclo1" element={<Cycle1Plan />} />
+      <Route path="ciclo1/:week/:day" element={<Cycle1Session />} />
     </Routes>
   );
 }
@@ -60,6 +66,7 @@ function PlanHome() {
     <Page title="Plan">
       <div className="space-y-6">
         <BlocksDiagram />
+        <CyclesSection />
         <Section title="Calendario">
           <ol className="space-y-1">
             {cal.timeline.map((t, i) => (
@@ -240,8 +247,8 @@ export function BlocksDiagram() {
         })}
       </div>
       <p className="flex justify-between text-xs text-muted">
-        <span>← Más volumen, carga moderada</span>
-        <span>Menos volumen, carga máxima →</span>
+        <span>← Más volumen</span>
+        <span>Más carga →</span>
       </p>
     </section>
   );
@@ -407,23 +414,156 @@ export function SessionTable() {
   const nav = useNavigate();
   const w = Number(week);
   const d = day as DayId;
+  const t = program.dayTemplates[d];
+  return (
+    <SessionDetail
+      program={program}
+      week={w}
+      day={d}
+      adjs={adjs}
+      title={`S${w} · Día ${d}`}
+      weekday={t.weekdayName}
+      back={() => nav(-1)}
+    />
+  );
+}
+
+interface DetailRow {
+  key: string;
+  name: ReactNode;
+  sr: string;
+  load: ReactNode;
+  rest: string;
+  note: string;
+  raw?: string;
+  shown?: string;
+}
+
+/** Sesión tal como el manual: tabla en pantallas anchas, tarjetas por ejercicio en el iPhone. */
+export function SessionDetail({
+  program,
+  week: w,
+  day: d,
+  adjs,
+  title,
+  weekday,
+  back,
+  extra,
+}: {
+  program: Program;
+  week: number;
+  day: DayId;
+  adjs: LoadAdjustment[];
+  title: string;
+  weekday: string;
+  back: () => void;
+  extra?: ReactNode;
+}) {
   const rows = effectiveRows(program, w, d, adjs);
   const t = program.dayTemplates[d];
   if (!rows.length)
     return (
-      <Page title="Sesión" back={() => nav(-1)}>
+      <Page title="Sesión" back={back}>
         No hay sesión.
       </Page>
     );
   const showCardio = t.optionalCardio && !program.optional.cardio.skipWeeks.includes(w);
+  const items: DetailRow[] = [
+    {
+      key: 'warm',
+      name: program.warmups[t.warmup].name,
+      sr: `${program.warmups[t.warmup].durationMin} min`,
+      load: '—',
+      rest: '—',
+      note: 'Ver Protocolos estándar',
+    },
+    ...rows.map((r) => ({
+      key: String(r.index),
+      raw: r.raw,
+      shown: displayPrescription(r),
+      name:
+        r.role === 'backoff' ? (
+          <span className="pl-3 italic text-muted">Backoff · {r.exercise.name}</span>
+        ) : (
+          <>
+            <span className={r.role === 'top' ? 'font-bold text-[#7FA3C4]' : ''}>
+              {r.exercise.superset && <span className="text-accent-text">{r.exercise.superset} </span>}
+              {r.label}
+            </span>
+            {r.role === 'top' && <span className="ml-1 italic text-muted">Top</span>}
+          </>
+        ),
+      sr: setsRepsText(r),
+      load: (
+        <>
+          {loadText(r)}
+          {r.adjusted && (
+            <span className="ml-1 text-xs text-muted line-through">
+              {r.load.type === 'bw_plus' ? '+' : ''}
+              {r.originalKg} kg
+            </span>
+          )}
+        </>
+      ),
+      rest: restOf(r),
+      note: noteText(r, r.exercise),
+    })),
+    ...(t.optionalNeck
+      ? [
+          {
+            key: 'neck',
+            name: program.optional.neck.label,
+            sr: '2×15',
+            load: '—',
+            rest: '45 s',
+            note: program.optional.neck.prescription,
+          },
+        ]
+      : []),
+    ...(showCardio
+      ? [
+          {
+            key: 'cardio',
+            name: program.optional.cardio.label,
+            sr: '20-30 min',
+            load: '—',
+            rest: '—',
+            note: program.optional.cardio.prescription,
+          },
+        ]
+      : []),
+    {
+      key: 'cool',
+      name: program.warmups.cooldown.name,
+      sr: `${program.warmups.cooldown.durationMin} min`,
+      load: '—',
+      rest: '—',
+      note: 'Ver Protocolos estándar',
+    },
+  ];
   return (
-    <Page title={`S${w} · Día ${d}`} back={() => nav(-1)}>
-      <h2 className="mb-2">
-        <span className="font-bold text-accent-text">{t.weekdayName}</span>{' '}
-        <span className="text-muted">– {t.name}</span>
+    <Page title={title} back={back}>
+      <h2 className="mb-3">
+        <span className="font-bold text-accent-text">{weekday}</span>{' '}
+        <span className="text-muted">– {dayName(program, w, d)}</span>
       </h2>
-      <div className="-mx-4 overflow-x-auto px-4">
-        <table className="w-full min-w-[620px] text-sm" aria-label={`Sesión semana ${w} día ${d}`}>
+      {extra}
+      {/* iPhone: tarjetas por ejercicio */}
+      <ul className="group-list sm:hidden" aria-label={`Sesión semana ${w} día ${d}`}>
+        {items.map((it) => (
+          <li key={it.key} className="px-4 py-3" data-raw={it.raw} data-shown={it.shown}>
+            <p className="font-semibold">{it.name}</p>
+            <p className="num text-sm">
+              {it.sr} · {it.load}
+              {it.rest !== '—' && <span className="text-muted"> · descanso {it.rest}</span>}
+            </p>
+            {it.note && <p className="text-sm text-muted">{it.note}</p>}
+          </li>
+        ))}
+      </ul>
+      {/* Pantallas anchas: la tabla del manual */}
+      <div className="hidden sm:block">
+        <table className="w-full text-sm" aria-label={`Tabla de la sesión semana ${w} día ${d}`}>
           <thead>
             <tr className="thead-glass text-left">
               <th className="p-2">Ejercicio</th>
@@ -434,74 +574,15 @@ export function SessionTable() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-line">
-              <td className="p-2">{program.warmups[t.warmup].name}</td>
-              <td className="p-2">{program.warmups[t.warmup].durationMin} min</td>
-              <td className="p-2">—</td>
-              <td className="p-2">—</td>
-              <td className="p-2 text-muted">Ver Protocolos estándar</td>
-            </tr>
-            {rows.map((r) => (
-              <tr
-                key={r.index}
-                className="border-b border-line align-top"
-                data-raw={r.raw}
-                data-shown={displayPrescription(r)}
-              >
-                <td className="p-2">
-                  {r.role === 'backoff' ? (
-                    <span className="pl-3 italic text-muted">Backoff</span>
-                  ) : (
-                    <>
-                      <span className={r.role === 'top' ? 'font-bold text-[#7FA3C4]' : ''}>
-                        {r.exercise.superset && (
-                          <span className="text-accent-text">{r.exercise.superset} </span>
-                        )}
-                        {r.label}
-                      </span>
-                      {r.role === 'top' && <span className="ml-1 italic text-muted">Top</span>}
-                    </>
-                  )}
-                </td>
-                <td className="num p-2">{setsRepsText(r)}</td>
-                <td className="num p-2">
-                  {loadText(r)}
-                  {r.adjusted && (
-                    <span className="ml-1 text-xs text-muted line-through">
-                      {r.load.type === 'bw_plus' ? '+' : ''}
-                      {r.originalKg} kg
-                    </span>
-                  )}
-                </td>
-                <td className="p-2 text-muted">{r.exercise.rest}</td>
-                <td className="p-2 text-muted">{noteText(r, r.exercise)}</td>
+            {items.map((it) => (
+              <tr key={it.key} className="border-b border-line align-top">
+                <td className="p-2">{it.name}</td>
+                <td className="num p-2">{it.sr}</td>
+                <td className="num p-2">{it.load}</td>
+                <td className="p-2 text-muted">{it.rest}</td>
+                <td className="p-2 text-muted">{it.note}</td>
               </tr>
             ))}
-            {t.optionalNeck && (
-              <tr className="border-b border-line">
-                <td className="p-2">{program.optional.neck.label}</td>
-                <td className="p-2">2×15</td>
-                <td className="p-2">—</td>
-                <td className="p-2">45 s</td>
-                <td className="p-2 text-muted">{program.optional.neck.prescription}</td>
-              </tr>
-            )}
-            {showCardio && (
-              <tr className="border-b border-line">
-                <td className="p-2">{program.optional.cardio.label}</td>
-                <td className="p-2">20-30 min</td>
-                <td className="p-2">—</td>
-                <td className="p-2">—</td>
-                <td className="p-2 text-muted">{program.optional.cardio.prescription}</td>
-              </tr>
-            )}
-            <tr>
-              <td className="p-2">{program.warmups.cooldown.name}</td>
-              <td className="p-2">{program.warmups.cooldown.durationMin} min</td>
-              <td className="p-2">—</td>
-              <td className="p-2">—</td>
-              <td className="p-2 text-muted">Ver Protocolos estándar</td>
-            </tr>
           </tbody>
         </table>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useLoadAdjustments, useProgram, useSettings } from '../../app/context';
+import { ProgramScope, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
 import { useTrend } from '../../app/hooks';
 import { db, type Session, type SetLog } from '../../data/db';
 import { finishSession, lastLoadFor, pauseSession, resumeSession, saveSet } from '../../data/repo';
@@ -11,6 +11,8 @@ import {
   effectiveRows,
   executionOrder,
   noteText,
+  restOf,
+  dayName,
   restSeconds,
   rirText,
   type EffectiveRow,
@@ -29,12 +31,15 @@ export default function SessionScreen() {
   if (session === null) return null;
   if (!session)
     return (
-      <main className="p-6">
+      <main className="pt-chrome-4 px-6">
         <p>No encontré esa sesión.</p>
       </main>
     );
-  if (session.status === 'done') return <Summary session={session} />;
-  return <ActiveSession session={session} />;
+  return (
+    <ProgramScope cycleId={session.cycleId}>
+      {session.status === 'done' ? <Summary session={session} /> : <ActiveSession session={session} />}
+    </ProgramScope>
+  );
 }
 
 interface Planned {
@@ -186,7 +191,7 @@ function ActiveSession({ session }: { session: Session }) {
       (sl) => !setAt(sl.rowIndex, sl.setIndex) && !(sl.rowIndex === row.index && sl.setIndex === setIndex),
     );
     const nextName = next ? program.exercises[exIdOf(rows[next.rowIndex])].name : null;
-    const rest = restSeconds(ex.rest, row.role);
+    const rest = restSeconds(exId === row.exerciseId ? restOf(row) : ex.rest, row.role);
     const label = row.contrast
       ? `Contraste a los 20-30 s: ${row.contrast}. Luego descansa.`
       : nextName
@@ -205,10 +210,11 @@ function ActiveSession({ session }: { session: Session }) {
 
   if (session.status === 'paused')
     return (
-      <main className="safe-top mx-auto max-w-xl space-y-4 p-4">
+      <main className="pt-chrome-4 mx-auto max-w-xl space-y-4 px-4">
         <h1 className="h1">Sesión en pausa</h1>
         <p className="text-muted">
-          Día {session.day} – {tmpl.name} · Semana {session.week}. Llevas {doneCount} series.
+          Día {session.day} – {dayName(program, session.week, session.day)} · Semana {session.week}. Llevas{' '}
+          {doneCount} series.
         </p>
         <button className="btn-primary w-full" onClick={() => resumeSession(session.id!)}>
           <Icon name="play" /> Reanudar
@@ -220,8 +226,8 @@ function ActiveSession({ session }: { session: Session }) {
     );
 
   return (
-    <div className={`min-h-full ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
-      <header className="glass-bar safe-top sticky top-0 z-20 border-b border-line">
+    <div className={`pt-chrome min-h-[100dvh] ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
+      <header className="glass-bar top-chrome sticky z-20 border-b border-line">
         <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-2">
           <div className="flex-1">
             <p className="text-xs text-muted">
@@ -229,7 +235,7 @@ function ActiveSession({ session }: { session: Session }) {
               {allSlots.length} series {wake ? '· pantalla encendida' : ''}
             </p>
             <h1 className="text-lg font-bold">
-              Día {session.day} – {tmpl.name}
+              Día {session.day} – {dayName(program, session.week, session.day)}
             </h1>
           </div>
           <button
@@ -356,7 +362,8 @@ function ActiveSession({ session }: { session: Session }) {
                           </p>
                         )}
                         <p className="text-sm text-muted">
-                          {noteText(row, ex)} · Descanso {ex.rest}
+                          {noteText(row, ex)} · Descanso{' '}
+                          {exIdOf(row) === row.exerciseId ? restOf(row) : ex.rest}
                         </p>
                         {row.contrast && (
                           <p className="mt-1 text-sm font-semibold text-accent-text">
@@ -490,12 +497,11 @@ function ActiveSession({ session }: { session: Session }) {
 
       {timer.timer && (
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-          style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
+          className="pb-float pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
           role="timer"
           aria-live="off"
         >
-          <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden rounded-[28px]">
+          <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden radius-device-12">
             <div className="flex items-center gap-2 px-4 py-3">
               <div className="flex-1">
                 <p className={`num text-3xl font-bold ${timer.remaining === 0 ? 'text-ok' : ''}`}>

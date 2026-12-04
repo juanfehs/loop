@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useLoadAdjustments, useProgram, useSettings, useToday } from '../../app/context';
+import {
+  useCalendar,
+  useCycle1,
+  useLoadAdjustments,
+  useProgram,
+  useSettings,
+  useToday,
+} from '../../app/context';
 import { useDay, useTargets, useTrend } from '../../app/hooks';
 import { db } from '../../data/db';
 import { patchDaily } from '../../data/repo';
@@ -27,6 +34,13 @@ import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Info, Ring, toast } from '../../ui/ui';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
+import {
+  Cycle1TodayCard,
+  ImportCycle1Card,
+  TransitionCard,
+  useCycle1Today,
+  useTransition,
+} from './Cycle1Cards';
 
 export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const program = useProgram();
@@ -47,6 +61,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
     [today],
   );
 
+  const c1Today = useCycle1Today(today);
+  const transition = useTransition(today);
+  const c1 = useCycle1();
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
   const plan: DayPlan = planFor(today, cal.cfg, cal.timeline);
@@ -61,11 +78,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const hasData = trend.hasData;
 
   return (
-    <main className="mx-auto max-w-xl space-y-4 px-4 pb-32">
-      <header className="safe-top flex items-start gap-2 pt-3">
+    <main className="pt-chrome mx-auto max-w-xl space-y-4 px-4 pb-32">
+      <header className="flex items-start gap-2 pt-2">
         <div className="flex-1">
           <p className="text-sm text-muted">
             {formatDayShort(today)}
+            {ws.status === 'preseason' && c1Today && <> · Ciclo 1 · Semana {c1Today.week}</>}
             {week && (
               <>
                 {' '}
@@ -81,14 +99,19 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             {plan.holiday && <> · Festivo: {plan.holiday}</>}
           </p>
           <h1 className="h1">
-            {ws.status === 'preseason' && 'Pretemporada'}
+            {ws.status === 'preseason' &&
+              (c1Today && c1
+                ? (c1.program.weeks.find((w) => w.week === c1Today.week)?.name ?? `Semana ${c1Today.week}`)
+                : transition
+                  ? 'Transición'
+                  : 'Pretemporada')}
             {ws.status === 'finished' && 'Ciclo terminado'}
             {ws.status === 'paused' && 'Semana pausada'}
             {ws.status === 'active' && (wInfo?.name ?? `Semana ${week}`)}
             {ws.status === 'active' && ws.insertedDeload && ' (descarga anticipada)'}
           </h1>
         </div>
-        <Link to="/ajustes" className="btn-ghost btn-sm" aria-label="Ajustes">
+        <Link to="/ajustes" className="btn-icon shrink-0" aria-label="Ajustes">
           <Icon name="gear" />
         </Link>
       </header>
@@ -135,7 +158,22 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         )
       )}
 
-      <DayCard plan={plan} today={today} onQuick={onQuick} adjs={adjs} doneId={doneToday?.id} />
+      <ImportCycle1Card today={today} />
+
+      {plan.kind !== 'gym' && c1Today ? (
+        <>
+          <Cycle1TodayCard day={c1Today} />
+          {plan.kind === 'preseason' && (
+            <p className="px-1 text-sm text-muted">
+              Faltan <span className="num font-semibold text-fg">{plan.daysUntil}</span> días para el Ciclo 2.
+            </p>
+          )}
+        </>
+      ) : plan.kind === 'preseason' && transition ? (
+        <TransitionCard daysToC2={transition.daysToC2} />
+      ) : (
+        <DayCard plan={plan} today={today} onQuick={onQuick} adjs={adjs} doneId={doneToday?.id} />
+      )}
 
       {/* Anillos */}
       <section className="card" aria-label="Metas del día">
@@ -174,7 +212,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               value={day.water / 1000}
               max={targets.waterL}
               label="Agua"
-              sub={`${(day.water / 1000).toFixed(2)}/${targets.waterL} L`}
+              sub={`${(day.water / 1000).toFixed(1)} / ${targets.waterL} L`}
               color="#0A84FF"
             />
           </button>
@@ -196,13 +234,26 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             }}
           >
             <span className="sr-only">Marcar creatina tomada:</span>
-            <Ring
-              value={day.daily?.creatine ? 1 : 0}
-              max={1}
-              label="Creatina"
-              sub={day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'}
-              color="#2BB07F"
-            />
+            <span
+              className="flex flex-col items-center gap-1"
+              role="img"
+              aria-label={`Creatina: ${day.daily?.creatine ? 'tomada' : 'pendiente'}`}
+            >
+              <span
+                aria-hidden
+                className={`flex h-[76px] w-[76px] items-center justify-center rounded-full transition ${
+                  day.daily?.creatine
+                    ? 'bg-[#2BB07F] text-white shadow-[0_0_14px_rgba(43,176,127,0.45)]'
+                    : 'border-[3px] border-dashed border-[#2BB07F]/50 text-[#2BB07F]/60'
+                }`}
+              >
+                <Icon name="check" size={30} />
+              </span>
+              <span className="text-xs font-semibold">Creatina</span>
+              <span className="num text-xs text-muted">
+                {day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'}
+              </span>
+            </span>
           </button>
         </div>
       </section>

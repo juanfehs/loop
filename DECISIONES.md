@@ -88,3 +88,38 @@ Registro de decisiones y desviaciones respecto a la especificación, con su raz�
 
 - **22 filas de básicos sin `rirTarget` ni `effortTarget`**: el press inclinado y el press militar del día B en las semanas 5-7 y 9-16 (por ejemplo, S5 B "Press inclinado 3×6 · 75 kg"). La app las muestra tal cual, el registro de 1 toque las guarda sin RIR y las reglas de progresión que dependen del RIR no se disparan en esas filas. Si quieres que tengan RIR objetivo, agrégalo en el JSON.
 - La regla "Faltaste a una sesión: haz solo los básicos" no está modelada como ajuste automático; se resuelve moviendo la sesión en el Plan.
+
+## v0.7.0: iPhone 17 Pro e historial del ciclo 1
+
+### Seguridad de los datos (regla número uno)
+
+- La base pasa a la **versión 2 de Dexie solo agregando**: tabla `cycles` e índices `cycleId`/`source`. La migración no borra ni reescribe nada: a las sesiones y series existentes solo les agrega `cycleId = macrociclo-2` y `source = registrado` (su semana y día se refieren al programa del ciclo 2). Hay una prueba con una base de v0.6.0 de ejemplo que compara todo antes y después.
+- La importación del ciclo 1 solo agrega, es idempotente (sesiones por semana+día, marcas por sesión y ejercicio) y nunca toca un día con registro propio. "Deshacer" borra solo lo que vino del historial (incluido lo confirmado o corregido en la revisión) y conserva lo registrado en la app.
+- El aviso de versión nueva recomienda exportar antes de actualizar y desactiva "Actualizar" durante un entreno (nunca recarga solo).
+
+### Zonas seguras
+
+- Todo pasa por `--sat/--sab/--sal/--sar` (= `env(safe-area-inset-*)`); el código no usa `env()` directo (salvo el diagnóstico de Ajustes → Pantalla, que mide justamente eso) ni fija 62/34 px. Una prueba unitaria falla si aparece `env(safe-area…)` en otro lugar o si una clase `pt-safe*`/`pb-safe*`/`pt-chrome*`/`pb-float` se combina con padding del mismo lado.
+- Un solo `TopChrome` dueño de la parte de arriba; publica su alto en `--chrome-h` y las páginas se desplazan con eso.
+- Botones `.btn-icon` en 44×44 exactos y `.btn-sm` con mínimo de 44 px (antes 48 y 40: el de 48 quedaba a 6 px de la zona segura en la cabecera de 60 px).
+- Las barras fijas pasaron de 55 % a 84 % de opacidad (franja de la barra de estado 94 %): con 55 % se leía el texto que pasaba por debajo de la isla.
+- El simulador (`?sim=iphone17pro`) solo existe en `vite dev` y en builds con `VITE_SIM=1`. CI construye con esa variable para las e2e y **vuelve a construir sin ella** antes de publicar; un paso verifica que el JS publicado no lo incluye.
+- Las capturas del iPhone 17 Pro se suben como artefacto del workflow (`capturas-iphone17pro`) y no se versionan.
+
+### Límites del PWA en iOS
+
+- Dynamic Island y Actividades en Vivo no están disponibles para una web: una línea en la Guía lo dice.
+- **Vibración desactivada**: Safari en iOS no implementa `navigator.vibrate` y el truco del interruptor `<input switch>` no se puede detectar ni verificar de forma confiable, así que no se usa. El aviso es la pantalla que destella.
+- `registerSW.js` 404 (#10): el build ya no lo referencia (`injectRegister: false` y registro con `virtual:pwa-register`). El 404 venía de un `index.html` viejo en caché; se va con esta actualización.
+
+### Historial del ciclo 1
+
+- **Privacidad**: el repositorio es público. Se incluye `historial_macrociclo1.json` (el JSON del ciclo 2 ya publica el perfil de entrenamiento), pero sin `reported.statements` ni `reported.note` y sin iniciales en los textos. Las cargas, series y repeticiones no se tocaron.
+- Fecha de inicio derivada: 10 de agosto de 2026 (semana 14 el 13 de noviembre). Se puede mover en Ajustes y se corren todas las fechas.
+- Hoy (4 de diciembre) es el viernes de la semana 17: las sesiones con fecha igual o posterior a la importación no se crean y la de hoy se registra de verdad (`registrado`). En pretemporada, si hay sesión del ciclo 1 ese día, Hoy la muestra y debajo dice cuántos días faltan para el ciclo 2.
+- El ciclo 1 se muestra con la misma vista de sesión del Plan y el mismo modo entreno; usa los **calentamientos del ciclo 2** porque el historial no trae calentamientos. Sus sesiones no generan sugerencias de carga para el ciclo 2.
+- Rangos al valor menor; RIR = 10 − RPE mayor; sin RPE, sin RIR. `auto`, `bodyweight` y `none` cuentan para el volumen pero no dan e1RM ni récords.
+- Por confirmar: press inclinado semanas 10-17 y press militar todas las semanas (salvo el inclinado de la semana 14, que usa los 82.5 kg × 5 reportados).
+- Marcas sin repeticiones: se muestran como "kg (reps sin registrar)" con botón para completarlas; al completarlas se calcula el e1RM con RIR 0. En la dominada se usa el peso corporal más cercano a la fecha.
+- **Hallazgos, revisión semanal y adherencia usan solo datos del ciclo 2.** Es más estricto que la especificación (que permitía reportado y confirmado del ciclo 1): las sesiones del ciclo 1 no tienen RPE ni duración reales y mezclarlas daría hallazgos poco honestos. Récords y gráficas sí usan reportado y confirmado del ciclo 1.
+- Lo encontrado en el historial (no cambiado): 3 de las 5 marcas reportadas no tienen repeticiones (sentadilla 130 kg, dominada +30 kg, hip thrust 150 kg, semana 7); la medición del 3 de diciembre no trae grasa; el Día B de la semana 9 es opcional y cuenta como una de las 51 sesiones.

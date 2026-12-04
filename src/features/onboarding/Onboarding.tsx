@@ -37,7 +37,7 @@ export function Onboarding() {
   };
 
   return (
-    <main className="safe-top mx-auto max-w-xl px-5 pb-10">
+    <main className="pt-chrome mx-auto min-h-[100dvh] max-w-xl px-5 pb-10">
       <div className="flex flex-col items-center pb-6 pt-10 text-center">
         <img
           src={`${import.meta.env.BASE_URL}icons/icon.svg`}

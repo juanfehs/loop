@@ -22,7 +22,16 @@ for (const [nombre, inicio, espera] of [
     await page.getByRole('button', { name: 'Empezar' }).click();
     await expect(page.getByText(espera).first()).toBeVisible();
     await expect(page.getByText('Algo falló')).toHaveCount(0);
-    for (const p of ['#/plan', '#/progreso', '#/guia', '#/ajustes', '#/revision', '#/checkin', '#/fotos', '#/']) {
+    for (const p of [
+      '#/plan',
+      '#/progreso',
+      '#/guia',
+      '#/ajustes',
+      '#/revision',
+      '#/checkin',
+      '#/fotos',
+      '#/',
+    ]) {
       await page.goto(`./${p}`);
       await page.waitForTimeout(300);
       await expect(page.getByText('Algo falló')).toHaveCount(0);

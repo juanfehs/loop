@@ -121,6 +121,7 @@ export function rirText(r: Prescription): string | undefined {
 
 /** Nota para la columna Notas del manual. */
 export function noteText(r: Prescription, ex: Exercise): string {
+  if (r.note) return r.note;
   if (r.test) return 'Sube hasta un single a RPE 9 (ref.: top sem 15 + 2.5 kg)';
   const parts: string[] = [];
   if (r.contrast) {
@@ -133,6 +134,16 @@ export function noteText(r: Prescription, ex: Exercise): string {
   }
   parts.push(ex.note);
   return parts.join(' – ');
+}
+
+/** Descanso de una fila: el propio (historial) o el del ejercicio. */
+export function restOf(r: Prescription & { exercise: Exercise }): string {
+  return r.rest ?? r.exercise.rest;
+}
+
+/** Nombre del día en una semana (el historial lo puede cambiar por semana). */
+export function dayName(program: Program, week: number, day: DayId): string {
+  return program.weeks.find((w) => w.week === week)?.dayNames?.[day] ?? program.dayTemplates[day].name;
 }
 
 /** Descanso en segundos para un rol. Toma el mayor número del rango. */
@@ -216,7 +227,7 @@ export function executionOrder(rows: EffectiveRow[]): { group?: string; rows: nu
 export function estimateMinutes(rows: EffectiveRow[]): number {
   let sec = 12 * 60 + 5 * 60; // calentamiento + enfriamiento
   for (const r of rows) {
-    const rest = restSeconds(r.exercise.rest, r.role);
+    const rest = restSeconds(restOf(r), r.role);
     const ss = supersetGroup(r.exercise.superset) ? 0.6 : 1;
     sec += r.sets * (45 + rest * ss) * (r.perSide ? 1.6 : 1);
   }

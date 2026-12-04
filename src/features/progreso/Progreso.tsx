@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
-import { useCalendar, useLoadAdjustments, useProgram, useSettings, useToday } from '../../app/context';
+import {
+  useCalendar,
+  useCycle1Record,
+  useLoadAdjustments,
+  useProgram,
+  useSettings,
+  useToday,
+} from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
 import {
-  baselineE1rm,
   computeInsights,
   e1rmSeries,
   goalE1rm,
@@ -12,7 +18,17 @@ import {
   weekVolume,
   type AllData,
 } from '../../data/analytics';
-import { bestBy } from '../../data/repo';
+import type { SetLog } from '../../data/db';
+import { C1, C2, cycleOf, sourceOf } from '../../data/sources';
+import {
+  COLORS,
+  Cycle1Numbers,
+  Cycle1Review,
+  RecordsBoard,
+  ScopeSelector,
+  SourceLegend,
+  type Scope,
+} from './Cycle1';
 import {
   addDays,
   diffDays,
@@ -48,8 +64,13 @@ const TABS: [Tab, string][] = [
 export default function Progreso() {
   const [tab, setTab] = useState<Tab>('fuerza');
   const data = useAllData();
+  const rec = useCycle1Record();
+  const hasC1 = !!rec?.importedAt;
+  const [scope, setScope] = useState<Scope>('todo');
+  const sc: Scope = hasC1 ? scope : 'c2';
   return (
     <Page title="Progreso">
+      {hasC1 && <ScopeSelector scope={scope} onChange={setScope} />}
       <div
         role="tablist"
         aria-label="Secciones de progreso"
@@ -71,7 +92,7 @@ export default function Progreso() {
         <p className="text-muted">Cargando…</p>
       ) : (
         <div className="space-y-6">
-          {tab === 'fuerza' && <Fuerza data={data} />}
+          {tab === 'fuerza' && <Fuerza data={data} scope={sc} />}
           {tab === 'cuerpo' && <Cuerpo data={data} />}
           {tab === 'nutricion' && <Nutricion data={data} />}
           {tab === 'recuperacion' && <Recuperacion data={data} />}
@@ -83,38 +104,75 @@ export default function Progreso() {
   );
 }
 
-function Fuerza({ data }: { data: AllData }) {
+function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope: Scope }) {
   const program = useProgram();
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
+  const rec = useCycle1Record();
   const { current: bw } = useTrend(today);
   const mains = Object.values(program.exercises).filter((e) => e.main);
   const [ex, setEx] = useState(mains[0].id);
   const chart = useMemo(() => {
     if (!cal) return null;
-    const real = e1rmSeries(program, data.sets, ex);
-    const plan = planE1rmSeries(program, cal.cfg, adjs, ex, bw);
-    const dates = [...new Set([...real.map((r) => r.date), ...plan.map((p) => p.date)])].sort();
-    const goal = goalE1rm(program, ex, bw);
-    const series: ChartSeries[] = [
-      {
-        label: 'Plan',
-        color: '#64748B',
-        values: dates.map((d) => plan.find((p) => p.date === d)?.v ?? null),
-        dash: [6, 4],
-      },
-      {
-        label: 'Real',
-        color: '#E07A45',
-        values: dates.map((d) => real.find((p) => p.date === d)?.v ?? null),
+    const inScope = (s: SetLog) =>
+      scope === 'todo' || (scope === 'c1' ? cycleOf(s) === C1 : cycleOf(s) === C2);
+    const sets = data.allSets.filter(inScope);
+    const est = e1rmSeries(
+      program,
+      sets.filter((s) => sourceOf(s) === 'plan_importado'),
+      ex,
+    );
+    const rep = e1rmSeries(
+      program,
+      sets.filter((s) => sourceOf(s) === 'reportado'),
+      ex,
+    );
+    const conf = e1rmSeries(
+      program,
+      sets.filter((s) => sourceOf(s) === 'confirmado'),
+      ex,
+    );
+    const real = e1rmSeries(
+      program,
+      sets.filter((s) => sourceOf(s) === 'registrado'),
+      ex,
+    );
+    const withC2 = scope !== 'c1';
+    const plan = withC2 ? planE1rmSeries(program, cal.cfg, adjs, ex, bw) : [];
+    const all = [est, rep, conf, real, plan];
+    const dates = [...new Set(all.flatMap((a) => a.map((p) => p.date)))].sort();
+    const at = (a: { date: DayKey; v: number }[]) => dates.map((d) => a.find((p) => p.date === d)?.v ?? null);
+    const goal = withC2 ? goalE1rm(program, ex, bw) : null;
+    const series: ChartSeries[] = [];
+    if (plan.length)
+      series.push({ label: 'Plan', color: '#64748B', values: at(plan), dash: [2, 4], width: 1.5 });
+    if (est.length)
+      series.push({ label: 'Estimado C1', color: COLORS.estimado, values: at(est), dash: [6, 4] });
+    if (rep.length)
+      series.push({
+        label: 'Reportado',
+        color: COLORS.reportado,
+        values: at(rep),
         points: true,
-      },
-    ];
-    if (goal) series.push({ label: 'Meta S15', color: '#D4A72C', values: dates.map(() => goal), width: 1 });
-    return { x: dates.map(ts), series, n: real.length };
-  }, [cal, program, data.sets, ex, adjs, bw]);
-  const best = bestBy(data.sets);
+        line: false,
+      });
+    if (conf.length)
+      series.push({
+        label: 'Confirmado',
+        color: COLORS.confirmado,
+        values: at(conf),
+        points: true,
+        line: false,
+      });
+    if (real.length)
+      series.push({ label: 'Registrado', color: COLORS.registrado, values: at(real), points: true });
+    if (goal && dates.length)
+      series.push({ label: 'Meta S15', color: '#D4A72C', values: dates.map(() => goal), width: 1 });
+    const xBand: [number, number] | undefined =
+      scope === 'todo' && rec ? [ts(rec.endDate), ts(cal.cfg.startDate)] : undefined;
+    return { x: dates.map(ts), series, n: real.length + rep.length + conf.length, xBand };
+  }, [cal, program, data.allSets, ex, adjs, bw, scope, rec]);
   return (
     <>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Ejercicio">
@@ -125,7 +183,7 @@ function Fuerza({ data }: { data: AllData }) {
         ))}
       </div>
       <Section
-        title="e1RM a lo largo del ciclo"
+        title={scope === 'c2' ? 'e1RM a lo largo del ciclo' : 'e1RM desde el ciclo 1'}
         right={
           <Info>
             <p>
@@ -140,61 +198,27 @@ function Fuerza({ data }: { data: AllData }) {
               En la dominada lastrada se usa peso corporal (tendencia) + lastre y luego se resta el peso
               corporal para mostrar el equivalente en lastre.
             </p>
+            <p>La franja gris marca la transición entre el ciclo 1 y el ciclo 2.</p>
           </Info>
         }
       >
         {chart && chart.x.length ? (
-          <LineChart x={chart.x} series={chart.series} yLabel="kg" />
+          <LineChart x={chart.x} series={chart.series} yLabel="kg" xBand={chart.xBand} />
         ) : (
           <Empty>Sin datos todavía.</Empty>
         )}
         {chart && chart.n === 0 && (
-          <p className="text-sm text-muted">Aún no registras este ejercicio: ves solo la línea del plan.</p>
+          <p className="text-sm text-muted">Aún no hay datos reales de este ejercicio en este ciclo.</p>
         )}
+        {scope !== 'c2' && <SourceLegend />}
       </Section>
-      <Section title="Récords (e1RM)">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="thead-glass text-left">
-              <th className="p-2">Ejercicio</th>
-              <th className="p-2">Ciclo 1</th>
-              <th className="p-2">Mejor ciclo 2</th>
-            </tr>
-          </thead>
-          <tbody className="num">
-            {Object.values(program.exercises)
-              .filter((e) => e.e1rm)
-              .map((e) => {
-                const b = best.get(e.id);
-                const base = baselineE1rm(program, e.id, bw);
-                const val = b
-                  ? b.e1rm -
-                    (e.bodyweightLoad ? (data.sets.find((s) => s.id === b.setId)?.bodyweightKg ?? 0) : 0)
-                  : null;
-                const plus = e.bodyweightLoad ? '+' : '';
-                return (
-                  <tr key={e.id} className="border-b border-line">
-                    <td className="p-2">{e.name}</td>
-                    <td className="whitespace-nowrap p-2 text-muted">
-                      {base ? `${plus}${fmtKg(base)} kg` : '–'}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap p-2 font-semibold ${val && base && val > base ? 'text-ok' : ''}`}
-                    >
-                      {val ? `${plus}${fmtKg(val)} kg` : '–'}
-                      {b && (
-                        <span className="block text-xs font-normal text-muted">
-                          {plus}
-                          {b.kg} × {b.reps} · {formatDate(b.date)}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-          </tbody>
-        </table>
-      </Section>
+      <RecordsBoard allSets={data.allSets} bw={bw} />
+      {scope !== 'c2' && (
+        <>
+          <Cycle1Numbers />
+          <Cycle1Review />
+        </>
+      )}
     </>
   );
 }
@@ -223,7 +247,21 @@ function Cuerpo({ data }: { data: AllData }) {
           .map((c) => ({ date: gymSessions(cal.cfg).find((s) => s.week === c.week)?.date, kg: c.kg }))
           .filter((c) => c.date)
       : [];
-    const dates = [...new Set([...trend.series.map((t) => t.date), ...cps.map((c) => c.date!)])].sort();
+    const last = trend.series[trend.series.length - 1];
+    const projPts =
+      proj && last
+        ? [
+            { date: last.date, kg: last.trend },
+            { date: proj, kg: target },
+          ]
+        : [];
+    const dates = [
+      ...new Set([
+        ...trend.series.map((t) => t.date),
+        ...cps.map((c) => c.date!),
+        ...projPts.map((p) => p.date),
+      ]),
+    ].sort();
     return {
       x: dates.map(ts),
       series: [
@@ -247,9 +285,20 @@ function Cuerpo({ data }: { data: AllData }) {
           points: true,
           dash: [6, 4],
         },
+        ...(projPts.length
+          ? [
+              {
+                label: `Proyección a ${target} kg`,
+                color: '#2BB07F',
+                values: dates.map((d) => projPts.find((p) => p.date === d)?.kg ?? null),
+                dash: [3, 5],
+                width: 1.5,
+              },
+            ]
+          : []),
       ] as ChartSeries[],
     };
-  }, [trend.series, cal, program]);
+  }, [trend.series, cal, program, proj, target]);
   const wa = weeklyAverages(weights).slice(-6).reverse();
   const waist = data.daily.filter((d) => d.waistCm).sort((a, b) => (a.date < b.date ? -1 : 1));
   const fat = data.daily.filter((d) => d.fatPct).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -264,7 +313,8 @@ function Cuerpo({ data }: { data: AllData }) {
               tendencia de ayer). Los días sin pesaje se mantiene.
             </p>
             <p>Ritmo = pendiente de una regresión lineal sobre la tendencia de los últimos 21 días.</p>
-            <p>Proyección = días para llegar a la meta con ese ritmo.</p>
+            <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada verde).</p>
+            <p>Las mediciones importadas del ciclo 1 son aproximadas y nunca reemplazan un pesaje tuyo.</p>
           </Info>
         }
       >

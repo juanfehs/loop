@@ -16,6 +16,7 @@ export const EXPORT_TABLES = [
   'checkins',
   'kickboxing',
   'photos',
+  'cycles',
 ] as const;
 type ExportTable = (typeof EXPORT_TABLES)[number];
 
@@ -50,6 +51,7 @@ const tableSchemas = {
   photos: z.array(
     row({ id, date: key, pose: z.enum(['frente', 'lado', 'espalda']), type: z.string(), data: z.string() }),
   ),
+  cycles: z.array(row({ id: z.string(), startDate: key })),
 } satisfies Record<ExportTable, z.ZodTypeAny>;
 
 export const exportSchema = z.object({

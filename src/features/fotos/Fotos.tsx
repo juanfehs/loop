@@ -216,7 +216,7 @@ function Camera({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-black"
+      className="pt-safe fixed inset-0 z-50 flex h-[100dvh] flex-col bg-black"
       role="dialog"
       aria-modal="true"
       aria-label="Cámara"
@@ -248,7 +248,7 @@ function Camera({
           </p>
         )}
       </div>
-      <div className="safe-bottom space-y-3 bg-black p-4 text-white">
+      <div className="pb-safe-4 space-y-3 bg-black px-4 pt-4 text-white">
         {ghostUrl && (
           <label className="flex items-center gap-3 text-sm">
             Fantasma

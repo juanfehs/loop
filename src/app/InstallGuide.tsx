@@ -22,8 +22,8 @@ export function InstallGuide() {
   if (dismissed || isStandalone() || !isIOS()) return null;
   return (
     <>
-      <div className="safe-top mx-auto max-w-xl px-4 pt-2">
-        <div className="glass flex items-center gap-3 rounded-[22px] p-3 pl-4 text-sm">
+      <div>
+        <div className="glass-strong flex items-center gap-3 rounded-[22px] p-3 pl-4 text-sm">
           <span className="flex-1">Instala Loop en tu pantalla de inicio para usarla sin conexión.</span>
           <button className="btn-primary btn-sm" onClick={() => setOpen(true)}>
             Cómo

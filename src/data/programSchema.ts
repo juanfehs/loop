@@ -33,6 +33,9 @@ export const prescriptionSchema = z
     modifier: z.string().optional(),
     variant: z.string().optional(),
     test: z.boolean().optional(),
+    /** Solo historial (ciclo 1): nota y descanso propios de la fila. */
+    note: z.string().optional(),
+    rest: z.string().optional(),
   })
   .strict();
 
@@ -172,6 +175,8 @@ export const programSchema = z
         name: z.string(),
         deload: z.boolean(),
         test: z.boolean(),
+        /** Solo historial: nombre del día cuando cambia según la semana. */
+        dayNames: z.object({ A: z.string(), B: z.string(), C: z.string() }).partial().optional(),
         days: z.object({
           A: z.array(prescriptionSchema),
           B: z.array(prescriptionSchema),
