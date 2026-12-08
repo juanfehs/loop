@@ -13,7 +13,7 @@ import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 const Scanner = lazy(() => import('./Scanner'));
 
 export type QuickKind =
-  'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'sueño' | 'creatina' | 'kickboxing';
+  'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'brazo' | 'sueño' | 'creatina' | 'kickboxing';
 
 const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: string }[] = [
   { k: 'agua', icon: 'drop', label: 'Agua' },
@@ -24,6 +24,7 @@ const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: 
   { k: 'kickboxing', icon: 'glove', label: 'Kickboxing' },
   { k: 'grasa', icon: 'heart', label: 'Grasa %' },
   { k: 'cintura', icon: 'ruler', label: 'Cintura' },
+  { k: 'brazo', icon: 'ruler', label: 'Brazo' },
   { k: 'checkin', icon: 'bolt', label: 'Check-in' },
   { k: 'foto', icon: 'camera', label: 'Foto' },
   { k: 'reloj', icon: 'timer', label: 'Reloj' },
@@ -35,6 +36,7 @@ const TITLES: Record<QuickKind, string> = {
   peso: 'Peso en ayunas',
   grasa: 'Grasa corporal',
   cintura: 'Cintura',
+  brazo: 'Brazo',
   sueño: 'Sueño de anoche',
   creatina: 'Creatina',
   kickboxing: 'Clase de kickboxing',
@@ -114,6 +116,7 @@ export function QuickSheet({
               onDone={onClose}
             />
           )}
+          {kind === 'brazo' && <ArmField onDone={onClose} />}
           {kind === 'grasa' && <Fat onDone={onClose} />}
           {kind === 'sueño' && <Sleep onDone={onClose} />}
           {kind === 'creatina' && <Creatine onDone={onClose} />}
@@ -171,6 +174,19 @@ function Water() {
   );
 }
 
+/** Brazo: siempre igual para que se pueda comparar. */
+export function ArmField({ onDone }: { onDone: () => void }) {
+  return (
+    <>
+      <p className="text-sm text-muted">
+        Brazo derecho contraído (bíceps flexionado), en la parte más ancha, con la cinta sin apretar. Mídelo
+        siempre igual: en la mañana y antes de entrenar, cada 2 semanas.
+      </p>
+      <SimpleNumber field="armCm" label="Brazo contraído" suffix="cm" min={20} max={70} onDone={onDone} />
+    </>
+  );
+}
+
 function SimpleNumber({
   field,
   label,
@@ -179,7 +195,7 @@ function SimpleNumber({
   max,
   onDone,
 }: {
-  field: 'weightKg' | 'waistCm';
+  field: 'weightKg' | 'waistCm' | 'armCm';
   label: string;
   suffix: string;
   min: number;

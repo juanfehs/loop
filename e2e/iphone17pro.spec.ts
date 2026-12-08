@@ -132,8 +132,10 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
     ['#/plan/sesion/1/A', 'plan-sesion'],
     ['#/plan/ciclo1', 'plan-ciclo1'],
     ['#/plan/ciclo1/17/C', 'plan-ciclo1-sesion'],
-    ['#/progreso', 'progreso-todo'],
+    ['#/progreso', 'progreso-musculos'],
+    ['#/progreso?tab=fuerza', 'progreso-todo'],
     ['#/guia', 'guia'],
+    ['#/guia/ciencia', 'guia-ciencia'],
     ['#/guia/protocolos', 'guia-protocolos'],
     ['#/guia/ejercicios', 'guia-ejercicios'],
     ['#/ajustes', 'ajustes'],
@@ -152,7 +154,7 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
   await expect(page.getByLabel('Diagnóstico de pantalla')).toContainText('arriba 62 · abajo 34');
 
   // Progreso: asistente de revisión del ciclo 1 (hoja).
-  await page.goto('./#/progreso');
+  await page.goto('./#/progreso?tab=fuerza');
   await page.getByRole('button', { name: 'Empezar la revisión' }).click();
   problems.push(...(await check(page, 'revisa-ciclo1', { scroll: false })));
   await page.keyboard.press('Escape');

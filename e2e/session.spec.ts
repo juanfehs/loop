@@ -167,3 +167,56 @@ test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1',
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
   await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
 });
+
+test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la hiciste)', async ({
+  page,
+}) => {
+  // Martes 8 de diciembre de 2026: el ciclo 1 terminó el 4 y el ciclo 2 empieza el 18 de enero.
+  await page.clock.install({ time: new Date('2026-12-08T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
+  await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
+
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByRole('radio', { name: 'Ciclo 1 · S17' })).toHaveAttribute('aria-checked', 'true');
+  await expect(card.getByText(/Ciclo 1 · Semana 17/)).toBeVisible();
+  await expect(card.getByText('0/3 hechas')).toBeVisible();
+
+  await card.getByRole('radio', { name: 'Día C' }).click();
+  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Registrar Día C · Semana 17' });
+  await sheet.getByRole('radio', { name: 'Ya la hice' }).click();
+  await sheet.getByLabel('¿Qué día la hiciste?').fill('2026-12-04');
+  await sheet.getByRole('button', { name: 'Anotar lo que hice' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+
+  // En el Plan del ciclo 1 queda como registrada (abierta).
+  await page.goto('./#/plan/ciclo1/17/C');
+  await expect(page.getByRole('link', { name: 'Continuar el registro' })).toBeVisible();
+
+  // Y se puede cambiar a empezar el ciclo 2 en la misma tarjeta.
+  await page.goto('./#/');
+  await card.getByRole('radio', { name: 'Ciclo 2 · S1' }).click();
+  await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
+});
+
+test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/progreso');
+  const map = page.getByRole('region', { name: 'Tus músculos' });
+  await expect(map.getByRole('heading', { name: 'Bíceps' })).toBeVisible();
+  await map.getByRole('radio', { name: 'Recuperación' }).click();
+  await expect(map.getByText('Fresco').first()).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+
+  const arms = page.getByRole('region', { name: 'Brazos' });
+  await expect(arms.getByText('Extensión de tríceps sobre la cabeza en polea')).toBeVisible();
+  await arms.getByRole('button', { name: 'Medir' }).click();
+  await page.getByLabel('Brazo contraído').fill('38,5');
+  await page.getByRole('dialog', { name: 'Brazo' }).getByRole('button', { name: 'Guardar' }).click();
+  await expect(arms.getByText(/38[.,]5 cm/).first()).toBeVisible();
+});

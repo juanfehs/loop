@@ -181,6 +181,7 @@ export const CSV_TABLES = {
       'fatPct',
       'fatMethod',
       'waistCm',
+      'armCm',
       'waterMl',
       'sleepH',
       'sleepQuality',

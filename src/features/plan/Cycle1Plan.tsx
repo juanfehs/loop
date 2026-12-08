@@ -8,6 +8,7 @@ import type { DayId } from '../../data/programSchema';
 import { formatDate, formatDateLong } from '../../domain/dates';
 import { Icon, Page, Section } from '../../ui/ui';
 import { SessionDetail } from './Plan';
+import { RegisterC1Button } from '../hoy/Cycle1Cards';
 
 /** Lista de ciclos en Plan: el 1 (historial, solo lectura) y el 2 (actual). */
 export function CyclesSection() {
@@ -25,7 +26,7 @@ export function CyclesSection() {
               <b>{c1.history.cycle.title}</b>
               <span className="block text-xs text-muted">
                 {formatDate(start)} – {formatDate(cycle1End(c1.history, start))} · {c1.history.weeks.length}{' '}
-                semanas · solo lectura
+                semanas · historial
               </span>
             </span>
             <Icon name="next" size={18} className="text-muted" />
@@ -52,7 +53,8 @@ export function Cycle1Plan() {
   return (
     <Page title="Macrociclo 1" back={() => nav('/plan')}>
       <p className="mb-4 text-sm text-muted">
-        Tal como lo hiciste, con los días reales de la semana. Solo lectura: las cargas son las del manual.
+        Tal como lo hiciste, con los días reales de la semana. Las cargas son las del manual; en cada sesión
+        puedes registrar lo que de verdad hiciste.
       </p>
       <div className="space-y-4">
         {c1.history.weeks.map((w) => (
@@ -61,7 +63,8 @@ export function Cycle1Plan() {
               {days
                 .filter((d) => d.week === w.week)
                 .map((d) => {
-                  const s = sessions.find((x) => x.week === d.week && x.day === d.day);
+                  const mine = sessions.filter((x) => x.week === d.week && x.day === d.day);
+                  const s = mine.find((x) => sourceOf(x) === 'registrado') ?? mine[0];
                   return (
                     <li key={d.day}>
                       <Link
@@ -108,6 +111,7 @@ export function Cycle1Session() {
       title={`Ciclo 1 · S${w} · Día ${d}`}
       weekday={info ? `${info.weekdayName} ${formatDate(info.date)}` : ''}
       back={() => nav(-1)}
+      extra={<RegisterC1Button week={w} day={d} />}
     />
   );
 }

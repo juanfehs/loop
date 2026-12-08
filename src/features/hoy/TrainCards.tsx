@@ -5,7 +5,7 @@ import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../
 import { db } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { C2, cycleOf, isReal } from '../../data/sources';
-import type { DayId } from '../../data/programSchema';
+import type { DayId, Program } from '../../data/programSchema';
 import { weekSlots, weekOf, type WeekSlot } from '../../domain/calendar';
 import { coachToday, type CoachResult, type Verdict } from '../../domain/coach';
 import {
@@ -174,6 +174,7 @@ export function GymCard({
   head,
   planNote,
   onStart,
+  program: programOverride,
 }: {
   slots: WeekSlot[];
   today: DayKey;
@@ -181,12 +182,16 @@ export function GymCard({
   /** Encabezado propio cuando no hay recomendación (antes de empezar el ciclo). */
   head?: ReactNode;
   /** Texto en lugar de "Planeada el …". */
-  planNote?: string;
+  planNote?: string | ((s: WeekSlot) => string);
   /** Si está, "Empezar entreno" llama a esto en vez de ir directo a la sesión. */
   onStart?: (s: WeekSlot) => void;
+  /** Otro programa (el del ciclo 1); sin ajustes de carga. */
+  program?: Program;
 }) {
-  const program = useProgram();
-  const adjs = useLoadAdjustments();
+  const c2 = useProgram();
+  const c2Adjs = useLoadAdjustments();
+  const program = programOverride ?? c2;
+  const adjs = programOverride ? [] : c2Adjs;
   const [pick, setPick] = useState<DayId | null>(null);
   const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
   const slot = slots.find((s) => s.day === pick) ?? fallback;
@@ -244,7 +249,9 @@ export function GymCard({
         <p className="text-xs text-muted">
           {slot.doneDate
             ? `Hecha el ${weekday(slot.doneDate)}`
-            : (planNote ?? `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`)}
+            : typeof planNote === 'function'
+              ? planNote(slot)
+              : (planNote ?? `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`)}
           {focus.length > 0 && <> · Foco: {focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}</>}
         </p>
       </div>

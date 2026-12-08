@@ -153,26 +153,29 @@ export async function startSession(
   day: DayId,
   cycleId: string = C2,
 ): Promise<number> {
-  const existing = await db.sessions
-    .where('date')
-    .equals(date)
-    .and((s) => s.week === week && s.day === day && s.status !== 'done' && cycleOf(s) === cycleId)
-    .first();
-  if (existing?.id) {
-    if (existing.status === 'paused') await resumeSession(existing.id);
-    return existing.id;
-  }
-  const ck = await db.checkins.get(date);
-  return db.sessions.add({
-    date,
-    week,
-    day,
-    status: 'active',
-    startedAt: Date.now(),
-    readiness: ck?.score,
-    warmupDone: [],
-    cycleId,
-    source: 'registrado',
+  // En una transacción: dos llamadas seguidas (doble toque, efecto repetido) no crean dos sesiones.
+  return db.transaction('rw', [db.sessions, db.checkins], async () => {
+    const existing = await db.sessions
+      .where('date')
+      .equals(date)
+      .and((s) => s.week === week && s.day === day && s.status !== 'done' && cycleOf(s) === cycleId)
+      .first();
+    if (existing?.id) {
+      if (existing.status === 'paused') await resumeSession(existing.id);
+      return existing.id;
+    }
+    const ck = await db.checkins.get(date);
+    return db.sessions.add({
+      date,
+      week,
+      day,
+      status: 'active',
+      startedAt: Date.now(),
+      readiness: ck?.score,
+      warmupDone: [],
+      cycleId,
+      source: 'registrado',
+    });
   });
 }
 

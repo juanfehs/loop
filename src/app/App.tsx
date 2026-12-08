@@ -132,6 +132,7 @@ function RegistroRoute({ onOpen }: { onOpen: (k: QuickKind, ml?: number) => void
       sueño: 'sueño',
       grasa: 'grasa',
       cintura: 'cintura',
+      brazo: 'brazo',
       creatina: 'creatina',
       kickboxing: 'kickboxing',
     };

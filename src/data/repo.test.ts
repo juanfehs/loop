@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { programSchema } from './programSchema';
 import { db } from './db';
-import { ensureMealTemplates, logFood, setFoodKcal, uniqueFoods } from './repo';
+import { ensureMealTemplates, logFood, setFoodKcal, startSession, uniqueFoods } from './repo';
 
 const program = programSchema.parse(
   JSON.parse(readFileSync(new URL('../../public/programa_macrociclo2.json', import.meta.url), 'utf8')),
@@ -11,6 +11,7 @@ const program = programSchema.parse(
 beforeEach(async () => {
   await db.foods.clear();
   await db.foodEntries.clear();
+  await db.sessions.clear();
 });
 
 describe('plantillas de comida', () => {
@@ -55,5 +56,16 @@ describe('kcal de una comida', () => {
     expect(entries.map((e) => e.kcal)).toEqual([700, 820, 410]);
     expect((await db.foodEntries.get(kept))?.kcal).toBe(700);
     expect((await db.foods.get(id))?.kcal).toBe(820);
+  });
+});
+
+describe('empezar una sesión', () => {
+  it('dos llamadas a la vez crean una sola sesión', async () => {
+    const [a, b] = await Promise.all([
+      startSession('2026-12-08', 1, 'B'),
+      startSession('2026-12-08', 1, 'B'),
+    ]);
+    expect(a).toBe(b);
+    expect(await db.sessions.where('date').equals('2026-12-08').count()).toBe(1);
   });
 });

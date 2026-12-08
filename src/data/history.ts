@@ -286,6 +286,20 @@ const PATTERN: Record<string, string> = {
   cardio: 'Cardio',
 };
 
+/**
+ * Músculos de los ejercicios que solo estaban en el ciclo 1 (el historial no los trae). Misma
+ * convención que el ciclo 2: 1 directo, 0.5 indirecto. Potencia, saltos, movilidad y cardio: ninguno.
+ */
+const C1_MUSCLES: Record<string, Record<string, number>> = {
+  front_squat: { cuadriceps: 1, gluteos: 0.5 },
+  goblet_squat: { cuadriceps: 1, gluteos: 0.5 },
+  walking_lunges: { cuadriceps: 1, gluteos: 1 },
+  farmer_walk: { core: 1 },
+  dead_bug: { core: 1 },
+  landmine_rotation: { core: 1 },
+  cable_wood_chop: { core: 1 },
+};
+
 function extraExercise(e: History['exercisesNotInCycle2'][string]): Exercise {
   const category = (['potencia', 'salto', 'basico', 'accesorio', 'core'] as const).includes(
     e.category as 'core',
@@ -302,7 +316,7 @@ function extraExercise(e: History['exercisesNotInCycle2'][string]): Exercise {
     query,
     rest: '90 s',
     note: 'Ejercicio del ciclo 1.',
-    muscles: {},
+    muscles: C1_MUSCLES[e.id] ?? {},
     videoUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(query).replace(/%20/g, '+')}`,
   };
 }

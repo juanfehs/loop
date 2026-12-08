@@ -117,6 +117,8 @@ export interface DailyLog extends Demo {
   fatPct?: number;
   fatMethod?: 'espejo' | 'báscula' | 'pliegues';
   waistCm?: number;
+  /** Brazo contraído en la parte más ancha (cm). */
+  armCm?: number;
   waterEvents?: { ts: number; ml: number }[];
   sleepH?: number;
   sleepQuality?: number;

@@ -232,9 +232,9 @@ describe('exportar e importar', () => {
     expect(toCsv([{ a: 'x, "y"', b: 1 }], ['a', 'b'])).toBe('a,b\r\n"x, ""y""",1\r\n');
     const diario = await csvFor('diario');
     expect(diario.split('\r\n')[0]).toBe(
-      'date,weightKg,fatPct,fatMethod,waistCm,waterMl,sleepH,sleepQuality,creatine,readiness',
+      'date,weightKg,fatPct,fatMethod,waistCm,armCm,waterMl,sleepH,sleepQuality,creatine,readiness',
     );
-    expect(diario).toContain('2026-11-02,82.6,,,,500,7.5,,true,82');
+    expect(diario).toContain('2026-11-02,82.6,,,,,500,7.5,,true,82');
     expect((await csvFor('series')).split('\r\n')).toHaveLength(4);
   });
 });

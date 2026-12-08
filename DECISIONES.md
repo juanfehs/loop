@@ -216,3 +216,46 @@ Pregunta (8 de diciembre): "pero como empiezo un entreno?".
 - El ciclo arranca el **lunes de esta semana** (la fecha de inicio siempre es lunes). Si empiezas un sábado o domingo, la semana 1 queda corta y la recomendación lo dice; si prefieres, cambia la fecha en Ajustes.
 - Se quitó el botón suelto "Empezar el Ciclo 2 esta semana": ahora el ciclo arranca al empezar el primer entreno. Mover la fecha sin entrenar sigue en Ajustes.
 - Sin entreno libre fuera del programa: todo lo que registras cuenta para el ciclo 2.
+
+## v0.10.0: semana 17 del ciclo 1, músculos y brazos
+
+Pedido (8 de diciembre): registrar la semana 17 del ciclo 1, ver en Progreso el cuerpo y los músculos con métricas de cómo se entrenan, foco en brazos (bíceps y tríceps) y una revisión de la ciencia a fondo.
+
+### Registrar la semana 17 del ciclo 1
+
+- La semana 17 importada es **estimada** (`plan_importado`): se queda como está y sigue sin contar para récords, insights ni adherencia. Lo que registras ahora es una sesión nueva `registrado`, con sus propias series; en el Plan del ciclo 1 se muestra la registrada si existe.
+- **Dos formas**: "La hago hoy" (sesión con la fecha de hoy) o "Ya la hice" + la fecha en que la hiciste (entre el inicio del ciclo 1 y hoy). Las series se guardan con esa fecha, así cuentan en la semana correcta del mapa y las gráficas.
+- **Dónde**: en Hoy, la tarjeta "Tu entreno" entre ciclos tiene un selector "Ciclo 1 · S17" / "Ciclo 2 · S1". Sale en Ciclo 1 mientras falte alguna sesión de la S17 por registrar; si no, en Ciclo 2. En Plan → Ciclo 1 → cada sesión tiene "Registrar esta sesión" (o "Continuar el registro" / "Registrada el …").
+- Registrar el ciclo 1 **no** arranca el ciclo 2 ni cambia su fecha.
+
+### Progreso → Músculos (pestaña nueva, la primera)
+
+- **Mapa** frente y espalda en 3 modos: series de esta semana, promedio de 4 semanas y recuperación (la heurística de v0.9.0).
+- **Series efectivas fraccionales**: una serie con RIR ≤ 4 cuenta 1 en el músculo que trabaja directo y 0.5 en el indirecto (el método de Pelland et al.). Las series estimadas no cuentan.
+- **Promedio de 4 semanas**: las 4 semanas **completas** antes de la actual (la actual va a medias y bajaría el promedio).
+- **Frecuencia**: días por semana con al menos una serie efectiva directa del músculo, en esas 4 semanas.
+- **Cerca del fallo**: RIR medio de las series directas con RIR anotado.
+- **Bandas de color**: 0 / 1-4 / 5-9 / 10-19 / 20+ series por semana. La referencia de la ciencia es 10-20 (más series suman, pero cada vez menos); el programa pide su propio rango por músculo, y el veredicto compara contra ese rango, no contra uno inventado.
+- **Detalle por músculo** (bíceps por defecto): las 4 cifras, veredicto en palabras, barras de 8 semanas con la franja 10-20, último día entrenado, sus 5 ejercicios con el cambio del e1RM, y una línea de ciencia.
+- **Tabla "Todos los músculos"**: semana, 4 semanas, días y RIR, para leer sin depender del color.
+- El selector Ciclo 1 / Ciclo 2 / Todo solo sale en la pestaña Fuerza: en Músculos siempre se ve todo tu historial real.
+- Ejercicios del ciclo 1 que no estaban en el programa del ciclo 2 (sentadilla frontal y goblet, zancadas, paseo del granjero, dead bug, rotación con landmine, leñador en polea) ahora tienen sus músculos asignados (`C1_MUSCLES`) para contar en el mapa. Solo es un mapa de lectura: no cambia cargas ni el historial.
+
+### Brazos
+
+- **El programa ya está armado para brazos**: 6-9 series directas por semana de bíceps y 6-9 de tríceps, 13.5-14 contando los básicos, repartidas en los 3 días, con extensión por encima de la cabeza y curl con el brazo atrás. Por eso **no se cambió** `programa_macrociclo2.json`.
+- Sección "Brazos" en Músculos: bíceps y tríceps (promedio de 4 semanas) frente a lo que pide el plan, tus ejercicios de brazo con la última mejor serie, y la medida del brazo.
+- **Medida del brazo**: campo nuevo opcional `armCm` en el diario (+ → Brazo, o "Medir" en la sección). Protocolo en la app: brazo contraído, parte más ancha, mismo lado, por la mañana, cada 2 semanas. Si la cintura sube al mismo ritmo, lo dice (puede ser grasa, no solo músculo). La columna `armCm` se agrega al CSV del diario.
+
+### Revisión de la ciencia (Guía → La ciencia aplicada a ti)
+
+- Capítulo nuevo con volumen, frecuencia, RIR, brazos (trabajo directo, tríceps por encima de la cabeza, ángulo del hombro en bíceps, rango de movimiento, cómo medir), descanso, kickboxing y pesas, y proteína, energía y creatina. Cada punto dice qué tan firme es la evidencia, qué hace tu plan y qué hace la app, con referencias enlazadas.
+- **Lo único donde el plan se aparta de la evidencia**: 60 s de descanso en accesorios. Singer et al. (2024) encuentran algo mejor con más de 60 s. No se cambia el programa; queda como consejo: si pierdes 2 o más reps de una serie a la siguiente, descansa 90 s.
+
+### Arreglo: sesiones duplicadas
+
+- Al empezar una sesión, React en modo estricto corre el efecto dos veces y salían dos sesiones iguales. `startSession` ahora corre en una transacción de Dexie: dos llamadas a la vez devuelven la misma sesión. Una prueba lo cubre (falla con el código anterior).
+
+### Datos
+
+- Solo un campo nuevo opcional (`armCm`). No se borra ni se reescribe nada; el programa del ciclo 2 y las cargas del ciclo 1 no se tocaron.

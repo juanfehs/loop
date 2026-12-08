@@ -54,10 +54,12 @@ import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
+import { Musculos } from './Musculos';
 import { Empty, Info, Page, Section } from '../../ui/ui';
 
-type Tab = 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
+type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
 const TABS: [Tab, string][] = [
+  ['musculos', 'Músculos'],
   ['fuerza', 'Fuerza'],
   ['cuerpo', 'Cuerpo'],
   ['nutricion', 'Nutrición'],
@@ -69,7 +71,7 @@ export default function Progreso() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => {
     const t = params.get('tab');
-    return TABS.some(([k]) => k === t) ? (t as Tab) : 'fuerza';
+    return TABS.some(([k]) => k === t) ? (t as Tab) : 'musculos';
   });
   const data = useAllData();
   const rec = useCycle1Record();
@@ -78,7 +80,7 @@ export default function Progreso() {
   const sc: Scope = hasC1 ? scope : 'c2';
   return (
     <Page title="Progreso">
-      {hasC1 && <ScopeSelector scope={scope} onChange={setScope} />}
+      {hasC1 && tab === 'fuerza' && <ScopeSelector scope={scope} onChange={setScope} />}
       <div
         role="tablist"
         aria-label="Secciones de progreso"
@@ -100,6 +102,7 @@ export default function Progreso() {
         <p className="text-muted">Cargando…</p>
       ) : (
         <div className="space-y-6">
+          {tab === 'musculos' && <Musculos data={data} />}
           {tab === 'fuerza' && <Fuerza data={data} scope={sc} />}
           {tab === 'cuerpo' && <Cuerpo data={data} />}
           {tab === 'nutricion' && <Nutricion data={data} />}
@@ -309,6 +312,7 @@ function Cuerpo({ data }: { data: AllData }) {
   }, [trend.series, cal, program, proj, target]);
   const wa = weeklyAverages(weights).slice(-6).reverse();
   const waist = data.daily.filter((d) => d.waistCm).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const arm = data.daily.filter((d) => d.armCm).sort((a, b) => (a.date < b.date ? -1 : 1));
   const fat = data.daily.filter((d) => d.fatPct).sort((a, b) => (a.date < b.date ? -1 : 1));
   return (
     <>
@@ -396,6 +400,20 @@ function Cuerpo({ data }: { data: AllData }) {
             x={waist.map((d) => ts(d.date))}
             series={[
               { label: 'Cintura (cm)', color: '#2BB07F', values: waist.map((d) => d.waistCm!), points: true },
+            ]}
+            height={160}
+          />
+        )}
+        {arm.length > 0 && (
+          <LineChart
+            x={arm.map((d) => ts(d.date))}
+            series={[
+              {
+                label: 'Brazo contraído (cm)',
+                color: '#0A84FF',
+                values: arm.map((d) => d.armCm!),
+                points: true,
+              },
             ]}
             height={160}
           />

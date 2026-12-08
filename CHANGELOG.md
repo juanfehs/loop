@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-08
+
+### Agregado
+
+- **Registrar la semana 17 del ciclo 1**: en Hoy, "Tu entreno" entre ciclos tiene "Ciclo 1 · S17" / "Ciclo 2 · S1". Al empezar eliges "La hago hoy" o "Ya la hice" y la fecha. También desde Plan → Ciclo 1 → "Registrar esta sesión". Lo estimado se queda y sigue sin contar; lo registrado cuenta.
+- **Progreso → Músculos** (primera pestaña): mapa del cuerpo en 3 modos (esta semana, promedio de 4 semanas, recuperación), detalle por músculo (series, frecuencia, cercanía al fallo, 8 semanas, ejercicios y su progreso, veredicto) y tabla de todos los músculos.
+- **Brazos**: bíceps y tríceps frente a lo que pide el plan, tus ejercicios de brazo y la medida del brazo con su tendencia.
+- **Medida del brazo**: + → Brazo (cm, con protocolo de medida). Columna nueva en el CSV del diario.
+- **Guía → La ciencia aplicada a ti**: revisión de la evidencia (volumen, frecuencia, RIR, brazos, descanso, kickboxing y pesas, nutrición) con referencias.
+
+### Cambiado
+
+- Progreso abre en Músculos. El selector Ciclo 1 / Ciclo 2 / Todo solo sale en Fuerza.
+- Los ejercicios del ciclo 1 que no están en el ciclo 2 cuentan en sus músculos.
+
+### Corregido
+
+- Empezar una sesión podía crear dos sesiones iguales; ahora es atómico.
+
+### Pruebas
+
+- Métricas por músculo (series fraccionales, promedio de semanas completas, frecuencia, RIR, tendencia por ejercicio, rango del plan) y sesión única con dos llamadas a la vez.
+- E2E: registrar el Día C de la S17 con fecha pasada, y Progreso → Músculos con la medida del brazo.
+
 ## [0.9.1] - 2026-12-08
 
 ### Corregido
