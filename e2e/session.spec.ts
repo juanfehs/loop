@@ -139,7 +139,7 @@ test('desde el Plan se empieza cualquier sesión de esta semana', async ({ page 
   await page.goto('./#/plan/sesion/5/C');
   await page.getByRole('link', { name: 'Hacer esta sesión hoy' }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
-  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
   // Una de otra semana no se ofrece.
   await page.goto('./#/plan/sesion/6/A');
   await expect(page.getByRole('link', { name: 'Hacer esta sesión hoy' })).toHaveCount(0);
@@ -160,7 +160,7 @@ test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arr
   await expect(sheet.getByText(/4 de enero de 2027/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
-  await expect(page.getByRole('heading', { name: /Día B/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Día B/ })).toBeVisible();
   await expect(page.getByText(/Semana 1/).first()).toBeVisible();
 
   await page.goto('./#/');
@@ -177,7 +177,7 @@ test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1',
   await page.getByRole('button', { name: 'Empezar el Ciclo 2 con esta sesión' }).click();
   await page.getByRole('button', { name: 'Empezar el Día C ahora' }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
-  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
 });
 
 test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la hiciste)', async ({
@@ -202,7 +202,7 @@ test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la 
   await sheet.getByLabel('¿Qué día la hiciste?').fill('2026-12-04');
   await sheet.getByRole('button', { name: 'Anotar lo que hice' }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
-  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
 
   // En el Plan del ciclo 1 queda como registrada (abierta).
   await page.goto('./#/plan/ciclo1/17/C');
