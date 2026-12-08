@@ -135,15 +135,16 @@ export function priorTdee(o: {
  * kcal de un día si el registro sirve para el modelo:
  * - marcado como completo y todas las comidas con kcal, o
  * - sin marcar, con 3 o más comidas, todas con kcal y al menos la mitad de tu gasto estimado.
- * Marcado como incompleto (false) nunca cuenta.
+ * Marcado como incompleto (false) nunca cuenta, ni un día con comidas estimadas por descripción
+ * (su error es demasiado grande para aprender el gasto: mejor no aprender que aprender mal).
  */
 export function dayIntake(
-  entries: { kcal?: number }[],
+  entries: { kcal?: number; estimated?: boolean }[],
   complete: boolean | undefined,
   estimate: number,
 ): number | undefined {
   if (complete === false || !entries.length) return undefined;
-  if (entries.some((e) => e.kcal === undefined || e.kcal === null)) return undefined;
+  if (entries.some((e) => e.kcal === undefined || e.kcal === null || e.estimated)) return undefined;
   const total = entries.reduce((a, e) => a + (e.kcal ?? 0), 0);
   if (complete) return total;
   return entries.length >= 3 && total >= 0.5 * estimate ? total : undefined;
@@ -174,14 +175,14 @@ const r50 = (n: number) => Math.round(n / 50) * 50;
 export function energyModel(o: {
   today: DayKey;
   daily: { date: DayKey; weightKg?: number; foodComplete?: boolean }[];
-  entries: { date: DayKey; kcal?: number }[];
+  entries: { date: DayKey; kcal?: number; estimated?: boolean }[];
   prior: { tdee: number; sd: number };
   surplus: [number, number];
   windowDays?: number;
   params?: EnergyParams;
 }): EnergyModel {
   const from = addDays(o.today, -(o.windowDays ?? 120) + 1);
-  const byDay = new Map<DayKey, { kcal?: number }[]>();
+  const byDay = new Map<DayKey, { kcal?: number; estimated?: boolean }[]>();
   for (const e of o.entries)
     if (e.date >= from && e.date <= o.today) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
   const dailyBy = new Map(o.daily.map((d) => [d.date, d]));

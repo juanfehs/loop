@@ -86,6 +86,8 @@ describe('modelo de gasto adaptativo', () => {
     expect(dayIntake([{ kcal: 800 }, { kcal: 900 }], undefined, 3000)).toBeUndefined();
     expect(dayIntake([{ kcal: 800 }, { kcal: 900 }], true, 3000)).toBe(1700);
     expect(dayIntake([{ kcal: 800 }, {}, { kcal: 1000 }], true, 3000)).toBeUndefined();
+    // Un plato estimado por descripción no enseña el gasto.
+    expect(dayIntake([{ kcal: 800 }, { kcal: 900, estimated: true }], true, 3000)).toBeUndefined();
     expect(dayIntake([{ kcal: 800 }, { kcal: 900 }, { kcal: 1000 }], false, 3000)).toBeUndefined();
     expect(dayIntake([], true, 3000)).toBeUndefined();
   });

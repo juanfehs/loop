@@ -148,3 +148,50 @@ export function TuSemana({ s }: { s: Settings }) {
     </Section>
   );
 }
+
+/** Comida: por defecto solo proteína, sin contar calorías (para que registrar no se vuelva una dieta). */
+export function ComidaAjustes({ s }: { s: Settings }) {
+  const mode = s.nutritionMode ?? 'proteina';
+  const opts: [NonNullable<Settings['nutritionMode']>, string, string][] = [
+    [
+      'proteina',
+      'Solo proteína (recomendado)',
+      'Escribes lo que comes y ves si cubriste la proteína. Sin calorías ni metas de comida: la tendencia de peso dice si comes suficiente.',
+    ],
+    [
+      'completo',
+      'Proteína y calorías',
+      'Muestra kcal, la meta de calorías y el modelo de gasto. Útil solo si quieres precisión y te sientes bien contando.',
+    ],
+  ];
+  return (
+    <Section title="Comida">
+      <div role="radiogroup" aria-label="Qué mostrar de la comida" className="space-y-2">
+        {opts.map(([k, title, text]) => (
+          <button
+            key={k}
+            role="radio"
+            aria-checked={mode === k}
+            className={`flex w-full items-start gap-3 rounded-2xl p-3 text-left ${mode === k ? 'bg-accent/10 ring-1 ring-accent' : 'bg-surface'}`}
+            onClick={async () => {
+              await patchSettings({ nutritionMode: k });
+              toast(k === 'proteina' ? 'Solo proteína' : 'Proteína y calorías');
+            }}
+          >
+            <span
+              aria-hidden
+              className={`mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 ${mode === k ? 'border-accent bg-accent' : 'border-line'}`}
+            />
+            <span>
+              <b className="block text-sm">{title}</b>
+              <span className="block text-xs text-muted">{text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        Cambiar esto no borra nada: tus kcal registradas siguen guardadas y vuelven a verse si lo activas.
+      </p>
+    </Section>
+  );
+}

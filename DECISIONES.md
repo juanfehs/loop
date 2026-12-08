@@ -329,3 +329,41 @@ Al final, accesos discretos (Músculos, Revisión, Fotos, Reloj) y el aviso de r
 ### Datos
 
 - No hay campos nuevos: todo se calcula de lo que ya tienes.
+
+## v0.13.0: describir la comida y el Análisis
+
+Pedido: registrar comidas escribiendo el nombre o la descripción del plato y que se estime lo que aporta; una "IA" que revise los datos y sus tendencias, con un apartado profundo y un plan de entreno hacia adelante basado en la ciencia; y saber si cumple la proteína sin pesar comida, sin hacer dieta y sin crear una relación tóxica con la comida.
+
+### Interpretaciones
+
+- **"No quiero pesar"** se leyó como no pesar la comida en gramera. Pesarse uno mismo sigue siendo opcional: el Análisis acepta la cintura y el brazo como alternativa y lo dice.
+- **"Lo que consideres más importante"**: la proteína mínima (1.6 g/kg) es lo único que la app sigue de cerca. Después, comer suficiente (la tendencia del peso, o del brazo y la cintura), creatina y fruta o verdura. Las calorías no se muestran por defecto.
+- **"Haz una IA"**: un analista local de reglas y estadística simple, no un modelo de lenguaje. Razones: los datos no salen del iPhone (sin servidor ni servicios de pago, como pide la especificación), funciona sin internet y cada consejo es trazable a una regla y a una referencia. La app lo dice en "Cómo funciona" y en la Guía.
+
+### Estimar un plato
+
+- **Sin LLM ni API**: un diccionario de ~90 alimentos y platos con sus alias en español colombiano, una porción casera por defecto y su valor por 100 g. El texto se normaliza (sin tildes), se buscan primero los alias más largos ("arroz con pollo" antes que "arroz"), y se leen cantidades antes ("2", "media", "un par de", "200 g de") y después ("x3", "(3)", "grande") de cada alimento. Las palabras de unidad ("tajadas de queso") no se confunden con alimentos ("tajadas" de plátano).
+- **Fuentes**: USDA (SR Legacy) para alimentos; ICBF 2017 (18 preparaciones tradicionales) para ajiaco, bandeja paisa, lechona, tamal, mazamorra, arroz atollado y viudo. Lo que no está en esas tablas (almuerzo ejecutivo, calentado, sancocho, arroz con pollo...) es una **receta típica** armada con ingredientes del USDA; la app la rotula así. El sancocho valluno del ICBF (16.4 g por 100 g) no se usó como valor: "sancocho" se dice de gallina, de res o trifásico, y la receta por partes (1 presa, yuca, plátano, papa y caldo) deja ver qué porción supone la estimación.
+- **Siempre como estimación**: "≈", un rango (± 25 %, ± 35 % en platos mixtos, ± 10 % en tus propias comidas), la fuente y la porción supuesta de cada alimento, y las palabras que no reconoció. Se corrige con − / + de media en media porción, sin escribir gramos.
+- **Tus comidas mandan**: un nombre que coincide con una comida tuya usa tu valor.
+- **Guardado**: `FoodEntry` suma tres campos opcionales: `estimated`, `items` (clave y cantidad, para volver a abrir y corregir) y `veg` (fruta o verdura, para la variedad). Nada se reescribe: los registros de antes siguen igual. Un plato de ayer se guarda a las 13:00 de ayer.
+- **El modelo de calorías no aprende de días con platos estimados**: con ± 25 % el error de la ingesta sería mayor que el superávit buscado (+250-300 kcal).
+
+### Sin relación tóxica con la comida
+
+- Ajuste nuevo `nutritionMode`: **"Solo proteína" por defecto** y "Proteína y calorías" opcional (Ajustes → Comida). Las kcal estimadas se guardan igual, para no perder nada si algún día se activan.
+- El lenguaje: nunca "te pasaste", sin rojo, sin límites. Al cubrir el mínimo: "Mínimo cubierto. Lo demás, come tranquilo." Si falta, ideas concretas con comida común ("1 porción de pechuga ≈ 37 g").
+- Razón: los estudios con usuarios de apps de conteo de calorías encuentran asociación con síntomas de trastornos alimentarios (Levinson 2017; Simpson y Mazzeo 2017; Linardon y Messer 2019). Son correlaciones, pero para ganar músculo no hace falta contar calorías.
+
+### El Análisis (/analisis)
+
+- Áreas: constancia, fuerza, potencia y kickboxing, músculos, brazos, cuerpo, comida, recuperación y patrones (las asociaciones de antes).
+- Cada hallazgo: tono (va bien, atento, ajusta, dato), confianza (alta, media, baja), cuántos datos usó y, si aplica, qué haría y un enlace. "Lo más importante ahora" son los 3 con más peso (tono × confianza, con un pequeño extra para brazos, músculos y comida, que son los focos del usuario); los "dato" nunca van arriba.
+- **Umbrales para hablar**: constancia con 3 sesiones vencidas; tendencia de fuerza con 3 sesiones en 14 días (estancado: 4 sesiones en 21 días); músculos con 1 semana completa; proteína con 4 días registrados; sueño con 5 noches; readiness con 5 check-ins. Debajo de eso, "Lo que aún no puedo ver" dice qué falta.
+- **Lo estimado no cuenta**: solo series reales (`isReal`), como en todo lo demás.
+- **Tendencias de 8 semanas** con una línea por métrica (un solo tono, sin doble eje). Las sumas (series, carga de kickboxing) comparan semanas completas; la semana en curso se muestra aparte ("esta semana va en N"), para no leer como caída un lunes.
+- **Plan hacia adelante, sin cambiar el programa**: compara las series que el plan da a cada músculo en lo que queda del ciclo 2 con 10-20 por semana (Pelland 2026). Cubierto desde 12, justo desde 9.5, bajo debajo. Para los bajos (pantorrillas y aductores, a propósito en el programa; cuádriceps y pecho rondan 9) sugiere "+ Serie extra" en un ejercicio y día concretos, **solo si la recuperación va bien** (sueño ≥ 7 h, readiness sin caída, sin dolor > 3/10 repetido, carga aguda razonable). Nunca en descargas ni en el pico.
+- **Próximo ciclo**: lista de cambios con referencia (volumen 10-16 con prioridad a los músculos con menos series reales, variantes para lo estancado, ángulos de brazo, pliometría 2 veces por semana, kickboxing separado de las pesas, descargas).
+- Se verificó contra el artículo el hallazgo de Ojeda-Aravena 2023: mejora de fuerza máxima, salto, cambios de dirección y rendimiento específico (certeza baja a moderada). La velocidad de sprint no se metaanalizó, así que la app no la menciona.
+- **Insignia "Nuevo"**: los hallazgos ya vistos se recuerdan en `localStorage` (`loop.analisis.vistos`), no en la base de datos: si se borra, solo vuelven a salir como nuevos.
+- En Hoy, una tarjeta "Lo que veo" con el hallazgo principal y un acceso "Análisis"; en Progreso, el bloque de patrones pasa a ser un enlace al Análisis.

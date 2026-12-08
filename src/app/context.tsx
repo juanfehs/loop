@@ -206,6 +206,11 @@ export function useCreatineG(): number {
   return useData().settings?.creatineG ?? 3;
 }
 
+/** Mostrar calorías (solo si lo pediste en Ajustes → Comida). Por defecto, solo proteína. */
+export function useShowKcal(): boolean {
+  return useData().settings?.nutritionMode === 'completo';
+}
+
 /** Tamaño del termo para el botón rápido de agua (600 ml por defecto). */
 export function useBottleMl(): number {
   return useData().settings?.bottleMl ?? 600;

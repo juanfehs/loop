@@ -10,7 +10,7 @@ import {
 import { C2, cycleOf, isReal, sourceOf } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
-import { addDays, dayKey, type DayKey } from '../domain/dates';
+import { addDays, dayKey, keyToDate, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
 import { weightTrend } from '../domain/body';
@@ -126,6 +126,52 @@ export async function logFood(date: DayKey, foodId: number, qty = 1) {
     proteinG: Math.round(f.proteinG * qty * 10) / 10,
     kcal: f.kcal !== undefined ? Math.round(f.kcal * qty) : undefined,
   });
+}
+
+/** Guarda (o corrige) un plato estimado desde una descripción. Devuelve el id. */
+export async function saveEstimatedFood(
+  date: DayKey,
+  e: { text: string; proteinG: number; kcal?: number; items: { key: string; qty: number }[]; veg: boolean },
+  replaceId?: number,
+): Promise<number> {
+  const row = {
+    date,
+    text: e.text.trim(),
+    qty: 1,
+    proteinG: Math.round(e.proteinG),
+    kcal: e.kcal !== undefined ? Math.round(e.kcal) : undefined,
+    estimated: true,
+    items: e.items,
+    veg: e.veg || undefined,
+  };
+  if (replaceId !== undefined) {
+    const prev = await db.foodEntries.get(replaceId);
+    if (prev) {
+      await db.foodEntries.put({ ...prev, ...row, id: replaceId });
+      return replaceId;
+    }
+  }
+  return db.foodEntries.add({
+    ...row,
+    ts: date === dayKey() ? Date.now() : keyToDate(date).getTime() + 3600e3 /* 13:00 */,
+  });
+}
+
+/** Las descripciones que más repites (para registrarlas de nuevo en un toque). */
+export function recentDescriptions(
+  entries: { text: string; ts: number; estimated?: boolean; proteinG: number }[],
+  max = 6,
+) {
+  const seen = new Map<string, { text: string; proteinG: number; ts: number; n: number }>();
+  for (const e of entries) {
+    if (!e.estimated) continue;
+    const k = e.text.trim().toLowerCase();
+    const prev = seen.get(k);
+    if (!prev || e.ts > prev.ts)
+      seen.set(k, { text: e.text.trim(), proteinG: e.proteinG, ts: e.ts, n: (prev?.n ?? 0) + 1 });
+    else prev.n++;
+  }
+  return [...seen.values()].sort((a, b) => b.n - a.n || b.ts - a.ts).slice(0, max);
 }
 
 /* ---------- Peso corporal ---------- */

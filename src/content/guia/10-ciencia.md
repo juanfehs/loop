@@ -68,7 +68,7 @@ Revisión de la evidencia hecha el 8 de diciembre de 2026, con foco en tu objeti
 ## 7. Proteína, energía y creatina
 
 - **Proteína**: el beneficio extra se aplana alrededor de **1.6 g/kg/día** (Morton et al., 2018); 1.8-2.0 g/kg (tu meta) deja margen. Repártela en 3-5 comidas.
-- **Energía**: sin superávit es difícil ganar músculo de forma sostenida. Tu plan busca +250-300 kcal y ~0.5 kg por mes, lento para limitar la grasa; el modelo de energía de la app ajusta la meta con tus pesajes.
+- **Energía**: sin superávit es difícil ganar músculo de forma sostenida. Tu plan busca +250-300 kcal y ~0.5 kg por mes, lento para limitar la grasa; con tus pesajes, la app te dice si vas subiendo al ritmo; si activas las calorías (Ajustes → Comida), el modelo de energía también ajusta la meta.
 - **Creatina**: 3-5 g al día es la dosis de mantenimiento habitual (posición de la ISSN, Kreider et al., 2017). Tus 3 g están dentro.
 
 ## 8. Lo que la app mide y lo que no
@@ -76,6 +76,27 @@ Revisión de la evidencia hecha el 8 de diciembre de 2026, con foco en tu objeti
 - **Mide**: series efectivas fraccionales por músculo y semana, días por semana, RIR medio, progreso del 1RM estimado por ejercicio, medida del brazo y de la cintura.
 - **Estima**: la recuperación por músculo (series de los últimos 3 días). Es una heurística, no una medición: úsala junto con el check-in.
 - **No sabe**: tu técnica, cuánto músculo ganas de verdad (sin imágenes médicas) ni tu recuperación real. Por eso la medida del brazo y las fotos.
+
+## 9. Que crezcan todos los músculos
+
+Esto es lo que usa el **Análisis** (Hoy → Análisis) para su plan hacia adelante. Nunca cambia tu programa: sugiere series extra con «+ Serie extra», solo si te recuperas bien.
+
+- **Músculos con poco volumen en el plan**: pantorrillas y aductores tienen 2-3 series por semana, a propósito, para no quitarle recuperación a lo demás. Si quieres que crezcan, 2-3 series extra de pantorrilla el Día B. En pantorrilla, las repeticiones parciales en la posición estirada hicieron crecer más el gemelo que las completas (Kassiano et al., 2023).
+- **Aductores**: la sentadilla profunda hizo crecer más los aductores y el glúteo mayor que la media sentadilla (Kubo et al., 2019). Bajar bien en la sentadilla y en la búlgara les da estímulo sin series extra.
+- **Proteína por comida**: ≈ 0.4 g/kg en 4 comidas es el reparto más estudiado (Schoenfeld y Aragon, 2018). Una comida con mucha proteína no se desperdicia: la respuesta dura más horas (Trommelen et al., 2023).
+- **Sueño**: perder horas de sueño empeora el rendimiento en casi todo tipo de ejercicio (Craven et al., 2022). Por eso el Análisis no sugiere series extra si tu sueño o tu readiness van bajos.
+
+## 10. Rendir mejor como atleta
+
+- **Potencia**: en atletas de deportes de combate, el entrenamiento pliométrico mejoró la fuerza máxima, el salto, los cambios de dirección y el rendimiento específico frente a no hacerlo, sin cambiar la composición corporal; la certeza es baja a moderada y la dosis mínima eficaz fue 2 sesiones por semana durante 4 semanas (Ojeda-Aravena et al., 2023).
+- **Kickboxing y pesas**: juntos no frenan la hipertrofia ni la fuerza máxima, pero sí pueden frenar la potencia si van en la misma sesión (Schumann et al., 2022). Mejor en días distintos o separados por varias horas.
+- **La app**: anota la distancia de los saltos; el Análisis compara tu mejor marca por sesión de las últimas 8 semanas.
+
+## 11. El Análisis: qué es y qué no
+
+- Es un analista **en tu iPhone, sin internet**: reglas basadas en estas referencias y estadística simple (promedios, pendientes de una recta) sobre tus registros reales. No es un chat ni un modelo de lenguaje.
+- Cada hallazgo dice con cuántos datos se hizo y qué tan seguro es (alta, media, baja). Sin datos suficientes se calla y te dice qué le falta.
+- Lo estimado (el ciclo 1 reconstruido del plan) nunca cuenta. Las asociaciones (por ejemplo, «rindes más tras dormir 8 h») son comparaciones de promedios, no causas.
 
 ## Referencias
 
@@ -91,4 +112,14 @@ Revisión de la evidencia hecha el 8 de diciembre de 2026, con foco en tu objeti
 - Schumann, M. et al., 2022. Compatibility of concurrent aerobic and strength training for skeletal muscle size and function. _Sports Medicine_ 52(3). [Artículo](https://link.springer.com/article/10.1007/s40279-021-01587-7).
 - Lundberg, T. R. et al., 2022. The effects of concurrent aerobic and strength training on muscle fiber hypertrophy. _Sports Medicine_ 52(10). [Artículo](https://link.springer.com/doi/10.1007/s40279-022-01688-x).
 - Morton, R. W. et al., 2018. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. _British Journal of Sports Medicine_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/28698222/).
+- Schoenfeld, B. J. y Aragon, A. A., 2018. How much protein can the body use in a single meal for muscle-building? Implications for daily protein distribution. _Journal of the International Society of Sports Nutrition_ 15. [PubMed](https://pubmed.ncbi.nlm.nih.gov/29497353/).
+- Trommelen, J. et al., 2023. The anabolic response to protein ingestion during recovery from exercise has no upper limit in magnitude and duration in vivo in humans. _Cell Reports Medicine_ 4(12). [PubMed](https://pubmed.ncbi.nlm.nih.gov/38118410/).
+- Kassiano, W. et al., 2023. Greater gastrocnemius muscle hypertrophy after partial range of motion training performed at long muscle lengths. _Journal of Strength and Conditioning Research_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/37015016/).
+- Kubo, K. et al., 2019. Effects of squat training with different depths on lower limb muscle volumes. _European Journal of Applied Physiology_ 119.
+- Craven, J. et al., 2022. Effects of acute sleep loss on physical performance: a systematic and meta-analytical review. _Sports Medicine_ 52.
+- Ojeda-Aravena, A. et al., 2023. A systematic review with meta-analysis on the effects of plyometric-jump training on the physical fitness of combat sport athletes. _Sports_ 11(2): 33. [Artículo](https://www.mdpi.com/2075-4663/11/2/33).
+- Levinson, C. A. et al., 2017. My Fitness Pal calorie tracker usage in the eating disorders. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/28843591/).
+- Simpson, C. C. y Mazzeo, S. E., 2017. Calorie counting and fitness tracking technology: associations with eating disorder symptomatology. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/28214452/).
+- Linardon, J. y Messer, M., 2019. My fitness pal usage in men: associations with eating disorder symptoms and psychosocial impairment. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30772765/).
+- ICBF, 2017. Caracterización y composición de 18 preparaciones tradicionales colombianas. Instituto Colombiano de Bienestar Familiar. [PDF](https://www.icbf.gov.co/system/files/caracterizacion-composicion-18-preparaciones-tradicionales-icbf1_0.pdf).
 - Kreider, R. B. et al., 2017. International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine. _Journal of the International Society of Sports Nutrition_.

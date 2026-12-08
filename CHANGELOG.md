@@ -2,6 +2,34 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.13.0] - 2026-12-08
+
+### Agregado
+
+- **Describir la comida**: en Registrar → Comida escribe lo que comiste ("arroz con pollo, ensalada y un jugo", "2 huevos con arepa", "almuerzo ejecutivo") y la app estima la proteína, con porciones caseras, rango, fuente (USDA, ICBF 2017 o receta típica) y las palabras que no reconoció. Sin pesar nada; se corrige con − / + y se puede volver a abrir. "Repetir" guarda de nuevo un plato en un toque, y hay Hoy/Ayer.
+- **Análisis** (Hoy → Análisis): un analista en el iPhone, sin internet, que revisa constancia, fuerza, potencia y kickboxing, músculos, brazos, cuerpo, comida y recuperación. Cada hallazgo dice qué haría, con cuántos datos y qué tan seguro es; sin datos suficientes dice qué le falta.
+- **Tendencias de 8 semanas** (series, básicos, peso, brazo, proteína, sueño, readiness, kickboxing).
+- **Tu plan hacia adelante**: series que el plan le da a cada músculo frente a 10-20 por semana, series extra concretas para los que se quedan cortos (solo si te recuperas bien, sin cambiar el programa) y una lista para el próximo ciclo, con referencias.
+- "Lo que veo" en Hoy: el hallazgo principal del Análisis.
+- Ajustes → Comida: "Solo proteína" (por defecto) o "Proteína y calorías".
+- Guía: cómo registrar sin pesar, por qué solo proteína, y tres secciones nuevas de ciencia (todos los músculos, atleta, qué es el Análisis).
+
+### Cambiado
+
+- La comida muestra **solo la proteína** por defecto, con "Mínimo cubierto. Lo demás, come tranquilo." Las calorías siguen guardadas y se pueden activar.
+- Los días con platos estimados no alimentan el modelo de calorías.
+- Progreso: los patrones pasan al Análisis.
+
+### Datos
+
+- Campos opcionales nuevos en las comidas (`estimated`, `items`, `veg`) y en ajustes (`nutritionMode`). Nada existente se modifica.
+
+### Pruebas
+
+- Estimador: conectores, platos compuestos, gramos y tamaños, palabras desconocidas, prioridad de tus comidas, valores de referencia.
+- Análisis: constancia, pendiente de fuerza, promedios por músculo con semanas completas, proteína sin calorías, dolor y sueño frenan las extras, plan hacia adelante, tendencias, sin datos no inventa.
+- E2E: describir un plato y corregir la porción; el Análisis abre sin datos; accesibilidad del Análisis.
+
 ## [0.12.0] - 2026-12-08
 
 ### Agregado

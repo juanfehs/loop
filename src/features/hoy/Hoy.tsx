@@ -7,6 +7,7 @@ import {
   useCycle1,
   useProgram,
   useSettings,
+  useShowKcal,
   useToday,
 } from '../../app/context';
 import { useDay, useEnergy, useTargets, useTrend } from '../../app/hooks';
@@ -27,6 +28,7 @@ import {
 } from './TrainCards';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
+import { AnalysisPeek } from '../analisis/Peek';
 import { DayRow, headlineOf, ReadinessHero, type DayHeadline } from './Home';
 import {
   Cycle1TodayCard,
@@ -56,7 +58,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const slots = training.slots;
   const bottleMl = useBottleMl();
   const creatineG = useCreatineG();
-  const energy = useEnergy(today);
+  const showKcal = useShowKcal();
+  const energyModel = useEnergy(today);
+  const energy = showKcal ? energyModel : undefined;
   const kcalToday = Math.round(day.entries.reduce((a, e) => a + (e.kcal ?? 0), 0));
   const transition = useTransition(today);
   const c1 = useCycle1();
@@ -227,7 +231,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           />
           <DayRow
             label="Proteína"
-            value={Math.round(day.protein)}
+            value={`${day.entries.some((e) => e.estimated) ? '≈ ' : ''}${Math.round(day.protein)}`}
             of={`/ ${targets.protein[0]} g`}
             pct={day.protein / targets.protein[0]}
             aria={`Proteína: ${Math.round(day.protein)} / ${targets.protein[0]} g`}
@@ -272,9 +276,14 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         </ul>
       </section>
 
+      <AnalysisPeek />
+
       <SuggestionsCard />
 
       <nav className="flex flex-wrap gap-2" aria-label="Más">
+        <Link to="/analisis" className="chip gap-1.5">
+          <Icon name="bolt" size={16} /> Análisis
+        </Link>
         <Link to="/progreso" className="chip gap-1.5">
           <Icon name="chart" size={16} /> Músculos
         </Link>

@@ -190,7 +190,10 @@ export const CSV_TABLES = {
       'readiness',
     ],
   },
-  comidas: { label: 'Comidas', cols: ['id', 'date', 'meal', 'text', 'qty', 'proteinG', 'kcal'] },
+  comidas: {
+    label: 'Comidas',
+    cols: ['id', 'date', 'meal', 'text', 'qty', 'proteinG', 'kcal', 'estimated', 'veg'],
+  },
 } as const;
 export type CsvTable = keyof typeof CSV_TABLES;
 

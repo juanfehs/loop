@@ -37,6 +37,8 @@ export interface Settings {
   creatineG?: number;
   /** Tu termo o botella (ml) para el botón rápido de agua. Por defecto 600. */
   bottleMl?: number;
+  /** Qué mostrar de la comida: solo proteína (por defecto, sin contar calorías) o también calorías. */
+  nutritionMode?: 'proteina' | 'completo';
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;
@@ -161,6 +163,12 @@ export interface FoodEntry extends Demo {
   qty: number;
   proteinG: number;
   kcal?: number;
+  /** Estimado desde una descripción (sin pesar): no enseña al modelo de energía. */
+  estimated?: boolean;
+  /** Lo que se reconoció en la descripción, para poder corregirlo. */
+  items?: { key: string; qty: number }[];
+  /** El plato llevaba verdura o fruta. */
+  veg?: boolean;
 }
 
 export interface Checkin extends Demo {

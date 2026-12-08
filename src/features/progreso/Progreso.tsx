@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   useCalendar,
   useCycle1Record,
   useLoadAdjustments,
   useProgram,
   useSettings,
+  useShowKcal,
   useToday,
 } from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
 import {
-  computeInsights,
   e1rmSeries,
   goalE1rm,
   loadEntries,
@@ -55,7 +55,7 @@ import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
 import { Musculos } from './Musculos';
-import { Empty, Info, Page, Section } from '../../ui/ui';
+import { Empty, Icon, Info, Page, Section } from '../../ui/ui';
 
 type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
 const TABS: [Tab, string][] = [
@@ -108,7 +108,7 @@ export default function Progreso() {
           {tab === 'nutricion' && <Nutricion data={data} />}
           {tab === 'recuperacion' && <Recuperacion data={data} />}
           {tab === 'volumen' && <Volumen data={data} />}
-          <Insights data={data} />
+          <Insights />
         </div>
       )}
     </Page>
@@ -439,6 +439,7 @@ function lastDays(today: DayKey, n: number) {
 
 function Nutricion({ data }: { data: AllData }) {
   const program = useProgram();
+  const showKcal = useShowKcal();
   const cal = useCalendar();
   const today = useToday();
   const { series } = useTrend(today);
@@ -473,7 +474,14 @@ function Nutricion({ data }: { data: AllData }) {
   }
   return (
     <>
-      <EnergySection />
+      {showKcal ? (
+        <EnergySection />
+      ) : (
+        <p className="px-1 text-sm text-muted">
+          Calorías ocultas: aquí solo cuenta la proteína. Si algún día quieres contarlas, actívalas en Ajustes
+          → Comida.
+        </p>
+      )}
       <Section
         title="Proteína diaria (28 días)"
         right={
@@ -712,34 +720,17 @@ function Volumen({ data }: { data: AllData }) {
   );
 }
 
-function Insights({ data }: { data: AllData }) {
-  const program = useProgram();
-  const adjs = useLoadAdjustments();
-  const list = useMemo(() => computeInsights(program, data, adjs), [program, data, adjs]);
+function Insights() {
   return (
-    <Section
-      title="Hallazgos con tus datos"
-      right={
-        <Info>
-          <p>
-            Diferencias de promedios entre grupos (por ejemplo, noches de 7.5 h o más contra menos). Solo se
-            muestran con al menos 6 pares de datos y 3 en cada grupo.
-          </p>
-          <p>Son asociaciones con pocos datos, no causas.</p>
-        </Info>
-      }
-    >
-      {list.length ? (
-        <ul className="space-y-2">
-          {list.map((i) => (
-            <li key={i.id} className="rounded-2xl bg-surface p-3 text-sm">
-              {i.text}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty>Todavía no hay suficientes datos (mínimo 6 pares) para mostrar hallazgos honestos.</Empty>
-      )}
-    </Section>
+    <Link to="/analisis" className="card flex items-center gap-3">
+      <span className="flex-1">
+        <span className="hud-label">Análisis profundo</span>
+        <span className="mt-1 block font-semibold">Hallazgos, tendencias y tu plan hacia adelante</span>
+        <span className="block text-xs text-muted">
+          Revisa todos tus datos en el iPhone y dice qué ajustar.
+        </span>
+      </span>
+      <Icon name="next" size={18} className="shrink-0 text-muted" />
+    </Link>
   );
 }

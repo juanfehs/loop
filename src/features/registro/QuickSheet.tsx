@@ -1,14 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useBottleMl, useCreatineG, useToday } from '../../app/context';
+import { useBottleMl, useCreatineG, useShowKcal, useToday } from '../../app/context';
 import { useDay, useEnergy, useTargets } from '../../app/hooks';
-import { db, type Food } from '../../data/db';
+import { db, type Food, type FoodEntry } from '../../data/db';
 import { addWater, logFood, patchDaily, setFoodKcal, undoWater, uniqueFoods } from '../../data/repo';
-import { parseNum, timeOf } from '../../domain/dates';
+import { addDays, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
 import { sRPE } from '../../domain/training';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
+
+import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
 const Scanner = lazy(() => import('./Scanner'));
 
@@ -401,12 +403,16 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
 
 function FoodPanel() {
   const today = useToday();
-  const { entries, protein, daily } = useDay(today);
+  const yesterday = addDays(today, -1);
+  const [date, setDate] = useState<DayKey>(today);
+  const { entries, protein, daily } = useDay(date);
   const { protein: target } = useTargets(today);
+  const showKcal = useShowKcal();
   const energy = useEnergy(today);
   const kcal = entries.reduce((a, e) => a + (e.kcal ?? 0), 0);
   const noKcal = entries.filter((e) => e.kcal === undefined).length;
-  const [tab, setTab] = useState<'rapido' | 'buscar' | 'crear' | 'escanear'>('rapido');
+  const [tab, setTab] = useState<'describir' | 'buscar' | 'crear' | 'escanear'>('describir');
+  const [editing, setEditing] = useState<FoodEntry | null>(null);
   const foods = useLiveQuery(async () => uniqueFoods(await db.foods.toArray()), []) ?? [];
   const recentIds =
     useLiveQuery(async () => {
@@ -420,101 +426,110 @@ function FoodPanel() {
     .filter((f): f is Food => !!f && f.source !== 'plantilla');
 
   const add = async (f: Food) => {
-    await logFood(today, f.id!);
-    toast(`${f.name}: +${f.proteinG} g${f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ''}`, {
-      label: 'Deshacer',
-      run: async () => {
-        const last = await db.foodEntries.where('date').equals(today).last();
-        if (last?.id) await db.foodEntries.delete(last.id);
+    await logFood(date, f.id!);
+    toast(
+      `${f.name}: +${f.proteinG} g${showKcal && f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ''}`,
+      {
+        label: 'Deshacer',
+        run: async () => {
+          const last = await db.foodEntries.where('date').equals(date).last();
+          if (last?.id) await db.foodEntries.delete(last.id);
+        },
       },
-    });
+    );
   };
 
   return (
     <>
-      <p className="num text-center text-2xl font-bold">
-        {Math.round(protein)}{' '}
-        <span className="text-base text-muted">
-          / {target[0]}-{target[1]} g de proteína
-        </span>
-      </p>
-      <p className="num -mt-2 text-center text-sm text-muted">
-        {Math.round(kcal)} kcal
-        {energy && (
-          <>
-            {' '}
-            de {energy.target[0]}-{energy.target[1]} (meta{' '}
-            {energy.confidence === 'baja' ? 'aproximada' : 'aprendida'})
-          </>
-        )}
-        {noKcal > 0 && ` · ${noKcal} sin kcal`}
-      </p>
-      <div role="tablist" className="segmented">
+      <div role="group" aria-label="Día" className="segmented">
         {(
           [
-            ['rapido', 'Rápido'],
-            ['buscar', 'Biblioteca'],
-            ['crear', 'Crear'],
-            ['escanear', 'Escanear'],
+            [today, 'Hoy'],
+            [yesterday, 'Ayer'],
           ] as const
-        ).map(([k, l]) => (
+        ).map(([d, l]) => (
           <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
+            key={d}
+            aria-pressed={date === d}
             className="min-h-[44px]"
-            onClick={() => setTab(k)}
+            onClick={() => {
+              setDate(d);
+              setEditing(null);
+            }}
           >
             {l}
           </button>
         ))}
       </div>
-      {tab === 'rapido' && (
-        <div className="space-y-3">
-          <FoodList title="Mis comidas" foods={templates} onAdd={add} />
-          {favs.length > 0 && <FoodList title="Favoritos" foods={favs} onAdd={add} />}
-          {recents.length > 0 && <FoodList title="Recientes" foods={recents} onAdd={add} />}
-        </div>
+      <ProteinStatus
+        protein={protein}
+        target={target}
+        showIdeas={date === today}
+        estimated={entries.some((e) => e.estimated)}
+      />
+      {showKcal && (
+        <p className="num -mt-1 text-center text-sm text-muted">
+          {Math.round(kcal)} kcal
+          {energy && (
+            <>
+              {' '}
+              de {energy.target[0]}-{energy.target[1]} (meta{' '}
+              {energy.confidence === 'baja' ? 'aproximada' : 'aprendida'})
+            </>
+          )}
+          {noKcal > 0 && ` · ${noKcal} sin kcal`}
+        </p>
       )}
-      {tab === 'buscar' && <Library foods={foods} onAdd={add} />}
-      {tab === 'crear' && <CreateFood onCreated={() => setTab('rapido')} />}
-      {tab === 'escanear' && (
-        <Suspense fallback={<p className="text-muted">Abriendo cámara…</p>}>
-          <Scanner onDone={() => setTab('rapido')} />
-        </Suspense>
-      )}
-      {entries.length > 0 && (
-        <section>
-          <h3 className="mb-1 text-sm font-bold uppercase text-muted">Hoy</h3>
-          <ul className="divide-y divide-line">
-            {entries.map((e) => (
-              <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
-                <span className="num w-12 text-muted">{timeOf(e.ts)}</span>
-                <span className="flex-1">
-                  {e.text}
-                  {e.qty !== 1 && ` ×${e.qty}`}
-                </span>
-                <span className="num text-right font-semibold">
-                  {e.proteinG} g
-                  <span className="block text-xs font-normal text-muted">
-                    {e.kcal !== undefined ? `${e.kcal} kcal` : 'sin kcal'}
-                  </span>
-                </span>
-                <button
-                  className="btn-ghost btn-sm"
-                  aria-label={`Borrar ${e.text}`}
-                  onClick={() => db.foodEntries.delete(e.id!)}
-                >
-                  <Icon name="trash" size={16} />
-                </button>
-              </li>
+      {editing ? (
+        <DescribeFood date={date} editing={editing} onDone={() => setEditing(null)} />
+      ) : (
+        <>
+          <div role="tablist" className="segmented">
+            {(
+              [
+                ['describir', 'Describir'],
+                ['buscar', 'Biblioteca'],
+                ['crear', 'Crear'],
+                ['escanear', 'Escanear'],
+              ] as const
+            ).map(([k, l]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={tab === k}
+                className="min-h-[44px] !px-1.5"
+                onClick={() => setTab(k)}
+              >
+                {l}
+              </button>
             ))}
-          </ul>
+          </div>
+          {tab === 'describir' && (
+            <div className="space-y-4">
+              <DescribeFood date={date} />
+              <RepeatMeals date={date} />
+              <FoodList title="Mis comidas" foods={templates} onAdd={add} />
+              {favs.length > 0 && <FoodList title="Favoritos" foods={favs} onAdd={add} />}
+              {recents.length > 0 && <FoodList title="Recientes" foods={recents} onAdd={add} />}
+            </div>
+          )}
+          {tab === 'buscar' && <Library foods={foods} onAdd={add} />}
+          {tab === 'crear' && <CreateFood onCreated={() => setTab('describir')} />}
+          {tab === 'escanear' && (
+            <Suspense fallback={<p className="text-muted">Abriendo cámara…</p>}>
+              <Scanner onDone={() => setTab('describir')} />
+            </Suspense>
+          )}
+        </>
+      )}
+      <DayEntries entries={entries} title={date === today ? 'Hoy' : 'Ayer'} onEdit={setEditing} />
+      {showKcal && entries.length > 0 && (
+        <section>
           <button
             className="mt-2 flex min-h-[48px] w-full items-center gap-3 rounded-2xl bg-surface px-3 text-left text-sm"
             aria-pressed={daily?.foodComplete === true}
             onClick={() =>
-              patchDaily(today, { foodComplete: daily?.foodComplete === true ? undefined : true })
+              patchDaily(date, { foodComplete: daily?.foodComplete === true ? undefined : true })
             }
           >
             <span
@@ -524,9 +539,10 @@ function FoodPanel() {
               {daily?.foodComplete && <Icon name="check" size={14} />}
             </span>
             <span className="flex-1">
-              <b>Ya registré todo lo de hoy</b>
+              <b>Ya registré todo lo de {date === today ? 'hoy' : 'ayer'}</b>
               <span className="block text-xs text-muted">
-                Los días completos (y con kcal) son los que le enseñan al modelo cuánto gastas.
+                Los días completos con kcal de etiqueta o pesadas le enseñan al modelo cuánto gastas; los
+                platos estimados no.
               </span>
             </span>
           </button>
@@ -543,6 +559,7 @@ function FoodPanel() {
 }
 
 function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd: (f: Food) => void }) {
+  const showKcal = useShowKcal();
   return (
     <section>
       <h3 className="mb-1 text-sm font-bold uppercase text-muted">{title}</h3>
@@ -557,7 +574,7 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
                 <span className="block font-semibold">{f.name}</span>
                 <span className="block text-xs text-muted">
                   {f.portion}
-                  {f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal'}
+                  {showKcal && (f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal')}
                 </span>
               </span>
               <span className="num font-bold text-accent-text">+{f.proteinG} g</span>
@@ -570,6 +587,7 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
 }
 
 function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) {
+  const showKcal = useShowKcal();
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Food | null>(null);
   const [k, setK] = useState('');
@@ -599,23 +617,25 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
                 <span className="block font-semibold">{f.name}</span>
                 <span className="block text-xs text-muted">
                   {f.portion}
-                  {f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal'}
+                  {showKcal && (f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal')}
                   {f.source === 'openfoodfacts' && ' · Open Food Facts'}
                   {f.pending && ' · pendiente de completar'}
                 </span>
               </span>
               <span className="num font-bold">{f.proteinG} g</span>
             </button>
-            <button
-              className="btn-ghost btn-sm"
-              aria-label={`kcal de ${f.name}`}
-              onClick={() => {
-                setEdit(f);
-                setK(f.kcal !== undefined ? String(f.kcal) : '');
-              }}
-            >
-              <Icon name="edit" size={18} />
-            </button>
+            {showKcal && (
+              <button
+                className="btn-ghost btn-sm"
+                aria-label={`kcal de ${f.name}`}
+                onClick={() => {
+                  setEdit(f);
+                  setK(f.kcal !== undefined ? String(f.kcal) : '');
+                }}
+              >
+                <Icon name="edit" size={18} />
+              </button>
+            )}
             <button
               className="btn-ghost btn-sm"
               aria-label={f.favorite ? `Quitar ${f.name} de favoritos` : `Marcar ${f.name} como favorito`}

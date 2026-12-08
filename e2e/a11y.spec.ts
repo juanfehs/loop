@@ -13,6 +13,7 @@ const PAGES = [
   '#/revision',
   '#/checkin',
   '#/fotos',
+  '#/analisis',
 ];
 
 test('axe: sin violaciones graves ni críticas en las pantallas principales', async ({ page }) => {
@@ -51,4 +52,32 @@ test('agua en 2 toques desde Hoy', async ({ page }) => {
   await page.getByRole('button', { name: /^Registrar agua/ }).click();
   await page.getByRole('button', { name: '+500', exact: true }).click();
   await expect(page.getByRole('img', { name: /Agua: 0\.5 \// })).toBeVisible();
+});
+
+test('describir un plato estima la proteína, sin pesar ni mostrar calorías', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: 'Registro rápido' }).click();
+  await page.getByRole('button', { name: 'Comida', exact: true }).click();
+  await page.getByLabel('¿Qué comiste?').fill('3 huevos con arepa y un vaso de leche');
+  const est = page.getByRole('region', { name: 'Estimación del plato' });
+  await expect(est).toContainText('Huevo');
+  await expect(est).toContainText('Leche');
+  await expect(est).not.toContainText('kcal');
+  await page.getByRole('button', { name: 'Más Huevo' }).click();
+  await expect(est).toContainText('3½ huevos');
+  await page.getByRole('button', { name: /^Guardar · ≈ \d+ g/ }).click();
+  await expect(page.getByText(/Guardado: ≈ \d+ g de proteína/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Corregir 3 huevos con arepa/ })).toBeVisible();
+});
+
+test('el análisis abre sin datos y dice qué le falta', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: 'Análisis', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Análisis', level: 1 })).toBeVisible();
+  await expect(page.getByText('Lo que aún no puedo ver')).toBeVisible();
+  await expect(page.getByText(/Comida: escribe lo que comes 4 días/)).toBeVisible();
 });
