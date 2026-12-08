@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
@@ -36,6 +36,10 @@ export interface TrainingState {
   stimulus: MuscleWeek[];
   /** Carga reciente por músculo (últimos 3 días). */
   fatigue: Record<string, number>;
+  /** Hubo sesión de gimnasio real ayer (de cualquier ciclo). */
+  gymYesterday: boolean;
+  /** Músculos principales de la sesión que harías hoy (vacío fuera del ciclo). */
+  sessionMuscles: string[];
 }
 
 /**
@@ -60,7 +64,13 @@ export function useTraining(today: DayKey): TrainingState {
     return { sessions, sets: sets.filter((s) => isReal(s)), checkin, daily };
   }, [prevMonday, sunday, setsFrom, today]);
   return useMemo(() => {
-    const empty: TrainingState = { slots: [], stimulus: [], fatigue: {} };
+    const empty: TrainingState = {
+      slots: [],
+      stimulus: [],
+      fatigue: {},
+      gymYesterday: false,
+      sessionMuscles: [],
+    };
     if (!cal || !data) return empty;
     const ex = program.exercises;
     const stimSets: StimSet[] = data.sets.map((s) => ({
@@ -69,7 +79,12 @@ export function useTraining(today: DayKey): TrainingState {
       rir: s.rir,
     }));
     const fatigue = muscleFatigue(stimSets, today, ex);
-    if (weekOf(today, cal.cfg, cal.timeline).status !== 'active') return { ...empty, fatigue };
+    const withSets = new Set(data.sets.map((s) => s.sessionId));
+    const gymDates = data.sessions
+      .filter((s) => isReal(s) && (s.status === 'done' || withSets.has(s.id!)))
+      .map((s) => s.date);
+    const gymYesterday = gymDates.includes(addDays(today, -1));
+    if (weekOf(today, cal.cfg, cal.timeline).status !== 'active') return { ...empty, fatigue, gymYesterday };
     const c2 = data.sessions.filter((s) => cycleOf(s) === C2);
     const slots = weekSlots(today, cal.cfg, c2);
     const prev = weekSlots(prevMonday, cal.cfg, c2);
@@ -82,10 +97,6 @@ export function useTraining(today: DayKey): TrainingState {
       pendingRows: slots.filter((s) => !s.doneId).flatMap(rowsOf),
       exercises: ex,
     });
-    const withSets = new Set(data.sets.map((s) => s.sessionId));
-    const gymDates = data.sessions
-      .filter((s) => isReal(s) && (s.status === 'done' || withSets.has(s.id!)))
-      .map((s) => s.date);
     const sessionVolume: Partial<Record<DayId, Record<string, number>>> = {};
     for (const s of slots) sessionVolume[s.day] = volumeOfRows(rowsOf(s), ex);
     const coach = coachToday({
@@ -102,7 +113,9 @@ export function useTraining(today: DayKey): TrainingState {
       sessionVolume,
       rules: program.progressionRules,
     });
-    return { slots, coach, stimulus, fatigue };
+    const target = coach?.slot ?? slots.find((s) => !s.doneId);
+    const sessionMuscles = target ? topMuscles(rowsOf(target), ex) : [];
+    return { slots, coach, stimulus, fatigue, gymYesterday, sessionMuscles };
   }, [cal, data, program, adjs, today, monday, prevMonday]);
 }
 
@@ -116,14 +129,14 @@ const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
 export const startPath = (s: WeekSlot, today: DayKey) =>
   s.date === today ? '/entreno/hoy' : `/entreno/hacer/${s.week}/${s.day}`;
 
-const VERDICT: Record<Verdict, { icon: string; label: string; cls: string }> = {
+export const VERDICT: Record<Verdict, { icon: string; label: string; cls: string }> = {
   entrena: { icon: 'play', label: 'Entrena', cls: 'bg-ok/15 text-ok' },
   suave: { icon: 'heart', label: 'Suave', cls: 'bg-warn/15 text-warn' },
   descansa: { icon: 'moon', label: 'Descansa', cls: 'bg-[#0A84FF]/15 text-[#0A84FF] dark:text-[#64B5FF]' },
   hecho: { icon: 'check', label: 'Hecho', cls: 'bg-ok/15 text-ok' },
 };
 
-const SOURCE: Record<string, string> = {
+export const SOURCE: Record<string, string> = {
   programa: 'Programa',
   'check-in': 'Check-in',
   'tus datos': 'Tus datos',
@@ -163,6 +176,9 @@ function CoachHeader({ coach }: { coach: CoachResult }) {
   );
 }
 
+/** En Hoy la tarjeta va compacta: la recomendación ya está arriba y el detalle, en la sesión. */
+export const CompactTrain = createContext(false);
+
 /**
  * Tu entreno de la semana: las 3 sesiones a la vista; empiezas la que quieras, cuando quieras.
  * Arriba, la recomendación del día.
@@ -192,6 +208,7 @@ export function GymCard({
   const c2Adjs = useLoadAdjustments();
   const program = programOverride ?? c2;
   const adjs = programOverride ? [] : c2Adjs;
+  const compact = useContext(CompactTrain);
   const [pick, setPick] = useState<DayId | null>(null);
   const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
   const slot = slots.find((s) => s.day === pick) ?? fallback;
@@ -209,7 +226,7 @@ export function GymCard({
   const calm = coach && (coach.verdict === 'descansa' || coach.verdict === 'hecho');
   return (
     <section className="card space-y-4" aria-label="Tu entreno">
-      {coach && <CoachHeader coach={coach} />}
+      {coach && !compact && <CoachHeader coach={coach} />}
       {head}
       <div>
         <div className="mb-2 flex items-baseline justify-between text-sm">
@@ -255,7 +272,7 @@ export function GymCard({
           {focus.length > 0 && <> · Foco: {focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}</>}
         </p>
       </div>
-      <ul className="space-y-1 text-sm">
+      <ul className={`space-y-1 text-sm ${compact ? 'hidden' : ''}`}>
         {[...mains].map(([name, presc]) => (
           <li key={name} className="flex justify-between gap-2">
             <span>{name}</span>
@@ -381,12 +398,15 @@ export function PreCycleTrainCard({ today }: { today: DayKey }) {
 }
 
 /** "Aún no empiezo kickboxing": esos días pasan a descanso hasta la fecha que elijas. */
-export function KickboxingNotYet({ today }: { today: DayKey }) {
+export function KickboxingNotYet({ today, quiet = false }: { today: DayKey; quiet?: boolean }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(addDays(mondayOf(today), 7));
   return (
     <>
-      <button className="btn-ghost btn-sm" onClick={() => setOpen(true)}>
+      <button
+        className={quiet ? 'min-h-[44px] text-sm font-semibold text-muted' : 'btn-ghost btn-sm'}
+        onClick={() => setOpen(true)}
+      >
         Aún no empiezo kickboxing
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="¿Cuándo empiezas kickboxing?">

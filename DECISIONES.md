@@ -294,3 +294,38 @@ Pedido (8 de diciembre): "deja la opcion de agregar series extra al entreno, dej
 ### Datos
 
 - Dos campos nuevos opcionales (`extra` en las series, `prevStartDate` en ajustes) y la columna `extra` en el CSV de series. Nada se borra solo: borrar es siempre una acción tuya, con confirmación y deshacer.
+
+## v0.12.0: Hoy limpio, con disponibilidad para gym y kickboxing
+
+Pedido (8 de diciembre): "una pestaña de inicio más limpia… con la recomendación del día, como porcentaje de disponibilidad para entrenar gym o kickboxing… el resumen de las cosas del día como agua y creatina… y una parte para el inicio rápido de entreno… futurista… super clean… que no sea sobreestimulante".
+
+### Estructura
+
+Hoy queda en tres partes, en este orden, y el detalle se abre a un toque:
+
+1. **Disponibilidad** ("Hoy para ti"): dos medidores, Gym y Kickboxing, con el % y el nivel en palabras (Alta, Media, Baja). Debajo, la recomendación del día en una sola línea (veredicto, título y la primera razón). "Por qué" (o tocar un medidor) abre **Tu día, explicado**: todas las razones con su fuente, de qué se compone cada % y cómo se calcula.
+2. **Entreno rápido**: la tarjeta de la semana en modo compacto (A/B/C, nombre, duración, foco y el botón de empezar; sin la lista de ejercicios ni la recomendación repetida) y una fila de kickboxing (registrar la clase y el reloj de rounds).
+3. **Tu día**: filas con barra fina para agua (con +600 ml a un toque), creatina (marcar a un toque), proteína, calorías, sueño y peso. Tocar una fila abre su registro.
+
+Al final, accesos discretos (Músculos, Revisión, Fotos, Reloj) y el aviso de respaldo en una línea.
+
+### Disponibilidad: cómo se calcula
+
+- **Sin check-in no hay número.** Se muestra "Sin check-in" y un botón para hacerlo (30 s). No se inventa un % con datos parciales.
+- Parte del **puntaje del check-in** (0-100, el mismo de siempre: sueño, dolor, estrés, ganas, articulaciones y sparring de ayer).
+- **Gym** resta: músculos principales de la sesión que harías hoy aún cargados −15 (o recuperándose −5), según la heurística de recuperación de la v0.9; y gimnasio ayer −15 (regla del programa: no juntar dos días).
+- **Kickboxing** resta: rodilla o lumbar > 3/10 −10 (patadas, giros y desplazamientos las cargan) y piernas cargadas por el gimnasio −10 (o −5 si se recuperan).
+- Niveles con los mismos cortes del check-in: **alta** desde 75 %, **media** desde 55 %, **baja** debajo. El consejo de gym usa los mensajes del check-in del programa; el de kickboxing es conservador (clase normal / técnica y saco, sparring suave o nada / solo técnica suave).
+- Los puntos que se restan son una decisión mía, a propósito simples y redondos, y están escritos en la app ("Cómo se calcula"). Es una heurística de autorregulación, no una medición ni una evaluación médica, y la app lo dice.
+- Se quitó el nivel "descansa" del %: el programa con check-in rojo no manda a descansar, manda a entrenar más suave. Descansar o no lo dice la recomendación (reglas del programa), no el %.
+
+### Diseño "futurista, pero tranquilo"
+
+- Rótulos pequeños en mayúsculas espaciadas y gris; números grandes con cifras tabulares; un brillo muy suave arriba de la tarjeta principal; separadores que se desvanecen.
+- **Pocos colores**: verde, ámbar o rojo solo para el nivel de disponibilidad, y siempre con la palabra al lado. Las barras de "Tu día" van todas en el mismo tono (antes eran 4 anillos de colores distintos). Sin animaciones salvo el llenado, que respeta "reducir movimiento".
+- Se sacaron de Hoy: el mapa de estímulo (está en Progreso → Músculos), el campo de peso con teclado (ahora es una fila que abre el registro), la lista de ejercicios de la sesión (está al abrirla) y los consejos repetidos.
+- El nombre accesible de cada medidor es su texto visible ("Gym 83 % Alta"), como pide WCAG 2.5.3; la prueba de accesibilidad lo revisa.
+
+### Datos
+
+- No hay campos nuevos: todo se calcula de lo que ya tienes.

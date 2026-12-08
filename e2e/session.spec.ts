@@ -104,9 +104,15 @@ test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ 
   await dismissOverlays(page);
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await expect(card.getByText('0/3 hechas')).toBeVisible();
-  await expect(card.getByText('Entrena hoy: Día A')).toBeVisible();
+  // La recomendación va arriba, en una línea; el porqué completo, a un toque.
+  const hero = page.getByRole('region', { name: 'Hoy para ti' });
+  await expect(hero.getByText('Entrena hoy: Día A')).toBeVisible();
+  await hero.getByRole('button', { name: 'Por qué', exact: true }).click();
   // Quedan 3 y 2 días: la recomendación lo dice.
-  await expect(card.getByText(/no alcanzas todas sin juntar días/)).toBeVisible();
+  await expect(
+    page.getByRole('dialog', { name: 'Tu día, explicado' }).getByText(/no alcanzas todas sin juntar días/),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // Cualquiera de las 3: la C.
   await card.getByRole('radio', { name: 'Día C' }).click();
@@ -122,7 +128,7 @@ test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ 
 
   // De vuelta en Hoy, la sesión abierta se puede continuar.
   await page.goto('./#/');
-  await expect(card.getByText('Continúa el Día C')).toBeVisible();
+  await expect(hero.getByText('Continúa el Día C')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Continuar entreno' })).toBeVisible();
 });
 
@@ -158,7 +164,9 @@ test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arr
   await expect(page.getByText(/Semana 1/).first()).toBeVisible();
 
   await page.goto('./#/');
-  await expect(card.getByText('Continúa el Día B')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Hoy para ti' }).getByText('Continúa el Día B'),
+  ).toBeVisible();
 });
 
 test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1', async ({ page }) => {
@@ -336,4 +344,46 @@ test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio',
   await expect(page).toHaveURL(/#\/$/);
   // Vuelve la pretemporada: empezar un entreno pide otra vez arrancar el ciclo.
   await expect(card.getByRole('button', { name: 'Empezar entreno' })).toBeVisible();
+});
+
+test('Hoy limpio: disponibilidad con el check-in, entreno rápido y tu día', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const hero = page.getByRole('region', { name: 'Hoy para ti' });
+  // Sin check-in no hay número.
+  await expect(hero.getByRole('button', { name: /^Gym Sin check-in/ })).toBeVisible();
+  await expect(hero.getByRole('button', { name: /^Kickboxing Sin check-in/ })).toBeVisible();
+
+  await hero.getByRole('link', { name: 'Check-in de 30 s para ver tu %' }).click();
+  await page.getByLabel('Horas de sueño').fill('8');
+  for (const [g, v] of [
+    ['Calidad del sueño', '5'],
+    ['Dolor muscular', '1'],
+    ['Estrés', '1'],
+    ['Ganas de entrenar', '5'],
+  ])
+    await page.getByRole('group', { name: g }).getByRole('button', { name: v, exact: true }).click();
+  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar check-in' }).click();
+  await page.goto('./#/');
+
+  await expect(hero.getByRole('button', { name: /^Gym 100 % Alta/ })).toBeVisible();
+  await expect(hero.getByRole('button', { name: /^Kickboxing 100 % Alta/ })).toBeVisible();
+  await hero.getByRole('button', { name: /^Gym 100 %/ }).click();
+  const why = page.getByRole('dialog', { name: 'Tu día, explicado' });
+  await expect(why.getByText('Tu check-in de hoy').first()).toBeVisible();
+  await expect(why.getByText('Cómo se calcula')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Entreno rápido: la sesión de hoy a un toque.
+  const quick = page.getByRole('region', { name: 'Entreno rápido' });
+  await expect(quick.getByRole('link', { name: 'Empezar entreno' })).toBeVisible();
+
+  // Tu día: creatina en 1 toque.
+  const day = page.getByRole('region', { name: 'Tu día' });
+  const creatine = day.getByRole('button', { name: 'Marcar creatina tomada' });
+  await creatine.click();
+  await expect(creatine).toHaveAttribute('aria-pressed', 'true');
+  await expect(day.getByText(/\d+ g/).first()).toBeVisible();
 });

@@ -2,6 +2,24 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-12-08
+
+### Agregado
+
+- **Disponibilidad** en Hoy: % para gym y para kickboxing (alta, media, baja) a partir de tu check-in, de los músculos aún cargados y de si entrenaste gym ayer. Sin check-in no hay número. "Por qué" muestra de qué se compone y cómo se calcula.
+- **Entreno rápido**: la sesión de la semana compacta y una fila de kickboxing (registrar clase y reloj de rounds).
+- **Tu día**: agua (+600 ml a un toque), creatina, proteína, calorías, sueño y peso en filas con barra fina.
+
+### Cambiado
+
+- Hoy, rediseñado: más limpio, pocos colores y el detalle a un toque. La recomendación del día va arriba en una línea.
+- El mapa de estímulo ya no está en Hoy (sigue en Progreso → Músculos).
+
+### Pruebas
+
+- Disponibilidad: sin check-in no hay número, cortes, restas de gym (músculos de la sesión, gym ayer) y de kickboxing (articulaciones, piernas), y nunca baja de 0.
+- E2E: Hoy con check-in (medidores, porqué, entreno rápido y creatina en 1 toque); accesibilidad de los medidores.
+
 ## [0.11.0] - 2026-12-08
 
 ### Agregado

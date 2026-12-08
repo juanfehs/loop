@@ -343,7 +343,7 @@ export function RegisterC1Button({ week, day }: { week: number; day: DayId }) {
  * Entre ciclos: una sola tarjeta "Tu entreno" para terminar la última semana del ciclo 1 o empezar el
  * ciclo 2. Si al ciclo 1 le falta registrar algo, se abre ahí.
  */
-function TransitionTrain({ today }: { today: DayKey }) {
+export function TransitionTrain({ today }: { today: DayKey }) {
   const c1 = useCycle1();
   const rec = useCycle1Record();
   const c1Slots = useC1WeekSlots();
