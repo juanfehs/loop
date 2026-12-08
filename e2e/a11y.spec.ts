@@ -36,6 +36,14 @@ test('axe: sin violaciones graves ni críticas en las pantallas principales', as
   expect(problems, problems.join('\n')).toEqual([]);
 });
 
+test('el termo de 600 ml en 1 toque desde Hoy', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: /\+600 ml · termo/ }).click();
+  await expect(page.getByRole('img', { name: /Agua: 0\.6 \// })).toBeVisible();
+});
+
 test('agua en 2 toques desde Hoy', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);

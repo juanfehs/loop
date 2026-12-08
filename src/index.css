@@ -50,6 +50,18 @@
   --glow-2: rgba(90, 140, 255, 0.35);
   --glow-3: rgba(52, 199, 160, 0.28);
   --glow-4: rgba(175, 110, 255, 0.3);
+
+  /* Mapa del cuerpo: un solo tono por escala; en claro, más estímulo = más oscuro. */
+  --body-neutral: rgba(60, 60, 67, 0.1);
+  --body-gap: rgb(242 242 247);
+  --heat-0: rgba(60, 60, 67, 0.2);
+  --heat-1: #ffe0c2;
+  --heat-2: #ffb97a;
+  --heat-3: #f2843a;
+  --heat-4: #b84d10;
+  --rec-0: rgba(60, 60, 67, 0.2);
+  --rec-1: #ffb0a6;
+  --rec-2: #c9302a;
   color-scheme: light;
 }
 
@@ -80,6 +92,18 @@
   --glow-2: rgba(56, 104, 255, 0.34);
   --glow-3: rgba(24, 190, 150, 0.22);
   --glow-4: rgba(150, 76, 255, 0.3);
+
+  /* En oscuro la escala se invierte: más estímulo = más brillante. */
+  --body-neutral: rgba(255, 255, 255, 0.06);
+  --body-gap: rgb(18 20 28);
+  --heat-0: rgba(255, 255, 255, 0.13);
+  --heat-1: #5a3418;
+  --heat-2: #8c4a1c;
+  --heat-3: #d06a24;
+  --heat-4: #ffa060;
+  --rec-0: rgba(255, 255, 255, 0.13);
+  --rec-1: #7d2c24;
+  --rec-2: #ff6b5e;
   color-scheme: dark;
 }
 

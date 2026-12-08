@@ -32,6 +32,7 @@ import {
 import type { DayId, Program } from '../../data/programSchema';
 import { Icon, Page, Section, Sheet, toast } from '../../ui/ui';
 import { Cycle1Plan, Cycle1Session, CyclesSection } from './Cycle1Plan';
+import { startPath, useWeekSlots } from '../hoy/TrainCards';
 
 export default function Plan() {
   return (
@@ -424,7 +425,29 @@ export function SessionTable() {
       title={`S${w} · Día ${d}`}
       weekday={t.weekdayName}
       back={() => nav(-1)}
+      extra={<DoThisSession week={w} day={d} />}
     />
+  );
+}
+
+/** Si la sesión es de esta semana, se puede empezar desde aquí, el día que quieras. */
+function DoThisSession({ week, day }: { week: number; day: DayId }) {
+  const today = useToday();
+  const slot = useWeekSlots(today).find((s) => s.week === week && s.day === day);
+  if (!slot) return null;
+  if (slot.doneId)
+    return (
+      <Link to={`/entreno/${slot.doneId}`} className="btn-ghost mb-4 w-full">
+        <Icon name="check" /> Ya la hiciste esta semana · ver resumen
+      </Link>
+    );
+  return (
+    <Link
+      to={slot.openId ? `/entreno/${slot.openId}` : startPath(slot, today)}
+      className="btn-primary mb-4 w-full"
+    >
+      <Icon name="play" /> {slot.openId ? 'Continuar esta sesión' : 'Hacer esta sesión hoy'}
+    </Link>
   );
 }
 

@@ -205,3 +205,8 @@ export function applyTheme(theme: Settings['theme'] | undefined) {
 export function useCreatineG(): number {
   return useData().settings?.creatineG ?? 3;
 }
+
+/** Tamaño del termo para el botón rápido de agua (600 ml por defecto). */
+export function useBottleMl(): number {
+  return useData().settings?.bottleMl ?? 600;
+}

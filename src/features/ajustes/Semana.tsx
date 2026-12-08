@@ -18,6 +18,7 @@ export function TuSemana({ s }: { s: Settings }) {
   const [types, setTypes] = useState<DayType[]>(scheduleTypes(s.schedule ?? program.weeklySchedule));
   const [kb, setKb] = useState(s.kickboxingFrom ?? '');
   const [creatine, setCreatine] = useState(String(s.creatineG ?? 3));
+  const [bottle, setBottle] = useState(String(s.bottleMl ?? 600));
   const gyms = types.filter((t) => t === 'gym').length;
   const schedule = buildSchedule(types);
   const changed = JSON.stringify(schedule) !== JSON.stringify(s.schedule ?? program.weeklySchedule);
@@ -121,6 +122,24 @@ export function TuSemana({ s }: { s: Settings }) {
           onClick={async () => {
             await patchSettings({ creatineG: parseNum(creatine) });
             toast(`Creatina: ${parseNum(creatine)} g`);
+          }}
+        >
+          Guardar
+        </button>
+      </div>
+
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <NumberInput label="Tu termo de agua" suffix="ml" value={bottle} onChange={setBottle} />
+        </div>
+        <button
+          className="btn-ghost"
+          disabled={
+            parseNum(bottle) === (s.bottleMl ?? 600) || !(parseNum(bottle) >= 100 && parseNum(bottle) <= 3000)
+          }
+          onClick={async () => {
+            await patchSettings({ bottleMl: Math.round(parseNum(bottle)) });
+            toast(`Termo: ${Math.round(parseNum(bottle))} ml`);
           }}
         >
           Guardar

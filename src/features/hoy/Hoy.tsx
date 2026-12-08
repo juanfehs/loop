@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useCreatineG, useCycle1, useProgram, useSettings, useToday } from '../../app/context';
+import {
+  useBottleMl,
+  useCalendar,
+  useCreatineG,
+  useCycle1,
+  useProgram,
+  useSettings,
+  useToday,
+} from '../../app/context';
 import { useDay, useEnergy, useTargets, useTrend } from '../../app/hooks';
 import { db } from '../../data/db';
-import { patchDaily } from '../../data/repo';
+import { addWater, patchDaily, undoWater } from '../../data/repo';
 import { nextGym, planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import {
   diffDays,
@@ -18,7 +26,8 @@ import {
 import { blockOf, weekInfo, BLOCK_COLORS } from '../../domain/program';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Info, Ring, toast } from '../../ui/ui';
-import { GymCard, KickboxingNotYet, StartCycle2Now, useWeekSlots } from './TrainCards';
+import { GymCard, KickboxingNotYet, StartCycle2Now, useTraining } from './TrainCards';
+import { StimulusCard } from './Stimulus';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
 import {
@@ -39,7 +48,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const trend = useTrend(today);
 
   const c1Today = useCycle1Today(today);
-  const slots = useWeekSlots(today);
+  const training = useTraining(today);
+  const slots = training.slots;
+  const bottleMl = useBottleMl();
   const creatineG = useCreatineG();
   const energy = useEnergy(today);
   const kcalToday = Math.round(day.entries.reduce((a, e) => a + (e.kcal ?? 0), 0));
@@ -154,7 +165,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         <TransitionCard daysToC2={transition.daysToC2} today={today} />
       ) : (
         <>
-          {slots.length > 0 && <GymCard slots={slots} today={today} />}
+          {slots.length > 0 && <GymCard slots={slots} today={today} coach={training.coach} />}
           {plan.kind !== 'gym' && !(plan.kind === 'rest' && slots.some((x) => !x.doneId)) && (
             <DayCard plan={plan} today={today} onQuick={onQuick} />
           )}
@@ -242,6 +253,15 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             </span>
           </button>
         </div>
+        <button
+          className="btn-ghost mt-3 w-full"
+          onClick={async () => {
+            await addWater(today, bottleMl);
+            toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
+          }}
+        >
+          <Icon name="drop" className="text-[#0A84FF]" /> +{bottleMl} ml · termo
+        </button>
         {energy && (
           <button
             className="mt-3 block w-full rounded-2xl bg-surface px-3 py-2 text-left"
@@ -273,11 +293,20 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         )}
       </section>
 
+      {slots.length > 0 && (
+        <StimulusCard
+          stimulus={training.stimulus}
+          fatigue={training.fatigue}
+          detailLink="/progreso?tab=volumen"
+          compact
+        />
+      )}
+
       <WeightQuick today={today} current={trend.current} hasData={hasData} existing={day.daily?.weightKg} />
 
       <SuggestionsCard />
 
-      {next && (
+      {next && slots.length === 0 && (
         <p className="text-sm text-muted">
           Próximo: {WEEKDAYS[isoWeekday(next.date) - 1].toLowerCase()}
           {diffDays(today, next.date) > 6 && ` ${formatDateLong(next.date)}`} · Día{' '}
@@ -353,7 +382,12 @@ function DayCard({
             <button className="btn-primary w-full" onClick={() => onQuick('kickboxing')}>
               <Icon name="glove" /> Registrar clase
             </button>
-            <KickboxingNotYet today={today} />
+            <div className="flex flex-wrap gap-2">
+              <Link to="/reloj" className="btn-ghost btn-sm">
+                <Icon name="timer" /> Reloj de rounds
+              </Link>
+              <KickboxingNotYet today={today} />
+            </div>
           </>
         )}
       </section>

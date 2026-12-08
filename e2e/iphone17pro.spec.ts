@@ -140,6 +140,7 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
     ['#/revision', 'revision'],
     ['#/checkin', 'checkin'],
     ['#/fotos', 'fotos'],
+    ['#/reloj', 'reloj'],
   ];
   for (const [hash, label] of routes) {
     await page.goto(`./${hash}`);
@@ -175,6 +176,13 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
   await page.goto('./#/');
   await expect(page.getByText(/Sesión en curso|en pausa/i).first()).toBeVisible();
   problems.push(...(await check(page, 'hoy-con-sesion-en-curso')));
+
+  // El descanso que arrancó en la sesión sigue en Reloj; se ve a pantalla completa.
+  await page.goto('./#/reloj');
+  await page.getByRole('button', { name: 'Ver el reloj en pantalla completa' }).click();
+  await expect(page.getByRole('dialog', { name: 'Reloj' })).toBeVisible();
+  problems.push(...(await check(page, 'reloj-grande', { scroll: false })));
+  await page.getByRole('button', { name: 'Cerrar el reloj' }).click();
 
   expect(problems, problems.join('\n')).toEqual([]);
   expect(errors).toEqual([]);

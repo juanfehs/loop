@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   useCalendar,
   useCycle1Record,
@@ -19,7 +20,9 @@ import {
   type AllData,
 } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
-import { C1, C2, cycleOf, sourceOf } from '../../data/sources';
+import { C1, C2, cycleOf, isReal, sourceOf } from '../../data/sources';
+import { muscleFatigue, weekStimulus } from '../../domain/stimulus';
+import { StimulusCard } from '../hoy/Stimulus';
 import {
   COLORS,
   Cycle1Numbers,
@@ -63,7 +66,11 @@ const TABS: [Tab, string][] = [
 ];
 
 export default function Progreso() {
-  const [tab, setTab] = useState<Tab>('fuerza');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = params.get('tab');
+    return TABS.some(([k]) => k === t) ? (t as Tab) : 'fuerza';
+  });
   const data = useAllData();
   const rec = useCycle1Record();
   const hasC1 = !!rec?.importedAt;
@@ -598,69 +605,92 @@ function Volumen({ data }: { data: AllData }) {
   );
   const [lo, hi] = program.targets.weeklyHardSetsPerMuscle;
   const future = diffDays(today, monday) > 0;
+  const fatigueNow = muscleFatigue(
+    data.sets.filter((s) => isReal(s)).map((s) => ({ date: s.date, exerciseId: s.exerciseId, rir: s.rir })),
+    today,
+    program.exercises,
+  );
+  const stim = weekStimulus({
+    monday,
+    sets: data.sets.filter((s) => isReal(s)),
+    plannedRows: sessions.flatMap((s) =>
+      effectiveRows(program, s.week, s.day, adjs).map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
+    ),
+    pendingRows: [],
+    exercises: program.exercises,
+  });
   return (
-    <Section
-      title="Series efectivas por músculo"
-      right={
-        <Info>
-          <p>
-            Series registradas con RIR ≤ 4, multiplicadas por el peso del músculo en cada ejercicio (1
-            directo, 0.5 indirecto). Para semanas futuras ves lo planeado.
-          </p>
-          <p>
-            Banda objetivo: {lo}-{hi} series por semana.
-          </p>
-        </Info>
-      }
-    >
-      <div className="flex items-center justify-between">
-        <button
-          className="btn-ghost btn-sm"
-          onClick={() => setOffset((o) => o - 1)}
-          aria-label="Semana anterior"
-        >
-          ←
-        </button>
-        <span className="text-sm">Semana del {formatDateLong(monday)}</span>
-        <button
-          className="btn-ghost btn-sm"
-          onClick={() => setOffset((o) => o + 1)}
-          aria-label="Semana siguiente"
-        >
-          →
-        </button>
-      </div>
-      <ul className="space-y-2">
-        {MUSCLES.filter((m) => (planned[m] ?? 0) > 0 || (real[m] ?? 0) > 0).map((m) => {
-          const r = real[m] ?? 0;
-          const p = planned[m] ?? 0;
-          const v = future ? p : r;
-          const max = Math.max(hi + 5, p, r);
-          const ok = v >= lo && v <= hi;
-          return (
-            <li key={m} className="text-sm">
-              <div className="flex justify-between">
-                <span>{MUSCLE_NAMES[m]}</span>
-                <span className="num">
-                  <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{v.toFixed(1)}</b>{' '}
-                  {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
-                </span>
-              </div>
-              <div className="relative h-3 rounded bg-surface">
-                <div
-                  className="absolute h-3 rounded bg-[#2BB07F]/30"
-                  style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }}
-                />
-                <div
-                  className="absolute h-3 rounded bg-accent-text"
-                  style={{ width: `${(v / max) * 100}%` }}
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
+    <>
+      {stim.length > 0 && !future && (
+        <StimulusCard
+          stimulus={stim}
+          fatigue={offset === 0 ? fatigueNow : undefined}
+          title={offset === 0 ? 'Estímulo de la semana' : `Estímulo · semana del ${formatDateLong(monday)}`}
+        />
+      )}
+      <Section
+        title="Series efectivas por músculo"
+        right={
+          <Info>
+            <p>
+              Series registradas con RIR ≤ 4, multiplicadas por el peso del músculo en cada ejercicio (1
+              directo, 0.5 indirecto). Para semanas futuras ves lo planeado.
+            </p>
+            <p>
+              Banda objetivo: {lo}-{hi} series por semana.
+            </p>
+          </Info>
+        }
+      >
+        <div className="flex items-center justify-between">
+          <button
+            className="btn-ghost btn-sm"
+            onClick={() => setOffset((o) => o - 1)}
+            aria-label="Semana anterior"
+          >
+            ←
+          </button>
+          <span className="text-sm">Semana del {formatDateLong(monday)}</span>
+          <button
+            className="btn-ghost btn-sm"
+            onClick={() => setOffset((o) => o + 1)}
+            aria-label="Semana siguiente"
+          >
+            →
+          </button>
+        </div>
+        <ul className="space-y-2">
+          {MUSCLES.filter((m) => (planned[m] ?? 0) > 0 || (real[m] ?? 0) > 0).map((m) => {
+            const r = real[m] ?? 0;
+            const p = planned[m] ?? 0;
+            const v = future ? p : r;
+            const max = Math.max(hi + 5, p, r);
+            const ok = v >= lo && v <= hi;
+            return (
+              <li key={m} className="text-sm">
+                <div className="flex justify-between">
+                  <span>{MUSCLE_NAMES[m]}</span>
+                  <span className="num">
+                    <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{v.toFixed(1)}</b>{' '}
+                    {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
+                  </span>
+                </div>
+                <div className="relative h-3 rounded bg-surface">
+                  <div
+                    className="absolute h-3 rounded bg-[#2BB07F]/30"
+                    style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }}
+                  />
+                  <div
+                    className="absolute h-3 rounded bg-accent-text"
+                    style={{ width: `${(v / max) * 100}%` }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+    </>
   );
 }
 

@@ -33,6 +33,8 @@ export interface Settings {
   kickboxingFrom?: DayKey;
   /** Dosis de creatina que tomas (sin valor = 3 g). */
   creatineG?: number;
+  /** Tu termo o botella (ml) para el botón rápido de agua. Por defecto 600. */
+  bottleMl?: number;
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;

@@ -36,19 +36,24 @@ export function unlockAudio() {
 }
 
 export function beep() {
+  tones([880, 1175]);
+}
+
+/** Secuencia de tonos cortos (Hz). Silencioso si el audio no está desbloqueado. */
+export function tones(freqs: number[], gap = 0.2) {
   if (!audioCtx) return;
   const t0 = audioCtx.currentTime;
-  for (const [i, f] of [880, 1175].entries()) {
+  for (const [i, f] of freqs.entries()) {
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.frequency.value = f;
     o.type = 'sine';
-    g.gain.setValueAtTime(0.0001, t0 + i * 0.2);
-    g.gain.exponentialRampToValueAtTime(0.4, t0 + i * 0.2 + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.2 + 0.18);
+    g.gain.setValueAtTime(0.0001, t0 + i * gap);
+    g.gain.exponentialRampToValueAtTime(0.4, t0 + i * gap + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * gap + 0.18);
     o.connect(g).connect(audioCtx.destination);
-    o.start(t0 + i * 0.2);
-    o.stop(t0 + i * 0.2 + 0.2);
+    o.start(t0 + i * gap);
+    o.stop(t0 + i * gap + 0.2);
   }
 }
 

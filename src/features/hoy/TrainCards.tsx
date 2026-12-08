@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
 import { db } from '../../data/db';
 import { patchSettings } from '../../data/repo';
-import { C2, cycleOf } from '../../data/sources';
+import { C2, cycleOf, isReal } from '../../data/sources';
+import type { DayId } from '../../data/programSchema';
 import { weekSlots, weekOf, type WeekSlot } from '../../domain/calendar';
+import { coachToday, type CoachResult, type Verdict } from '../../domain/coach';
 import {
   addDays,
   formatDateLong,
@@ -16,22 +18,97 @@ import {
   type DayKey,
 } from '../../domain/dates';
 import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
+import {
+  muscleFatigue,
+  topMuscles,
+  volumeOfRows,
+  weekStimulus,
+  type MuscleWeek,
+  type StimSet,
+} from '../../domain/stimulus';
+import { MUSCLE_NAMES } from '../../domain/training';
 import { Icon, Sheet, toast } from '../../ui/ui';
+
+export interface TrainingState {
+  slots: WeekSlot[];
+  coach?: CoachResult;
+  /** Estímulo de esta semana por músculo (hecho contra plan). */
+  stimulus: MuscleWeek[];
+  /** Carga reciente por músculo (últimos 3 días). */
+  fatigue: Record<string, number>;
+}
+
+/**
+ * Todo lo que Hoy necesita del entreno: las sesiones de la semana, el estímulo por músculo,
+ * la recuperación y la recomendación del día. Solo usa datos reales (nunca lo estimado del ciclo 1).
+ */
+export function useTraining(today: DayKey): TrainingState {
+  const cal = useCalendar();
+  const program = useProgram();
+  const adjs = useLoadAdjustments();
+  const monday = mondayOf(today);
+  const sunday = addDays(monday, 6);
+  const prevMonday = addDays(monday, -7);
+  const setsFrom = addDays(today, -2) < monday ? addDays(today, -2) : monday;
+  const data = useLiveQuery(async () => {
+    const [sessions, sets, checkin, daily] = await Promise.all([
+      db.sessions.where('date').between(prevMonday, sunday, true, true).toArray(),
+      db.sets.where('date').between(setsFrom, today, true, true).toArray(),
+      db.checkins.get(today),
+      db.dailyLogs.get(today),
+    ]);
+    return { sessions, sets: sets.filter((s) => isReal(s)), checkin, daily };
+  }, [prevMonday, sunday, setsFrom, today]);
+  return useMemo(() => {
+    const empty: TrainingState = { slots: [], stimulus: [], fatigue: {} };
+    if (!cal || !data) return empty;
+    const ex = program.exercises;
+    const stimSets: StimSet[] = data.sets.map((s) => ({
+      date: s.date,
+      exerciseId: s.exerciseId,
+      rir: s.rir,
+    }));
+    const fatigue = muscleFatigue(stimSets, today, ex);
+    if (weekOf(today, cal.cfg, cal.timeline).status !== 'active') return { ...empty, fatigue };
+    const c2 = data.sessions.filter((s) => cycleOf(s) === C2);
+    const slots = weekSlots(today, cal.cfg, c2);
+    const prev = weekSlots(prevMonday, cal.cfg, c2);
+    const rowsOf = (s: WeekSlot) =>
+      effectiveRows(program, s.week, s.day, adjs).map((r) => ({ exerciseId: r.exerciseId, sets: r.sets }));
+    const stimulus = weekStimulus({
+      monday,
+      sets: stimSets,
+      plannedRows: slots.flatMap(rowsOf),
+      pendingRows: slots.filter((s) => !s.doneId).flatMap(rowsOf),
+      exercises: ex,
+    });
+    const withSets = new Set(data.sets.map((s) => s.sessionId));
+    const gymDates = data.sessions
+      .filter((s) => isReal(s) && (s.status === 'done' || withSets.has(s.id!)))
+      .map((s) => s.date);
+    const sessionVolume: Partial<Record<DayId, Record<string, number>>> = {};
+    for (const s of slots) sessionVolume[s.day] = volumeOfRows(rowsOf(s), ex);
+    const coach = coachToday({
+      today,
+      slots,
+      gymDates,
+      checkin: data.checkin
+        ? { color: data.checkin.color, hardSparringYesterday: data.checkin.answers.hardSparringYesterday }
+        : undefined,
+      sleepH: data.daily?.sleepH,
+      sleepTarget: program.targets.sleepH[0],
+      prevWeekMissed: prev.filter((s) => !s.doneId).map((s) => s.day),
+      fatigue,
+      sessionVolume,
+      rules: program.progressionRules,
+    });
+    return { slots, coach, stimulus, fatigue };
+  }, [cal, data, program, adjs, today, monday, prevMonday]);
+}
 
 /** Sesiones de la semana actual con su estado (vacío fuera del ciclo). */
 export function useWeekSlots(today: DayKey): WeekSlot[] {
-  const cal = useCalendar();
-  const monday = mondayOf(today);
-  const sessions =
-    useLiveQuery(
-      async () =>
-        (await db.sessions.where('date').between(monday, addDays(monday, 6), true, true).toArray()).filter(
-          (s) => cycleOf(s) === C2,
-        ),
-      [monday],
-    ) ?? [];
-  if (!cal || weekOf(today, cal.cfg, cal.timeline).status !== 'active') return [];
-  return weekSlots(today, cal.cfg, sessions);
+  return useTraining(today).slots;
 }
 
 const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
@@ -39,40 +116,119 @@ const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
 export const startPath = (s: WeekSlot, today: DayKey) =>
   s.date === today ? '/entreno/hoy' : `/entreno/hacer/${s.week}/${s.day}`;
 
+const VERDICT: Record<Verdict, { icon: string; label: string; cls: string }> = {
+  entrena: { icon: 'play', label: 'Entrena', cls: 'bg-ok/15 text-ok' },
+  suave: { icon: 'heart', label: 'Suave', cls: 'bg-warn/15 text-warn' },
+  descansa: { icon: 'moon', label: 'Descansa', cls: 'bg-[#0A84FF]/15 text-[#0A84FF] dark:text-[#64B5FF]' },
+  hecho: { icon: 'check', label: 'Hecho', cls: 'bg-ok/15 text-ok' },
+};
+
+const SOURCE: Record<string, string> = {
+  programa: 'Programa',
+  'check-in': 'Check-in',
+  'tus datos': 'Tus datos',
+};
+
+/** La recomendación del día: veredicto, título y por qué (cada razón dice de dónde sale). */
+function CoachHeader({ coach }: { coach: CoachResult }) {
+  const [more, setMore] = useState(false);
+  const v = VERDICT[coach.verdict];
+  const shown = more ? coach.advice : coach.advice.slice(0, 2);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${v.cls}`}
+        >
+          <Icon name={v.icon} size={14} /> {v.label}
+        </span>
+        <p className="font-semibold">{coach.title}</p>
+      </div>
+      <ul className="space-y-1.5 text-sm">
+        {shown.map((a) => (
+          <li key={a.id} className="flex gap-2">
+            <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+              {SOURCE[a.source]}
+            </span>
+            <span>{a.text}</span>
+          </li>
+        ))}
+      </ul>
+      {coach.advice.length > 2 && (
+        <button className="text-sm font-semibold text-accent-text" onClick={() => setMore((x) => !x)}>
+          {more ? 'Ver menos' : `Ver ${coach.advice.length - 2} más`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
- * La sesión que toca, sin importar el día: la primera pendiente de la semana.
- * Si hoy ya entrenaste, muestra esa sesión como hecha.
+ * Tu entreno de la semana: las 3 sesiones a la vista; empiezas la que quieras, cuando quieras.
+ * Arriba, la recomendación del día.
  */
-export function GymCard({ slots, today }: { slots: WeekSlot[]; today: DayKey }) {
+export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: DayKey; coach?: CoachResult }) {
   const program = useProgram();
   const adjs = useLoadAdjustments();
-  const [pick, setPick] = useState(false);
-  const trainedToday = slots.find((s) => s.doneDate === today);
-  const pending = slots.filter((s) => !s.doneId);
-  const slot = trainedToday ?? pending.find((s) => s.openId) ?? pending[0];
+  const [pick, setPick] = useState<DayId | null>(null);
+  const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
+  const slot = slots.find((s) => s.day === pick) ?? fallback;
   if (!slot) return null;
   const rows = effectiveRows(program, slot.week, slot.day, adjs);
   const mains = new Map<string, string[]>();
   for (const r of rows)
     if (r.exercise.main)
       mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
-  const done = slot.doneId && slot === trainedToday;
-  const eyebrow = done
-    ? null
-    : slot.date === today
-      ? null
-      : slot.date < today
-        ? `Te falta la del ${weekday(slot.date)} · hazla hoy`
-        : `¿Vas al gym hoy? Adelanta la del ${weekday(slot.date)}`;
+  const focus = topMuscles(
+    rows.map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
+    program.exercises,
+  );
   const doneCount = slots.filter((s) => s.doneId).length;
+  const calm = coach && (coach.verdict === 'descansa' || coach.verdict === 'hecho');
   return (
-    <section className="card space-y-3" aria-label="Sesión de hoy">
-      {eyebrow && <p className="eyebrow text-accent-text">{eyebrow}</p>}
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="h2">
-          <span className="text-accent-text">Día {slot.day}</span> – {dayName(program, slot.week, slot.day)}
-        </h2>
-        <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows)} min</span>
+    <section className="card space-y-4" aria-label="Tu entreno">
+      {coach && <CoachHeader coach={coach} />}
+      <div>
+        <div className="mb-2 flex items-baseline justify-between text-sm">
+          <span className="font-semibold">Sesiones de la semana</span>
+          <span className="num text-muted">
+            {doneCount}/{slots.length} hechas
+          </span>
+        </div>
+        <div className="segmented [&>*]:min-h-[44px]" role="radiogroup" aria-label="Elige la sesión">
+          {slots.map((s) => (
+            <button
+              key={s.day}
+              role="radio"
+              aria-checked={s.day === slot.day}
+              aria-label={`Día ${s.day}${s.doneId ? ', hecha' : s.openId ? ', empezada' : ''}`}
+              onClick={() => setPick(s.day)}
+            >
+              <span className="inline-flex items-center gap-1">
+                Día {s.day}
+                {s.doneId ? (
+                  <Icon name="check" size={14} className="text-ok" />
+                ) : s.openId ? (
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent-text" aria-hidden />
+                ) : null}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="h2">
+            <span className="text-accent-text">Día {slot.day}</span> – {dayName(program, slot.week, slot.day)}
+          </h2>
+          <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows)} min</span>
+        </div>
+        <p className="text-xs text-muted">
+          {slot.doneDate
+            ? `Hecha el ${weekday(slot.doneDate)}`
+            : `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`}
+          {focus.length > 0 && <> · Foco: {focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}</>}
+        </p>
       </div>
       <ul className="space-y-1 text-sm">
         {[...mains].map(([name, presc]) => (
@@ -82,7 +238,7 @@ export function GymCard({ slots, today }: { slots: WeekSlot[]; today: DayKey }) 
           </li>
         ))}
       </ul>
-      {done ? (
+      {slot.doneId ? (
         <Link to={`/entreno/${slot.doneId}`} className="btn-ghost w-full">
           <Icon name="check" /> Sesión completada · ver resumen
         </Link>
@@ -91,50 +247,10 @@ export function GymCard({ slots, today }: { slots: WeekSlot[]; today: DayKey }) 
           <Icon name="play" /> Continuar entreno
         </Link>
       ) : (
-        <Link to={startPath(slot, today)} className="btn-primary w-full text-lg">
-          <Icon name="play" /> Empezar entreno
+        <Link to={startPath(slot, today)} className={`${calm ? 'btn-ghost' : 'btn-primary text-lg'} w-full`}>
+          <Icon name="play" /> {calm ? `Empezar el Día ${slot.day} de todas formas` : 'Empezar entreno'}
         </Link>
       )}
-      <div className="flex items-center justify-between gap-2 text-sm text-muted">
-        <span className="num">
-          Semana: {doneCount}/{slots.length} sesiones
-        </span>
-        {!done && pending.length > 1 && (
-          <button className="btn-ghost btn-sm" onClick={() => setPick(true)}>
-            Elegir otra sesión
-          </button>
-        )}
-      </div>
-      <Sheet open={pick} onClose={() => setPick(false)} title="¿Qué sesión haces hoy?">
-        <p className="mb-3 text-sm text-muted">Haz las 3 sesiones de la semana los días que puedas.</p>
-        <ul className="group-list">
-          {slots.map((s) => (
-            <li key={`${s.week}${s.day}`}>
-              {s.doneId ? (
-                <span className="flex min-h-[56px] items-center gap-3 px-4 py-2 text-muted">
-                  <Icon name="check" size={18} />
-                  <span className="flex-1">
-                    Día {s.day} – {dayName(program, s.week, s.day)}
-                  </span>
-                  <span className="text-xs">hecha</span>
-                </span>
-              ) : (
-                <Link
-                  to={s.openId ? `/entreno/${s.openId}` : startPath(s, today)}
-                  className="flex min-h-[56px] items-center gap-3 px-4 py-2"
-                  onClick={() => setPick(false)}
-                >
-                  <span className="flex-1">
-                    <b className="text-accent-text">Día {s.day}</b> – {dayName(program, s.week, s.day)}
-                    <span className="block text-xs text-muted">Planeada el {weekday(s.date)}</span>
-                  </span>
-                  <Icon name="play" size={18} />
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Sheet>
     </section>
   );
 }

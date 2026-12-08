@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCreatineG, useToday } from '../../app/context';
+import { useBottleMl, useCreatineG, useToday } from '../../app/context';
 import { useDay, useEnergy, useTargets } from '../../app/hooks';
 import { db, type Food } from '../../data/db';
 import { addWater, logFood, patchDaily, setFoodKcal, undoWater, uniqueFoods } from '../../data/repo';
@@ -15,7 +15,7 @@ const Scanner = lazy(() => import('./Scanner'));
 export type QuickKind =
   'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'sueño' | 'creatina' | 'kickboxing';
 
-const MENU: { k: QuickKind | 'checkin' | 'foto'; icon: string; label: string }[] = [
+const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: string }[] = [
   { k: 'agua', icon: 'drop', label: 'Agua' },
   { k: 'comida', icon: 'food', label: 'Comida' },
   { k: 'peso', icon: 'scale', label: 'Peso' },
@@ -26,6 +26,7 @@ const MENU: { k: QuickKind | 'checkin' | 'foto'; icon: string; label: string }[]
   { k: 'cintura', icon: 'ruler', label: 'Cintura' },
   { k: 'checkin', icon: 'bolt', label: 'Check-in' },
   { k: 'foto', icon: 'camera', label: 'Foto' },
+  { k: 'reloj', icon: 'timer', label: 'Reloj' },
 ];
 
 const TITLES: Record<QuickKind, string> = {
@@ -79,9 +80,9 @@ export function QuickSheet({
                 if (m.k === 'checkin') {
                   onClose();
                   nav('/checkin');
-                } else if (m.k === 'foto') {
+                } else if (m.k === 'foto' || m.k === 'reloj') {
                   onClose();
-                  nav('/fotos');
+                  nav(m.k === 'foto' ? '/fotos' : '/reloj');
                 } else setKind(m.k);
               }}
             >
@@ -127,6 +128,7 @@ function Water() {
   const today = useToday();
   const { water } = useDay(today);
   const { waterL } = useTargets(today);
+  const bottle = useBottleMl();
   const [custom, setCustom] = useState('');
   const add = async (ml: number) => {
     await addWater(today, ml);
@@ -137,9 +139,12 @@ function Water() {
       <p className="num text-center text-3xl font-bold">
         {(water / 1000).toFixed(2)} <span className="text-base text-muted">/ {waterL} L</span>
       </p>
+      <button className="btn-primary num w-full text-lg" onClick={() => add(bottle)}>
+        <Icon name="drop" /> +{bottle} ml · termo
+      </button>
       <div className="grid grid-cols-3 gap-2">
         {[250, 500, 750].map((ml) => (
-          <button key={ml} className="btn-primary num text-lg" onClick={() => add(ml)}>
+          <button key={ml} className="btn-ghost num text-lg" onClick={() => add(ml)}>
             +{ml}
           </button>
         ))}

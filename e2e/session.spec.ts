@@ -93,22 +93,44 @@ test('el temporizador marca bien tras 60 s en segundo plano', async ({ page }) =
   expect(toSec(before) - toSec(after)).toBeLessThanOrEqual(62);
 });
 
-test('un sábado puedes hacer la sesión que te falta de la semana', async ({ page }) => {
+test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ page }) => {
   // Sábado de la semana 5: en la semana tipo es descanso.
   await page.clock.install({ time: new Date('2027-02-20T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
-  const card = page.getByRole('region', { name: 'Sesión de hoy' });
-  await expect(card.getByText('Te falta la del lunes · hazla hoy')).toBeVisible();
-  await expect(card.getByText('Semana: 0/3 sesiones')).toBeVisible();
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByText('0/3 hechas')).toBeVisible();
+  await expect(card.getByText('Entrena hoy: Día A')).toBeVisible();
+  // Quedan 3 y 2 días: la recomendación lo dice.
+  await expect(card.getByText(/no alcanzas todas sin juntar días/)).toBeVisible();
 
-  // Elegir otra: la del viernes (C).
-  await card.getByRole('button', { name: 'Elegir otra sesión' }).click();
-  await page.getByRole('link', { name: /Día C/ }).click();
+  // Cualquiera de las 3: la C.
+  await card.getByRole('radio', { name: 'Día C' }).click();
+  await expect(card.getByRole('heading', { name: /Día C/ })).toBeVisible();
+  await card.getByRole('link', { name: 'Empezar entreno' }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
   await expect(page.getByText(/Día C/).first()).toBeVisible();
 
+  // Reloj de descanso a mano desde la sesión.
+  await page.getByRole('button', { name: 'Descanso a mano' }).click();
+  await page.getByRole('button', { name: '1:30', exact: true }).click();
+  await expect(page.getByRole('timer')).toContainText(/1:[23]\d/);
+
   // De vuelta en Hoy, la sesión abierta se puede continuar.
   await page.goto('./#/');
+  await expect(card.getByText('Continúa el Día C')).toBeVisible();
   await expect(card.getByRole('link', { name: 'Continuar entreno' })).toBeVisible();
+});
+
+test('desde el Plan se empieza cualquier sesión de esta semana', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/plan/sesion/5/C');
+  await page.getByRole('link', { name: 'Hacer esta sesión hoy' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+  // Una de otra semana no se ofrece.
+  await page.goto('./#/plan/sesion/6/A');
+  await expect(page.getByRole('link', { name: 'Hacer esta sesión hoy' })).toHaveCount(0);
 });

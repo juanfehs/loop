@@ -22,6 +22,7 @@ import { rampSets } from '../../domain/strength';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 import { fmtClock, unlockAudio, useRestTimer, useWakeLock } from './timer';
 import { PlatesSheet } from './Plates';
+import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
 
 export default function SessionScreen() {
@@ -140,6 +141,8 @@ function ActiveSession({ session }: { session: Session }) {
   const [plates, setPlates] = useState<number | null>(null);
   const [subFor, setSubFor] = useState<number | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [bigClock, setBigClock] = useState(false);
+  const [presets, setPresets] = useState(false);
   const [warmOpen, setWarmOpen] = useState(!(session.warmupDone ?? []).length);
   const elapsed = useElapsed(session);
 
@@ -151,6 +154,16 @@ function ActiveSession({ session }: { session: Session }) {
   const allSlots = groups.flatMap((g) => g.slots);
   const setAt = (r: number, s: number) => sets.find((x) => x.rowIndex === r && x.setIndex === s);
   const doneCount = sets.length;
+
+  /** "Press banca · serie 2 · 77.5 kg × 8": lo que sigue, para leerlo durante el descanso. */
+  const describe = (sl: { rowIndex: number; setIndex: number }) => {
+    const row = rows[sl.rowIndex];
+    const exId = exIdOf(row);
+    const p = plannedFor(row, sl.setIndex, lastLoads, testRef, exId);
+    const load = p.kg !== null && p.kg !== undefined ? ` · ${loadLabel(row, p.kg)}` : '';
+    const reps = p.repsLabel ? ` × ${p.repsLabel}` : '';
+    return `${program.exercises[exId].name} · serie ${sl.setIndex + 1}${load}${reps}`;
+  };
 
   const log = async (
     row: EffectiveRow,
@@ -190,7 +203,7 @@ function ActiveSession({ session }: { session: Session }) {
     const next = [...allSlots.slice(idx + 1), ...allSlots.slice(0, idx)].find(
       (sl) => !setAt(sl.rowIndex, sl.setIndex) && !(sl.rowIndex === row.index && sl.setIndex === setIndex),
     );
-    const nextName = next ? program.exercises[exIdOf(rows[next.rowIndex])].name : null;
+    const nextName = next ? describe(next) : null;
     const rest = restSeconds(exId === row.exerciseId ? restOf(row) : ex.rest, row.role);
     const label = row.contrast
       ? `Contraste a los 20-30 s: ${row.contrast}. Luego descansa.`
@@ -238,6 +251,9 @@ function ActiveSession({ session }: { session: Session }) {
               Día {session.day} – {dayName(program, session.week, session.day)}
             </h1>
           </div>
+          <button className="btn-ghost btn-sm" onClick={() => setPresets(true)} aria-label="Descanso a mano">
+            <Icon name="timer" />
+          </button>
           <button
             className="btn-ghost btn-sm"
             onClick={async () => {
@@ -495,47 +511,18 @@ function ActiveSession({ session }: { session: Session }) {
         </button>
       </main>
 
-      {timer.timer && (
-        <div
-          className="pb-float pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-          role="timer"
-          aria-live="off"
-        >
-          <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden radius-device-12">
-            <div className="flex items-center gap-2 px-4 py-3">
-              <div className="flex-1">
-                <p className={`num text-3xl font-bold ${timer.remaining === 0 ? 'text-ok' : ''}`}>
-                  {timer.remaining === 0 ? '¡Vamos!' : fmtClock(timer.remaining)}
-                </p>
-                <p className="truncate text-sm text-muted">{timer.timer.label}</p>
-              </div>
-              <button
-                className="btn-ghost btn-sm num"
-                onClick={() => timer.add(-15)}
-                aria-label="Restar 15 segundos"
-              >
-                −15
-              </button>
-              <button
-                className="btn-ghost btn-sm num"
-                onClick={() => timer.add(15)}
-                aria-label="Sumar 15 segundos"
-              >
-                +15
-              </button>
-              <button className="btn-ghost btn-sm" onClick={timer.skip}>
-                Saltar
-              </button>
-            </div>
-            <div className="h-1 bg-line">
-              <div
-                className="h-1 rounded-full bg-accent-text"
-                style={{ width: `${(timer.remaining / (timer.timer.total * 1000)) * 100}%` }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <RestBar timer={timer} onExpand={() => setBigClock(true)} />
+      {bigClock && <BigRestClock timer={timer} onClose={() => setBigClock(false)} />}
+      <RestPresetsSheet
+        open={presets}
+        onClose={() => setPresets(false)}
+        onPick={(sec) => {
+          unlockAudio();
+          const next = allSlots.find((sl) => !setAt(sl.rowIndex, sl.setIndex));
+          timer.start(sec, next ? `Ahora: ${describe(next)}` : 'Descanso');
+          setPresets(false);
+        }}
+      />
 
       {editing && (
         <SetEditor

@@ -156,3 +156,53 @@ Pedido (7 de diciembre): "no siempre entreno los mismos días", "hoy fui al gym 
 ### Corregido de paso
 
 - La biblioteca podía sembrar las plantillas de comida dos veces si la siembra corría dos veces a la vez (salía cada comida repetida). Ahora va en una transacción y las repetidas que ya existan se ocultan (no se borran, por la regla de no perder datos).
+
+## v0.9.0: cualquier sesión cuando quieras, estímulo, recuperación y reloj
+
+Pedido (7 de diciembre): poder iniciar cualquier entreno de la semana cuando quieras, 600 ml de acceso rápido (tu termo), y que yo decida qué más le sirve: reloj para los descansos, gráfico del cuerpo con el estímulo de la semana y recomendaciones de descanso y de qué priorizar.
+
+### Cualquier sesión, cualquier día
+
+- La tarjeta de Hoy se llama **Tu entreno**: arriba la recomendación del día y debajo los botones **Día A / Día B / Día C** (con ✓ si ya está hecha). Tocas cualquiera y "Empezar entreno". Se quitó la hoja "Elegir otra sesión": eran dos toques y escondía las opciones.
+- En el **Plan**, cada sesión de la semana actual tiene "Hacer esta sesión hoy" (o "Continuar esta sesión" / "Ya la hiciste esta semana"). Las de otras semanas no lo ofrecen: hacerlas contaría para la semana equivocada.
+- **Dos sesiones el mismo día se permiten**, pero la recomendación dice que ya entrenaste y el botón pasa a "Empezar el Día X de todas formas" (secundario). Decidir es tuyo; la app solo avisa.
+- La línea "Próximo: …" de Hoy se oculta mientras el ciclo está activo, porque la tarjeta ya dice qué sigue.
+
+### Termo de 600 ml
+
+- `settings.bottleMl` opcional, **600 por defecto**. Botón grande "+600 ml · termo" en Hoy (1 toque, con deshacer) y en el registro rápido de agua (250/500/750 siguen ahí, en pequeño). Se cambia en Ajustes → Tu semana → Tu termo de agua (100-3000 ml).
+
+### Estímulo de la semana (mapa del cuerpo)
+
+- **Qué mide**: series efectivas por músculo esta semana (RIR ≤ 4; músculo directo cuenta 1, indirecto 0.5, igual que la vista de volumen que ya existía) **contra lo que el programa planea para esa semana**. El color es el % del plan: nada, poco (< 1/3), la mitad, casi (≥ 2/3), completo.
+- **Por qué contra el plan y no contra la banda 10-15 series**: el programa planea a propósito 3 series para gemelos y aductores; con la banda, esos músculos saldrían siempre "en rojo" aunque cumplas el programa al 100 %. El objetivo de 10-15 sigue en Progreso → Volumen.
+- Potencia y saltos no suman (el programa no les asigna músculos). Lo importado del ciclo 1 no cuenta (`isReal`).
+- Mapa propio en SVG (frente y espalda), un solo tono naranja que se oscurece con el estímulo en modo claro y se aclara en modo oscuro, siempre con leyenda y números: tocar un músculo dice "X de Y series del plan". También como lista accesible.
+- En Hoy va compacto; en Progreso → Volumen aparece el de la semana que estés viendo.
+
+### Recuperación
+
+- **Heurística, no medición**: cada serie efectiva de los últimos 3 días suma su peso por músculo y se reduce a la mitad cada día (vida media 1 día). ≥ 4 = cargado, ≥ 1.5 = recuperando, si no, fresco. Lo explica el ⓘ de la tarjeta y no se presenta como dato fisiológico.
+- Se usa en la pestaña Recuperación del mapa y para sugerir otra sesión si la elegida carga músculos que siguen cargados.
+
+### Recomendación del día (entrena / suave / descansa)
+
+- Reglas simples, en este orden, y cada consejo dice de dónde sale (**programa**, **check-in** o **tus datos**):
+  1. Sesión abierta → continúala.
+  2. Las 3 hechas → semana completa.
+  3. Ya entrenaste hoy → hecho (se puede hacer otra igual).
+  4. Entrenaste ayer → **descansa**, citando la regla del programa «nunca juntes dos días de gimnasio seguidos»; si no te alcanzan los días para las 3, lo dice en vez de esconderlo.
+  5. Si no, **entrena** la primera pendiente, con: aviso si sus músculos principales siguen cargados (y qué otra sesión carga menos), cuántos días quedan para las pendientes, la regla "Faltaste a una sesión" si la semana pasada quedó corta, el semáforo del check-in (rojo → **suave**), la regla del sparring del día siguiente y si dormiste menos de la meta del programa (7.5 h).
+- Sin datos no hay consejo: si no hiciste check-in o no registraste sueño, esos puntos no aparecen.
+
+### Reloj
+
+- **Descanso en la sesión**: barra flotante con anillo, "Ahora: ejercicio · serie · kg × reps" de lo que sigue, −15/+15/Saltar; tocarla lo abre a pantalla completa. Botón de reloj en la cabecera para un descanso a mano (60 s a 4 min u otro), sin registrar una serie.
+- **Página Reloj** (+ → Reloj): Descanso (mismo reloj que la sesión, no se duplican) y **Rounds** para kickboxing: 3 × 3:00 con 1:00 de descanso por defecto, preajustes de sparring corto y saco, rounds/trabajo/descanso/preparación editables, pausa, tonos al cambiar de fase y 3-2-1. La tarjeta de kickboxing de Hoy enlaza aquí.
+- Se cuenta con marcas de tiempo, no con `setInterval`: si la pantalla se apaga, al volver marca bien. Mantiene la pantalla encendida mientras corre (Wake Lock).
+- **Límites de iOS, dichos en la app**: con la pantalla bloqueada o el iPhone en silencio no suena; no hay vibración garantizada ni Actividad en Vivo.
+- La pantalla completa va en un portal al `body`: dentro de una tarjeta de vidrio el `backdrop-filter` encerraba el `position: fixed`.
+
+### Datos
+
+- Solo un campo nuevo opcional (`settings.bottleMl`); el resto se calcula de lo que ya tienes. No se borra ni se reescribe nada. El programa del ciclo 2 y las cargas del ciclo 1 no se tocaron.

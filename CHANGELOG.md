@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-07
+
+### Agregado
+
+- **Cualquier sesión de la semana, cuando quieras**: botones Día A / B / C en Hoy y "Hacer esta sesión hoy" en el Plan.
+- **Termo de 600 ml**: "+600 ml · termo" en Hoy y en el registro rápido (1 toque, con deshacer); el tamaño se cambia en Ajustes → Tu semana.
+- **Estímulo de la semana**: mapa del cuerpo (frente y espalda) con las series efectivas de cada músculo frente a lo que planea el programa esa semana; detalle al tocar un músculo. En Hoy y en Progreso → Volumen.
+- **Recuperación**: vista del mapa con músculos frescos, recuperando o cargados según tus series de los últimos 3 días.
+- **Recomendación del día**: entrena, suave o descansa, con el porqué y su fuente (programa, check-in o tus datos), y otra sesión si la elegida carga músculos que siguen cargados.
+- **Reloj**: descanso con anillo y pantalla completa durante la sesión, descanso a mano, y página Reloj con rounds para kickboxing (preajustes, pausa, tonos y 3-2-1).
+
+### Cambiado
+
+- La tarjeta de entreno de Hoy ahora es "Tu entreno" (recomendación + botones); se quitó "Elegir otra sesión".
+- La barra de descanso dice qué sigue con carga y repeticiones.
+- "Próximo" en Hoy solo aparece fuera del ciclo activo.
+
+### Pruebas
+
+- Estímulo, recuperación y recomendación (descansa tras entrenar ayer, sugiere otra sesión si hay músculos cargados, check-in rojo, sparring, sueño), y reloj de rounds (fases, pausa, fin).
+- E2E: un sábado se elige el Día C y se empieza, descanso a mano, sesión desde el Plan, termo en 1 toque, y Reloj a pantalla completa sin chocar con la isla del iPhone 17 Pro.
+
 ## [0.8.0] - 2026-12-07
 
 ### Agregado
