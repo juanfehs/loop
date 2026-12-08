@@ -9,7 +9,7 @@ import { C1, cycleOf, isReal } from '../../data/sources';
 import { diffDays, formatDateLong, fmtKg, type DayKey } from '../../domain/dates';
 import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
 import { Icon, toast } from '../../ui/ui';
-import { StartCycle2Now } from './TrainCards';
+import { PreCycleTrainCard } from './TrainCards';
 
 /** Día del ciclo 1 que cae hoy (si existe), según la fecha de inicio guardada. */
 export function useCycle1Today(today: DayKey): C1Day | undefined {
@@ -166,20 +166,22 @@ export function TransitionCard({ daysToC2, today }: { daysToC2: number; today: D
   const settings = useSettings();
   const best = useCycle1Best();
   return (
-    <section className="card space-y-2" aria-label="Transición">
-      <h2 className="h2">
-        Ciclo 1 terminado · faltan <span className="num text-accent-text">{daysToC2}</span> días para el Ciclo
-        2
-      </h2>
-      {best && <p className="text-sm">Lo mejor del ciclo 1: {best}.</p>}
-      <p className="text-sm text-muted">
-        El Macrociclo 2 empieza el {settings ? formatDateLong(settings.startDate) : ''}. Sigue registrando
-        peso, cintura, sueño y comida.
-      </p>
-      <StartCycle2Now today={today} />
-      <Link to="/ajustes" className="btn-ghost btn-sm">
-        Cambiar fecha de inicio
-      </Link>
-    </section>
+    <>
+      <PreCycleTrainCard today={today} />
+      <section className="card space-y-2" aria-label="Transición">
+        <h2 className="h2">
+          Ciclo 1 terminado · faltan <span className="num text-accent-text">{daysToC2}</span> días para el
+          Ciclo 2
+        </h2>
+        {best && <p className="text-sm">Lo mejor del ciclo 1: {best}.</p>}
+        <p className="text-sm text-muted">
+          El Macrociclo 2 empieza el {settings ? formatDateLong(settings.startDate) : ''}, o esta semana si
+          empiezas un entreno arriba. Sigue registrando peso, cintura, sueño y comida.
+        </p>
+        <Link to="/ajustes" className="btn-ghost btn-sm">
+          Cambiar fecha de inicio
+        </Link>
+      </section>
+    </>
   );
 }

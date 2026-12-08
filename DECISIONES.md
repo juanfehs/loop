@@ -206,3 +206,13 @@ Pedido (7 de diciembre): poder iniciar cualquier entreno de la semana cuando qui
 ### Datos
 
 - Solo un campo nuevo opcional (`settings.bottleMl`); el resto se calcula de lo que ya tienes. No se borra ni se reescribe nada. El programa del ciclo 2 y las cargas del ciclo 1 no se tocaron.
+
+## v0.9.1: empezar un entreno antes del ciclo 2
+
+Pregunta (8 de diciembre): "pero como empiezo un entreno?".
+
+- **Causa**: la tarjeta "Tu entreno" (A/B/C y "Empezar entreno") solo salía con el ciclo 2 en marcha. Entre el fin del ciclo 1 (6 de diciembre) y el 18 de enero, Hoy mostraba solo "Ciclo 1 terminado · faltan N días" y un botón "Empezar el Ciclo 2 esta semana" que no decía que era el camino para entrenar.
+- **Ahora**: en pretemporada y transición Hoy muestra la misma tarjeta "Tu entreno" con el Día A, B y C de la semana 1. Eliges una, tocas "Empezar entreno" y una hoja confirma que el ciclo 2 arranca este lunes (mismas fechas que antes: solo cambia `startDate`, no se borra nada). "Empezar el Día X ahora" abre la sesión directo. En el Plan, las sesiones de la semana 1 tienen "Empezar el Ciclo 2 con esta sesión".
+- El ciclo arranca el **lunes de esta semana** (la fecha de inicio siempre es lunes). Si empiezas un sábado o domingo, la semana 1 queda corta y la recomendación lo dice; si prefieres, cambia la fecha en Ajustes.
+- Se quitó el botón suelto "Empezar el Ciclo 2 esta semana": ahora el ciclo arranca al empezar el primer entreno. Mover la fecha sin entrenar sigue en Ajustes.
+- Sin entreno libre fuera del programa: todo lo que registras cuenta para el ciclo 2.

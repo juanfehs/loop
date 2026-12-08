@@ -134,3 +134,36 @@ test('desde el Plan se empieza cualquier sesión de esta semana', async ({ page 
   await page.goto('./#/plan/sesion/6/A');
   await expect(page.getByRole('link', { name: 'Hacer esta sesión hoy' })).toHaveCount(0);
 });
+
+test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arranca esa semana)', async ({
+  page,
+}) => {
+  // Martes 5 de enero de 2027; el ciclo 2 empieza el 18.
+  await page.clock.install({ time: new Date('2027-01-05T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
+  await card.getByRole('radio', { name: 'Día B' }).click();
+  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Empieza el Ciclo 2' });
+  await expect(sheet.getByText(/4 de enero de 2027/)).toBeVisible();
+  await sheet.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByRole('heading', { name: /Día B/ })).toBeVisible();
+  await expect(page.getByText(/Semana 1/).first()).toBeVisible();
+
+  await page.goto('./#/');
+  await expect(card.getByText('Continúa el Día B')).toBeVisible();
+});
+
+test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-05T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/plan/sesion/1/C');
+  await page.getByRole('button', { name: 'Empezar el Ciclo 2 con esta sesión' }).click();
+  await page.getByRole('button', { name: 'Empezar el Día C ahora' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByRole('heading', { name: /Día C/ })).toBeVisible();
+});

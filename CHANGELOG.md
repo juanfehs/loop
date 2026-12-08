@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.9.1] - 2026-12-08
+
+### Corregido
+
+- Antes del ciclo 2 (pretemporada y transición) no había cómo empezar un entreno desde Hoy. Ahora sale "Tu entreno" con el Día A, B y C de la semana 1; al empezar, una confirmación arranca el ciclo 2 esta semana y abre la sesión. En el Plan, "Empezar el Ciclo 2 con esta sesión" en la semana 1.
+
+### Pruebas
+
+- E2E: antes del ciclo 2 se empieza el Día B desde Hoy y el Día C desde el Plan.
+
 ## [0.9.0] - 2026-12-07
 
 ### Agregado

@@ -26,7 +26,7 @@ import {
 import { blockOf, weekInfo, BLOCK_COLORS } from '../../domain/program';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Info, Ring, toast } from '../../ui/ui';
-import { GymCard, KickboxingNotYet, StartCycle2Now, useTraining } from './TrainCards';
+import { GymCard, KickboxingNotYet, PreCycleTrainCard, useTraining } from './TrainCards';
 import { StimulusCard } from './Stimulus';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
@@ -414,19 +414,22 @@ function DayCard({
     );
   if (plan.kind === 'preseason') {
     return (
-      <section className="card space-y-2 ring-1 ring-b2" aria-label="Pretemporada">
-        <h2 className="h2">
-          Faltan <span className="num text-accent-text">{plan.daysUntil}</span> días
-        </h2>
-        <p className="text-sm text-muted">
-          El Macrociclo 2 empieza el {formatDateLong(settings?.startDate ?? program.meta.defaultStartDate)}.
-          Mientras tanto, registra peso, cintura, sueño y comida para tener tu línea base.
-        </p>
-        <StartCycle2Now today={today} />
-        <Link to="/ajustes" className="btn-ghost btn-sm">
-          Cambiar fecha de inicio
-        </Link>
-      </section>
+      <>
+        <PreCycleTrainCard today={today} />
+        <section className="card space-y-2 ring-1 ring-b2" aria-label="Pretemporada">
+          <h2 className="h2">
+            Faltan <span className="num text-accent-text">{plan.daysUntil}</span> días
+          </h2>
+          <p className="text-sm text-muted">
+            El Macrociclo 2 empieza el {formatDateLong(settings?.startDate ?? program.meta.defaultStartDate)},
+            o esta semana si empiezas un entreno arriba. Mientras tanto, registra peso, cintura, sueño y
+            comida para tener tu línea base.
+          </p>
+          <Link to="/ajustes" className="btn-ghost btn-sm">
+            Cambiar fecha de inicio
+          </Link>
+        </section>
+      </>
     );
   }
   if (plan.kind === 'paused')

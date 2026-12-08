@@ -32,7 +32,8 @@ import {
 import type { DayId, Program } from '../../data/programSchema';
 import { Icon, Page, Section, Sheet, toast } from '../../ui/ui';
 import { Cycle1Plan, Cycle1Session, CyclesSection } from './Cycle1Plan';
-import { startPath, useWeekSlots } from '../hoy/TrainCards';
+import { StartCycle2Sheet, startPath, usePreCycleSlots, useWeekSlots } from '../hoy/TrainCards';
+import type { WeekSlot } from '../../domain/calendar';
 
 export default function Plan() {
   return (
@@ -434,6 +435,17 @@ export function SessionTable() {
 function DoThisSession({ week, day }: { week: number; day: DayId }) {
   const today = useToday();
   const slot = useWeekSlots(today).find((s) => s.week === week && s.day === day);
+  const pre = usePreCycleSlots(today).find((s) => s.week === week && s.day === day);
+  const [chosen, setChosen] = useState<WeekSlot | null>(null);
+  if (!slot && pre)
+    return (
+      <>
+        <button className="btn-primary mb-4 w-full" onClick={() => setChosen(pre)}>
+          <Icon name="play" /> Empezar el Ciclo 2 con esta sesión
+        </button>
+        <StartCycle2Sheet slot={chosen} today={today} onClose={() => setChosen(null)} />
+      </>
+    );
   if (!slot) return null;
   if (slot.doneId)
     return (

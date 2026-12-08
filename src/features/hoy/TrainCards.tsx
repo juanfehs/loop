@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
 import { db } from '../../data/db';
@@ -167,7 +167,24 @@ function CoachHeader({ coach }: { coach: CoachResult }) {
  * Tu entreno de la semana: las 3 sesiones a la vista; empiezas la que quieras, cuando quieras.
  * Arriba, la recomendación del día.
  */
-export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: DayKey; coach?: CoachResult }) {
+export function GymCard({
+  slots,
+  today,
+  coach,
+  head,
+  planNote,
+  onStart,
+}: {
+  slots: WeekSlot[];
+  today: DayKey;
+  coach?: CoachResult;
+  /** Encabezado propio cuando no hay recomendación (antes de empezar el ciclo). */
+  head?: ReactNode;
+  /** Texto en lugar de "Planeada el …". */
+  planNote?: string;
+  /** Si está, "Empezar entreno" llama a esto en vez de ir directo a la sesión. */
+  onStart?: (s: WeekSlot) => void;
+}) {
   const program = useProgram();
   const adjs = useLoadAdjustments();
   const [pick, setPick] = useState<DayId | null>(null);
@@ -188,6 +205,7 @@ export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: Day
   return (
     <section className="card space-y-4" aria-label="Tu entreno">
       {coach && <CoachHeader coach={coach} />}
+      {head}
       <div>
         <div className="mb-2 flex items-baseline justify-between text-sm">
           <span className="font-semibold">Sesiones de la semana</span>
@@ -226,7 +244,7 @@ export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: Day
         <p className="text-xs text-muted">
           {slot.doneDate
             ? `Hecha el ${weekday(slot.doneDate)}`
-            : `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`}
+            : (planNote ?? `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`)}
           {focus.length > 0 && <> · Foco: {focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}</>}
         </p>
       </div>
@@ -246,6 +264,10 @@ export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: Day
         <Link to={`/entreno/${slot.openId}`} className="btn-primary w-full text-lg">
           <Icon name="play" /> Continuar entreno
         </Link>
+      ) : onStart ? (
+        <button className="btn-primary w-full text-lg" onClick={() => onStart(slot)}>
+          <Icon name="play" /> Empezar entreno
+        </button>
       ) : (
         <Link to={startPath(slot, today)} className={`${calm ? 'btn-ghost' : 'btn-primary text-lg'} w-full`}>
           <Icon name="play" /> {calm ? `Empezar el Día ${slot.day} de todas formas` : 'Empezar entreno'}
@@ -255,42 +277,97 @@ export function GymCard({ slots, today, coach }: { slots: WeekSlot[]; today: Day
   );
 }
 
-/** En pretemporada o transición: arrancar el ciclo 2 esta semana (mueve la fecha de inicio). */
-export function StartCycle2Now({ today }: { today: DayKey }) {
+/**
+ * Antes del ciclo 2 (pretemporada o transición): las sesiones que tendría la semana 1 si el ciclo
+ * empezara este lunes. Vacío si el ciclo ya empezó o empieza esta misma semana.
+ */
+export function usePreCycleSlots(today: DayKey): WeekSlot[] {
+  const cal = useCalendar();
+  const settings = useSettings();
+  const monday = mondayOf(today);
+  return useMemo(() => {
+    if (!cal || !settings || settings.startDate <= monday) return [];
+    return weekSlots(today, { ...cal.cfg, startDate: monday }, []);
+  }, [cal, settings, today, monday]);
+}
+
+/** Confirma que el ciclo 2 arranca esta semana y abre la sesión elegida. */
+export function StartCycle2Sheet({
+  slot,
+  today,
+  onClose,
+}: {
+  slot: WeekSlot | null;
+  today: DayKey;
+  onClose: () => void;
+}) {
   const settings = useSettings();
   const program = useProgram();
-  const [open, setOpen] = useState(false);
+  const nav = useNavigate();
+  const [busy, setBusy] = useState(false);
   const monday = mondayOf(today);
-  if (!settings || settings.startDate <= monday) return null;
   const end = addDays(monday, program.meta.weeks * 7 - 1);
   return (
-    <>
-      <button className="btn-primary w-full" onClick={() => setOpen(true)}>
-        <Icon name="play" /> Empezar el Ciclo 2 esta semana
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Empezar el Ciclo 2 ya">
+    <Sheet open={!!slot} onClose={onClose} title="Empieza el Ciclo 2">
+      {slot && settings && (
         <div className="space-y-4 text-sm">
           <p>
-            La semana 1 empieza el <b>{formatDateLong(monday)}</b> (en vez del{' '}
-            {formatDateLong(settings.startDate)}) y las {program.meta.weeks} semanas terminan el{' '}
-            {formatDateLong(end)}. Todo el calendario se corre; no se borra nada.
+            Para entrenar con el programa, el Ciclo 2 arranca esta semana: la <b>semana 1</b> cuenta desde el{' '}
+            <b>{formatDateLong(monday)}</b> (en vez del {formatDateLong(settings.startDate)}) y las{' '}
+            {program.meta.weeks} semanas terminan el {formatDateLong(end)}.
           </p>
           <p className="text-muted">
-            Haz el Día A, B y C los días que puedas de cada semana: la app te muestra cuál toca.
+            Todo el calendario se corre; no se borra nada. Puedes volver a cambiar la fecha en Ajustes →
+            Perfil.
           </p>
           <button
-            className="btn-primary w-full"
+            className="btn-primary w-full text-lg"
+            disabled={busy}
             onClick={async () => {
-              await patchSettings({ startDate: monday });
-              setOpen(false);
-              toast('Ciclo 2 en marcha: semana 1');
+              setBusy(true);
+              try {
+                await patchSettings({ startDate: monday });
+                toast('Ciclo 2 en marcha: semana 1');
+                onClose();
+                nav(`/entreno/hacer/${slot.week}/${slot.day}`);
+              } finally {
+                setBusy(false);
+              }
             }}
           >
-            Empezar el {formatDateLong(monday)}
+            <Icon name="play" /> Empezar el Día {slot.day} ahora
           </button>
-          <p className="text-xs text-muted">Puedes volver a cambiar la fecha en Ajustes → Perfil.</p>
         </div>
-      </Sheet>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * Pretemporada o transición: igual se puede entrenar. Eliges A, B o C de la semana 1 y, al
+ * empezar, el ciclo 2 arranca esta semana (con confirmación).
+ */
+export function PreCycleTrainCard({ today }: { today: DayKey }) {
+  const slots = usePreCycleSlots(today);
+  const [chosen, setChosen] = useState<WeekSlot | null>(null);
+  if (slots.length === 0) return null;
+  return (
+    <>
+      <GymCard
+        slots={slots}
+        today={today}
+        head={
+          <div>
+            <p className="eyebrow text-accent-text">Ciclo 2 · Semana 1</p>
+            <p className="text-sm text-muted">
+              ¿Vas al gym? Elige la sesión y empieza. Al empezar, el Ciclo 2 arranca esta semana.
+            </p>
+          </div>
+        }
+        planNote="Semana 1 del Ciclo 2 · A, B y C en el orden y los días que puedas"
+        onStart={setChosen}
+      />
+      <StartCycle2Sheet slot={chosen} today={today} onClose={() => setChosen(null)} />
     </>
   );
 }
