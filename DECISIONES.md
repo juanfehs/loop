@@ -259,3 +259,38 @@ Pedido (8 de diciembre): registrar la semana 17 del ciclo 1, ver en Progreso el 
 ### Datos
 
 - Solo un campo nuevo opcional (`armCm`). No se borra ni se reescribe nada; el programa del ciclo 2 y las cargas del ciclo 1 no se tocaron.
+
+## v0.11.0: series extra, editar y borrar entrenos
+
+Pedido (8 de diciembre): "deja la opcion de agregar series extra al entreno, deja modificar entrenos tambien. porque el entreno c no lo he echo realmente".
+
+### Series extra
+
+- Cada ejercicio tiene **+ Serie extra** debajo de sus series. Se abre el mismo editor, pre-llenado con tu última serie de ese ejercicio, y queda marcada como **extra** (campo nuevo opcional `extra` en la serie; también por posición: más allá de las que pide el plan).
+- Cuenta como serie real: récords, gráficas, tonelaje y el mapa de músculos.
+- **No cuenta para las reglas de progresión** (subir/bajar carga, descarga): el plan se evalúa con las series que pide. Una extra a RIR 0 no te baja la carga de la semana siguiente. Una prueba lo cubre (y falla si se quita el filtro).
+- Solo series extra de los ejercicios de la sesión; no se agregan ejercicios nuevos (para cambiar uno está "Sustituir").
+
+### Editar una sesión terminada
+
+- En el resumen: **Lo que hiciste** (cada ejercicio con sus series) y **Editar sesión**. El modo editar es la misma pantalla del entreno sin reloj de descanso: tocas una serie para corregirla o borrarla, agregas extras, y abajo cambias **fecha, duración, RPE y notas**. Se guarda solo; "Listo" vuelve al resumen.
+- **Fecha**: ciclo 1, entre el inicio del ciclo 1 y hoy; ciclo 2, dentro de la semana del plan de esa sesión (si no, dejaría de contar como hecha en su semana). Las series se mueven con la sesión; la semana del plan no cambia.
+- La duración se puede corregir porque en "Ya la hice" la duración medida es la de anotarla, no la de entrenar.
+- Al editar no se vuelven a evaluar las reglas de progresión: lo que ya sugirió al terminar se queda (lo aceptas o ignoras en el resumen).
+- Borrar una serie tiene **Deshacer**.
+
+### Borrar o descartar una sesión
+
+- En curso o en pausa: **No la hice: descartar**. Terminada: **Borrar** en el resumen o en el modo editar. Confirmación con qué se borra y cuántas series, y **Deshacer** en el aviso (vuelve todo con los mismos ids).
+- Se borran la sesión, sus series y sus sugerencias **pendientes**. Las sugerencias que ya aceptaste o ignoraste se quedan: son decisiones tuyas y se deshacen en el Plan.
+- Una sesión del ciclo 1 registrada se borra y la versión estimada del historial sigue como estaba (sin contar); puedes volver a registrarla.
+- **Solo se edita o borra lo registrado en la app**. Lo importado del ciclo 1 (estimado o reportado) no se toca, como antes.
+- **Si borras el entreno que arrancó el ciclo 2**: desde ahora, al arrancar el ciclo 2 con un entreno se guarda la fecha de inicio anterior (`prevStartDate`, campo nuevo opcional). Si borras esa sesión y no queda otra del ciclo 2, se ofrece volver a esa fecha (marcado por defecto). Si el ciclo arrancó antes de esta versión no hay fecha guardada: se dice que sigue empezando el lunes que corresponde y que se cambia en Ajustes → Perfil.
+
+### Pruebas
+
+- Una prueba de extremo a extremo fallaba a veces con la máquina cargada: "tocar todas las series" contaba una serie pendiente y esa desaparecía antes del clic. Ahora el clic tiene un tiempo de espera corto.
+
+### Datos
+
+- Dos campos nuevos opcionales (`extra` en las series, `prevStartDate` en ajustes) y la columna `extra` en el CSV de series. Nada se borra solo: borrar es siempre una acción tuya, con confirmación y deshacer.

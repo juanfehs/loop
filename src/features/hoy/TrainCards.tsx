@@ -333,7 +333,8 @@ export function StartCycle2Sheet({
             onClick={async () => {
               setBusy(true);
               try {
-                await patchSettings({ startDate: monday });
+                // Guarda la fecha anterior: si borras este entreno sin haberlo hecho, se puede volver.
+                await patchSettings({ startDate: monday, prevStartDate: settings.startDate });
                 toast('Ciclo 2 en marcha: semana 1');
                 onClose();
                 nav(`/entreno/hacer/${slot.week}/${slot.day}`);

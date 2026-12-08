@@ -171,6 +171,7 @@ export const CSV_TABLES = {
       'meters',
       'e1rm',
       'broken',
+      'extra',
     ],
   },
   diario: {

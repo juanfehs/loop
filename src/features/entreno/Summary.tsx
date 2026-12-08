@@ -1,22 +1,29 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLoadAdjustments, useProgram } from '../../app/context';
 import { db, type Session } from '../../data/db';
-import { sessionPRs } from '../../data/repo';
+import { canEditSession, sessionPRs } from '../../data/repo';
+import { sourceOf } from '../../data/sources';
 import { formatDate, fmtKg } from '../../domain/dates';
 import { dayName, effectiveRows } from '../../domain/program';
 import { Icon, Page } from '../../ui/ui';
 import { SuggestionsCard } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
+import { DeleteSessionSheet, SetsDone } from './SessionEdit';
 
 export function Summary({ session }: { session: Session }) {
   const program = useProgram();
   const adjs = useLoadAdjustments();
+  const nav = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+  const editable = canEditSession(session);
   const sets =
     useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
   const prs = useLiveQuery(() => sessionPRs(program, session.id!), [session.id, sets.length]) ?? [];
   const rows = effectiveRows(program, session.week, session.day, adjs);
   const planned = rows.reduce((a, r) => a + r.sets, 0);
+  const extras = sets.filter((s) => s.setIndex >= (rows[s.rowIndex]?.sets ?? 0)).length;
   const tonnage = sets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0);
   const mains = [
     ...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId)),
@@ -51,7 +58,8 @@ export function Summary({ session }: { session: Session }) {
             <div>
               <dt className="text-muted">Series</dt>
               <dd className="text-xl font-bold">
-                {sets.length}/{planned}
+                {sets.length - extras}/{planned}
+                {extras > 0 && <span className="ml-1 text-sm font-normal text-muted">+ {extras} extra</span>}
               </dd>
             </div>
             <div>
@@ -126,11 +134,35 @@ export function Summary({ session }: { session: Session }) {
           </section>
         )}
 
+        <section className="card space-y-2" aria-label="Lo que hiciste">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Lo que hiciste</h2>
+          <SetsDone sets={sets} rows={rows} />
+        </section>
+
         <SuggestionsCard sessionId={session.id} />
         {session.notes && <p className="card text-sm">{session.notes}</p>}
         <Link to="/" className="btn-primary w-full">
           Listo
         </Link>
+        {editable ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              className="btn-ghost"
+              onClick={() => nav(`/entreno/${session.id}?editar=1`, { replace: true })}
+            >
+              <Icon name="edit" /> Editar sesión
+            </button>
+            <button className="btn-ghost !text-bad" onClick={() => setDeleting(true)}>
+              <Icon name="trash" /> Borrar
+            </button>
+          </div>
+        ) : (
+          <p className="text-center text-xs text-muted">
+            {sourceOf(session) === 'plan_importado' ? 'Sesión estimada' : 'Sesión reportada'} del historial
+            del ciclo 1: no se edita aquí.
+          </p>
+        )}
+        <DeleteSessionSheet session={session} open={deleting} onClose={() => setDeleting(false)} />
       </div>
     </Page>
   );

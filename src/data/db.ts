@@ -11,6 +11,8 @@ export interface Settings {
   onboarded: boolean;
   name?: string;
   startDate: DayKey;
+  /** Fecha de inicio antes de arrancar el ciclo 2 con un entreno (para volver atrás si se borra). */
+  prevStartDate?: DayKey;
   heightCm: number;
   targetWeightKg: number;
   barKg: number;
@@ -107,6 +109,8 @@ export interface SetLog extends Demo {
   seconds?: number | null;
   meters?: number | null;
   broken?: boolean;
+  /** Serie extra, más allá de las que pide el plan: cuenta como real, pero no para las reglas de progresión. */
+  extra?: boolean;
   ts: number;
   e1rm?: number | null;
 }

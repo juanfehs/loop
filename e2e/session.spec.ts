@@ -26,7 +26,11 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
   // Todas las demás series con un toque cada una.
   const pending = page.getByRole('button', { name: /como planeada$/ });
   for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
-    await pending.first().dispatchEvent('click');
+    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
+    await pending
+      .first()
+      .dispatchEvent('click', undefined, { timeout: 2000 })
+      .catch(() => {});
   await expect(pending).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
@@ -219,4 +223,117 @@ test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page })
   await page.getByLabel('Brazo contraído').fill('38,5');
   await page.getByRole('dialog', { name: 'Brazo' }).getByRole('button', { name: 'Guardar' }).click();
   await expect(arms.getByText(/38[.,]5 cm/).first()).toBeVisible();
+});
+
+test('series extra durante el entreno y editar la sesión ya terminada', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: 'Empezar entreno' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+
+  const first = page.locator('article').first();
+  const name = (await first.getAttribute('aria-label'))!;
+  await first.getByRole('button', { name: /^Registrar serie 1 como planeada/ }).click();
+  await first.getByRole('button', { name: `Serie extra de ${name}` }).click();
+  const editor = page.getByRole('dialog', { name: new RegExp(`${name} · serie \\d+ · extra`) });
+  await editor.getByRole('button', { name: 'Guardar serie' }).click();
+  await expect(
+    first.getByRole('button', { name: new RegExp(`^Editar serie \\d+ \\(extra\\) de ${name}`) }),
+  ).toBeVisible();
+  await expect(page.getByText(/\+ 1 extra/).first()).toBeVisible();
+
+  const pending = page.getByRole('button', { name: /como planeada$/ });
+  for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
+    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
+    await pending
+      .first()
+      .dispatchEvent('click', undefined, { timeout: 2000 })
+      .catch(() => {});
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page
+    .getByRole('group', { name: 'RPE de la sesión' })
+    .getByRole('button', { name: '8', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar y ver resumen' }).click();
+
+  // El resumen muestra lo que hiciste, con la serie extra.
+  const done = page.getByRole('region', { name: 'Lo que hiciste' });
+  await expect(done.getByText('extra')).toBeVisible();
+
+  // Editar: borrar una serie (y deshacer) y cambiar el RPE.
+  await page.getByRole('button', { name: 'Editar sesión' }).click();
+  await expect(page).toHaveURL(/editar=1/);
+  await expect(page.getByText(/Editando · Semana 5/)).toBeVisible();
+  const card = page.locator('article').first();
+  await card.getByRole('button', { name: `Editar serie 1 de ${name}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(card.getByRole('button', { name: 'Registrar serie 1 como planeada' })).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(card.getByRole('button', { name: 'Serie 1 registrada' })).toBeVisible();
+
+  const details = page.getByRole('region', { name: 'Datos de la sesión' });
+  await details
+    .getByRole('group', { name: 'RPE de la sesión' })
+    .getByRole('button', { name: '6', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Listo' }).last().click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(
+    page.getByText('RPE de sesión').locator('xpath=..').getByText('6', { exact: true }),
+  ).toBeVisible();
+});
+
+test('una sesión que no hiciste se descarta, con deshacer', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-08T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
+  await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
+
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await card.getByRole('radio', { name: 'Día C' }).click();
+  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Registrar Día C · Semana 17' });
+  await sheet.getByRole('radio', { name: 'Ya la hice' }).click();
+  await sheet.getByLabel('¿Qué día la hiciste?').fill('2026-12-04');
+  await sheet.getByRole('button', { name: 'Anotar lo que hice' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await page
+    .getByRole('button', { name: /^Registrar serie 1 como planeada/ })
+    .first()
+    .click();
+
+  await page.getByRole('button', { name: 'No la hice: descartar' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Descartar esta sesión' });
+  await expect(confirm.getByText(/Día C · Semana 17/)).toBeVisible();
+  await expect(confirm.getByText(/versión estimada del ciclo 1 se queda/)).toBeVisible();
+  await confirm.getByRole('button', { name: 'Descartar sesión' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(card.getByText('0/3 hechas')).toBeVisible();
+
+  // Deshacer la devuelve, con su serie.
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await page.goto('./#/plan/ciclo1/17/C');
+  await expect(page.getByRole('link', { name: 'Continuar el registro' })).toBeVisible();
+});
+
+test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-05T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await card.getByRole('radio', { name: 'Día B' }).click();
+  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await page.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+
+  await page.getByRole('button', { name: 'No la hice: descartar' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Descartar esta sesión' });
+  const revert = confirm.getByRole('checkbox', { name: /18 de enero de 2027/ });
+  await expect(revert).toBeChecked();
+  await confirm.getByRole('button', { name: 'Descartar sesión' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  // Vuelve la pretemporada: empezar un entreno pide otra vez arrancar el ciclo.
+  await expect(card.getByRole('button', { name: 'Empezar entreno' })).toBeVisible();
 });

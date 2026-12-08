@@ -1,8 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { programSchema } from './programSchema';
-import { db } from './db';
-import { ensureMealTemplates, logFood, setFoodKcal, startSession, uniqueFoods } from './repo';
+import { db, type SetLog } from './db';
+import {
+  deleteSession,
+  ensureMealTemplates,
+  finishSession,
+  logFood,
+  moveSession,
+  restoreSession,
+  saveSet,
+  setFoodKcal,
+  startSession,
+  uniqueFoods,
+} from './repo';
+import { effectiveRows } from '../domain/program';
 
 const program = programSchema.parse(
   JSON.parse(readFileSync(new URL('../../public/programa_macrociclo2.json', import.meta.url), 'utf8')),
@@ -12,6 +24,8 @@ beforeEach(async () => {
   await db.foods.clear();
   await db.foodEntries.clear();
   await db.sessions.clear();
+  await db.sets.clear();
+  await db.suggestions.clear();
 });
 
 describe('plantillas de comida', () => {
@@ -67,5 +81,133 @@ describe('empezar una sesión', () => {
     ]);
     expect(a).toBe(b);
     expect(await db.sessions.where('date').equals('2026-12-08').count()).toBe(1);
+  });
+});
+
+const set = (sessionId: number, over: Partial<SetLog> = {}) =>
+  saveSet({
+    sessionId,
+    date: '2026-12-08',
+    week: 1,
+    exerciseId: 'barbell_curl',
+    rowIndex: 0,
+    setIndex: 0,
+    role: 'straight',
+    reps: 10,
+    kg: 30,
+    rir: 2,
+    ts: 1,
+    ...over,
+  });
+
+describe('editar y borrar sesiones', () => {
+  it('borrar quita la sesión, sus series y sus sugerencias pendientes; deshacer lo devuelve igual', async () => {
+    const id = await startSession('2026-12-08', 1, 'C');
+    await set(id);
+    await set(id, { setIndex: 1 });
+    const pending = await db.suggestions.add({
+      kind: 'increase',
+      status: 'pendiente',
+      sessionId: id,
+      week: 2,
+      text: 'x',
+      detail: '',
+      createdAt: 1,
+    });
+    const accepted = await db.suggestions.add({
+      kind: 'increase',
+      status: 'aceptada',
+      sessionId: id,
+      week: 2,
+      text: 'y',
+      detail: '',
+      createdAt: 1,
+    });
+    const before = await db.sets.toArray();
+
+    const snap = await deleteSession(id);
+    expect(snap?.sets).toHaveLength(2);
+    expect(await db.sessions.get(id)).toBeUndefined();
+    expect(await db.sets.count()).toBe(0);
+    expect(await db.suggestions.get(pending)).toBeUndefined();
+    // Lo que ya aceptaste se queda: se deshace en el Plan.
+    expect((await db.suggestions.get(accepted))?.status).toBe('aceptada');
+
+    await restoreSession(snap!);
+    expect((await db.sessions.get(id))?.day).toBe('C');
+    expect(await db.sets.toArray()).toEqual(before);
+    expect((await db.suggestions.get(pending))?.status).toBe('pendiente');
+  });
+
+  it('nunca borra ni mueve una sesión importada del historial', async () => {
+    const id = await db.sessions.add({
+      date: '2026-11-30',
+      week: 17,
+      day: 'C',
+      status: 'done',
+      startedAt: 1,
+      cycleId: 'macrociclo-1',
+      source: 'plan_importado',
+    });
+    await set(id, { date: '2026-11-30', source: 'plan_importado', cycleId: 'macrociclo-1' });
+    expect(await deleteSession(id)).toBeUndefined();
+    await moveSession(id, '2026-12-04');
+    expect((await db.sessions.get(id))?.date).toBe('2026-11-30');
+    expect((await db.sets.toArray())[0].date).toBe('2026-11-30');
+  });
+
+  it('cambiar la fecha mueve la sesión y sus series', async () => {
+    const id = await startSession('2026-12-08', 17, 'C', 'macrociclo-1');
+    await set(id);
+    await set(id, { setIndex: 1 });
+    await moveSession(id, '2026-12-04');
+    expect((await db.sessions.get(id))?.date).toBe('2026-12-04');
+    expect((await db.sets.toArray()).map((x) => x.date)).toEqual(['2026-12-04', '2026-12-04']);
+  });
+
+  it('las series extra no cambian las reglas de progresión', async () => {
+    const rows = effectiveRows(program, 1, 'A', []);
+    const r = rows.find(
+      (x) => x.exercise.main && !x.test && x.plannedKg !== undefined && x.load.type === 'kg',
+    )!;
+    const run = async (lastSet: 'ninguna' | 'extra' | 'planeada') => {
+      await db.sessions.clear();
+      await db.sets.clear();
+      await db.suggestions.clear();
+      const id = await startSession('2026-12-08', 1, 'A');
+      for (const row of rows.filter((x) => x.exerciseId === r.exerciseId))
+        for (let i = 0; i < row.sets; i++)
+          await set(id, {
+            exerciseId: row.exerciseId,
+            rowIndex: row.index,
+            setIndex: i,
+            role: row.role,
+            kg: row.plannedKg,
+            reps: row.repsMin,
+            targetReps: row.repsMin,
+            rir:
+              lastSet === 'planeada' && i === row.sets - 1 && row.index === r.index
+                ? 0
+                : (row.rirTarget?.[0] ?? 2),
+          });
+      if (lastSet === 'extra')
+        await set(id, {
+          exerciseId: r.exerciseId,
+          rowIndex: r.index,
+          setIndex: r.sets,
+          role: r.role,
+          kg: r.plannedKg,
+          reps: r.repsMin,
+          rir: 0,
+          extra: true,
+        });
+      const out = await finishSession(program, id, 7);
+      return out.filter((x) => x.exerciseId === r.exerciseId).map((x) => x.text);
+    };
+    const base = await run('ninguna');
+    // Control: una serie del plan a RIR 0 sí cambia la regla.
+    expect(await run('planeada')).not.toEqual(base);
+    // La misma serie como extra no la cambia.
+    expect(await run('extra')).toEqual(base);
   });
 });

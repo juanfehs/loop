@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-12-08
+
+### Agregado
+
+- **Series extra**: "+ Serie extra" en cada ejercicio durante el entreno (y al editar). Cuentan para récords, gráficas y músculos, pero no para las reglas de progresión.
+- **Editar una sesión terminada**: el resumen muestra lo que hiciste y "Editar sesión" (corregir o borrar series, agregar extras, cambiar fecha, duración, RPE y notas).
+- **Borrar o descartar una sesión** que no hiciste ("No la hice: descartar" en curso, "Borrar" terminada), con confirmación y deshacer. Si era el entreno que arrancó el ciclo 2, ofrece volver a la fecha de inicio de antes.
+- Borrar una serie tiene deshacer.
+
+### Cambiado
+
+- La cabecera del entreno y el resumen dicen cuántas series extra hiciste.
+- Columna `extra` en el CSV de series.
+
+### Pruebas
+
+- Borrar y deshacer (sesión, series y sugerencias pendientes; lo aceptado se queda), nunca borrar ni mover lo importado, cambiar la fecha, y series extra fuera de las reglas de progresión.
+- E2E: serie extra, editar una sesión terminada (borrar serie con deshacer, cambiar RPE), descartar la S17 del ciclo 1 con deshacer, y descartar el entreno que arrancó el ciclo 2.
+- E2E más estable al tocar todas las series.
+
 ## [0.10.0] - 2026-12-08
 
 ### Agregado

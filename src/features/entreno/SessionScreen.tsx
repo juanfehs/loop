@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ProgramScope, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
 import { useTrend } from '../../app/hooks';
 import { db, type Session, type SetLog } from '../../data/db';
-import { finishSession, lastLoadFor, pauseSession, resumeSession, saveSet } from '../../data/repo';
-import { addDays } from '../../domain/dates';
+import {
+  canEditSession,
+  finishSession,
+  lastLoadFor,
+  pauseSession,
+  resumeSession,
+  saveSet,
+} from '../../data/repo';
+import { addDays, formatDate } from '../../domain/dates';
 import {
   displayPrescription,
   effectiveRows,
@@ -24,10 +31,12 @@ import { fmtClock, unlockAudio, useRestTimer, useWakeLock } from './timer';
 import { PlatesSheet } from './Plates';
 import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
+import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
 
 export default function SessionScreen() {
   const { id } = useParams();
   const sid = Number(id);
+  const [params] = useSearchParams();
   const session = useLiveQuery(() => db.sessions.get(sid), [sid], null as Session | undefined | null);
   if (session === null) return null;
   if (!session)
@@ -38,7 +47,11 @@ export default function SessionScreen() {
     );
   return (
     <ProgramScope cycleId={session.cycleId}>
-      {session.status === 'done' ? <Summary session={session} /> : <ActiveSession session={session} />}
+      {session.status === 'done' && !(params.get('editar') === '1' && canEditSession(session)) ? (
+        <Summary session={session} />
+      ) : (
+        <ActiveSession session={session} edit={session.status === 'done'} />
+      )}
     </ProgramScope>
   );
 }
@@ -96,7 +109,11 @@ function loadLabel(row: EffectiveRow, kg: number | null | undefined) {
   return `${kg} kg`;
 }
 
-function ActiveSession({ session }: { session: Session }) {
+/**
+ * La sesión en curso. Con edit (sesión terminada) es el mismo formulario sin reloj de descanso:
+ * corriges series, agregas extras, cambias la fecha o la borras.
+ */
+function ActiveSession({ session, edit = false }: { session: Session; edit?: boolean }) {
   const program = useProgram();
   const settings = useSettings();
   const adjs = useLoadAdjustments();
@@ -144,6 +161,7 @@ function ActiveSession({ session }: { session: Session }) {
   const [bigClock, setBigClock] = useState(false);
   const [presets, setPresets] = useState(false);
   const [warmOpen, setWarmOpen] = useState(!(session.warmupDone ?? []).length);
+  const [discarding, setDiscarding] = useState(false);
   const elapsed = useElapsed(session);
 
   const tmpl = program.dayTemplates[session.day];
@@ -153,7 +171,24 @@ function ActiveSession({ session }: { session: Session }) {
   const hardSparring = checkin?.answers.hardSparringYesterday || kickYesterday.some((k) => k.hardSparring);
   const allSlots = groups.flatMap((g) => g.slots);
   const setAt = (r: number, s: number) => sets.find((x) => x.rowIndex === r && x.setIndex === s);
-  const doneCount = sets.length;
+  /** Serie más allá de las que pide el plan para ese ejercicio. */
+  const isExtra = (r: number, s: number) => s >= (rows[r]?.sets ?? 0);
+  const doneCount = sets.filter((x) => !isExtra(x.rowIndex, x.setIndex)).length;
+  const extraCount = sets.length - doneCount;
+  const seriesText = `${doneCount}/${allSlots.length} series${extraCount ? ` + ${extraCount} extra` : ''}`;
+  /** Índices a mostrar de un ejercicio: los del plan y, después, los extra que anotaste. */
+  const indicesOf = (ri: number) => [
+    ...Array.from({ length: rows[ri].sets }, (_, i) => i),
+    ...sets
+      .filter((x) => x.rowIndex === ri && isExtra(ri, x.setIndex))
+      .map((x) => x.setIndex)
+      .sort((a, b) => a - b),
+  ];
+  const nextExtraIndex = (ri: number) =>
+    Math.max(rows[ri].sets - 1, ...sets.filter((x) => x.rowIndex === ri).map((x) => x.setIndex)) + 1;
+  /** Última serie anotada de un ejercicio (para pre-llenar una extra). */
+  const lastOf = (ri: number) =>
+    sets.filter((x) => x.rowIndex === ri).sort((a, b) => b.setIndex - a.setIndex)[0];
 
   /** "Press banca · serie 2 · 77.5 kg × 8": lo que sigue, para leerlo durante el descanso. */
   const describe = (sl: { rowIndex: number; setIndex: number }) => {
@@ -196,9 +231,11 @@ function ActiveSession({ session }: { session: Session }) {
       seconds: v.seconds ?? null,
       meters: v.meters ?? null,
       broken: v.broken,
-      ts: existing?.ts ?? Date.now(),
+      extra: setIndex >= row.sets || undefined,
+      // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
+      ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
     });
-    if (existing) return;
+    if (existing || edit) return;
     const idx = allSlots.findIndex((sl) => sl.rowIndex === row.index && sl.setIndex === setIndex);
     const next = [...allSlots.slice(idx + 1), ...allSlots.slice(0, idx)].find(
       (sl) => !setAt(sl.rowIndex, sl.setIndex) && !(sl.rowIndex === row.index && sl.setIndex === setIndex),
@@ -235,6 +272,10 @@ function ActiveSession({ session }: { session: Session }) {
         <button className="btn-ghost w-full" onClick={() => nav('/')}>
           Volver a Hoy
         </button>
+        <button className="btn-ghost w-full !text-bad" onClick={() => setDiscarding(true)}>
+          <Icon name="trash" /> No la hice: descartar
+        </button>
+        <DeleteSessionSheet session={session} open={discarding} onClose={() => setDiscarding(false)} />
       </main>
     );
 
@@ -243,48 +284,74 @@ function ActiveSession({ session }: { session: Session }) {
       <header className="glass-bar top-chrome sticky z-20 border-b border-line">
         <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-2">
           <div className="flex-1">
-            <p className="text-xs text-muted">
-              Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {doneCount}/
-              {allSlots.length} series {wake ? '· pantalla encendida' : ''}
-            </p>
+            {edit ? (
+              <p className="text-xs text-muted">
+                Editando · Semana {session.week} · {formatDate(session.date)} · {seriesText}
+              </p>
+            ) : (
+              <p className="text-xs text-muted">
+                Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}{' '}
+                {wake ? '· pantalla encendida' : ''}
+              </p>
+            )}
             <h1 className="text-lg font-bold">
               Día {session.day} – {dayName(program, session.week, session.day)}
             </h1>
           </div>
-          <button className="btn-ghost btn-sm" onClick={() => setPresets(true)} aria-label="Descanso a mano">
-            <Icon name="timer" />
-          </button>
-          <button
-            className="btn-ghost btn-sm"
-            onClick={async () => {
-              await pauseSession(session.id!);
-              nav('/');
-            }}
-            aria-label="Pausar sesión"
-          >
-            <Icon name="pause" />
-          </button>
-          <button className="btn-primary btn-sm" onClick={() => setFinishing(true)}>
-            Terminar
-          </button>
+          {edit ? (
+            <button
+              className="btn-primary btn-sm"
+              onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
+            >
+              Listo
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn-ghost btn-sm"
+                onClick={() => setPresets(true)}
+                aria-label="Descanso a mano"
+              >
+                <Icon name="timer" />
+              </button>
+              <button
+                className="btn-ghost btn-sm"
+                onClick={async () => {
+                  await pauseSession(session.id!);
+                  nav('/');
+                }}
+                aria-label="Pausar sesión"
+              >
+                <Icon name="pause" />
+              </button>
+              <button className="btn-primary btn-sm" onClick={() => setFinishing(true)}>
+                Terminar
+              </button>
+            </>
+          )}
         </div>
       </header>
 
       <main className="mx-auto max-w-xl space-y-4 px-4 pb-48 pt-3">
-        {checkin && (
+        {edit && (
+          <p className="text-sm text-muted">
+            Toca una serie para corregirla o borrarla, o agrega series extra. Los cambios se guardan solos.
+          </p>
+        )}
+        {!edit && checkin && (
           <p
             className={`rounded-xl p-3 text-sm ring-1 ${checkin.color === 'verde' ? 'ring-ok' : checkin.color === 'amarillo' ? 'ring-warn' : 'ring-bad'}`}
           >
             Readiness {checkin.score}: {checkin.recommendation}
           </p>
         )}
-        {hardSparring && (
+        {!edit && hardSparring && (
           <p className="rounded-xl p-3 text-sm ring-1 ring-warn">
             Sparring duro ayer: quita 1 serie a cada ejercicio, pero no al calentamiento ni al core.
           </p>
         )}
 
-        <section className="card">
+        <section className={`card ${edit ? 'hidden' : ''}`}>
           <button
             className="flex w-full items-center justify-between"
             onClick={() => setWarmOpen((x) => !x)}
@@ -428,8 +495,9 @@ function ActiveSession({ session }: { session: Session }) {
                       />
                     )}
                     <ul className="space-y-1">
-                      {Array.from({ length: row.sets }, (_, si) => {
+                      {indicesOf(ri).map((si, pos) => {
                         const done = setAt(ri, si);
+                        const extra = isExtra(ri, si);
                         const p = plannedFor(row, si, lastLoads, testRef, exId);
                         const shown = done
                           ? {
@@ -448,9 +516,9 @@ function ActiveSession({ session }: { session: Session }) {
                             <button
                               className="num flex min-h-[52px] flex-1 items-center gap-3 text-left"
                               onClick={() => setEditing({ row: ri, set: si })}
-                              aria-label={`Editar serie ${si + 1} de ${ex.name}`}
+                              aria-label={`Editar serie ${pos + 1}${extra ? ' (extra)' : ''} de ${ex.name}`}
                             >
-                              <span className="w-6 text-sm text-muted">{si + 1}</span>
+                              <span className="w-6 text-sm text-muted">{pos + 1}</span>
                               <span className="font-semibold">
                                 {shown.seconds !== undefined && shown.seconds !== null
                                   ? `${shown.seconds} s`
@@ -467,13 +535,14 @@ function ActiveSession({ session }: { session: Session }) {
                                 </span>
                               )}
                               {done?.broken && <span className="text-xs text-bad">técnica rota</span>}
+                              {extra && <span className="text-xs text-accent-text">extra</span>}
                             </button>
                             <button
                               className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink shadow-[0_4px_14px_-4px_rgb(var(--c-ok)/0.7)]' : 'border-2 border-line text-muted'}`}
                               aria-label={
                                 done
-                                  ? `Serie ${si + 1} registrada`
-                                  : `Registrar serie ${si + 1} como planeada`
+                                  ? `Serie ${pos + 1} registrada`
+                                  : `Registrar serie ${pos + 1} como planeada`
                               }
                               aria-pressed={!!done}
                               onClick={() => (done ? setEditing({ row: ri, set: si }) : log(row, si, p))}
@@ -484,6 +553,13 @@ function ActiveSession({ session }: { session: Session }) {
                         );
                       })}
                     </ul>
+                    <button
+                      className="btn-ghost btn-sm w-full"
+                      onClick={() => setEditing({ row: ri, set: nextExtraIndex(ri) })}
+                      aria-label={`Serie extra de ${ex.name}`}
+                    >
+                      <Icon name="plus" size={18} /> Serie extra
+                    </button>
                   </article>
                 );
               })}
@@ -506,12 +582,33 @@ function ActiveSession({ session }: { session: Session }) {
             {program.warmups.cooldown.steps.join(' · ')}
           </p>
         </section>
-        <button className="btn-primary w-full" onClick={() => setFinishing(true)}>
-          Terminar sesión
-        </button>
+        {edit ? (
+          <>
+            <SessionDetailsCard session={session} />
+            <button
+              className="btn-primary w-full"
+              onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
+            >
+              Listo
+            </button>
+            <button className="btn-ghost w-full !text-bad" onClick={() => setDiscarding(true)}>
+              <Icon name="trash" /> Borrar esta sesión
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="btn-primary w-full" onClick={() => setFinishing(true)}>
+              Terminar sesión
+            </button>
+            <button className="btn-ghost w-full !text-bad" onClick={() => setDiscarding(true)}>
+              <Icon name="trash" /> No la hice: descartar
+            </button>
+          </>
+        )}
       </main>
 
-      <RestBar timer={timer} onExpand={() => setBigClock(true)} />
+      <DeleteSessionSheet session={session} open={discarding} onClose={() => setDiscarding(false)} />
+      {!edit && <RestBar timer={timer} onExpand={() => setBigClock(true)} />}
       {bigClock && <BigRestClock timer={timer} onClose={() => setBigClock(false)} />}
       <RestPresetsSheet
         open={presets}
@@ -528,10 +625,23 @@ function ActiveSession({ session }: { session: Session }) {
         <SetEditor
           key={`${editing.row}-${editing.set}`}
           row={rows[editing.row]}
-          setIndex={editing.set}
+          setLabel={
+            isExtra(editing.row, editing.set)
+              ? `serie ${indicesOf(editing.row).indexOf(editing.set) + 1 || indicesOf(editing.row).length + 1} · extra`
+              : `serie ${editing.set + 1}`
+          }
           exName={program.exercises[exIdOf(rows[editing.row])].name}
           initial={(() => {
             const d = setAt(editing.row, editing.set);
+            const last = lastOf(editing.row);
+            if (!d && isExtra(editing.row, editing.set) && last)
+              return {
+                reps: last.reps ?? undefined,
+                kg: last.kg,
+                rir: last.rir,
+                seconds: last.seconds ?? undefined,
+                meters: last.meters ?? undefined,
+              };
             const p = plannedFor(
               rows[editing.row],
               editing.set,
@@ -644,7 +754,7 @@ function Ramp({
 
 function SetEditor({
   row,
-  setIndex,
+  setLabel,
   exName,
   initial,
   existing,
@@ -652,7 +762,7 @@ function SetEditor({
   onClose,
 }: {
   row: EffectiveRow;
-  setIndex: number;
+  setLabel: string;
   exName: string;
   initial: Planned & { broken?: boolean };
   existing?: SetLog;
@@ -668,7 +778,7 @@ function SetEditor({
   const hasKg = row.load.type !== 'bodyweight' || row.exercise.bodyweightLoad || row.exerciseId === 'dips';
   const bwPlus = row.load.type === 'bw_plus' || row.exercise.bodyweightLoad;
   return (
-    <Sheet open onClose={onClose} title={`${exName} · serie ${setIndex + 1}`}>
+    <Sheet open onClose={onClose} title={`${exName} · ${setLabel}`}>
       <div className="space-y-4">
         {row.durationMin !== undefined ? (
           <div>
@@ -730,8 +840,10 @@ function SetEditor({
             <button
               className="btn-ghost"
               onClick={async () => {
+                const copy = existing;
                 await db.sets.delete(existing.id!);
                 onClose();
+                toast('Serie borrada', { label: 'Deshacer', run: () => void db.sets.put(copy) });
               }}
             >
               <Icon name="trash" /> Borrar

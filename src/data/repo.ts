@@ -7,7 +7,7 @@ import {
   type Settings,
   type Suggestion,
 } from './db';
-import { C2, cycleOf, isReal } from './sources';
+import { C2, cycleOf, isReal, sourceOf } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
 import { addDays, dayKey, type DayKey } from '../domain/dates';
@@ -194,6 +194,54 @@ export async function resumeSession(id: number) {
   });
 }
 
+/** Solo lo que registraste en la app se edita o se borra; el historial importado no se toca. */
+export const canEditSession = (s: Pick<Session, 'source'>) => sourceOf(s) === 'registrado';
+
+export interface SessionSnapshot {
+  session: Session;
+  sets: SetLog[];
+  suggestions: Suggestion[];
+}
+
+/**
+ * Borra una sesión registrada, sus series y sus sugerencias pendientes, y devuelve una copia
+ * para deshacer. Las sugerencias ya aceptadas o ignoradas se quedan (son decisiones tuyas y se
+ * deshacen en el Plan). Nunca borra una sesión importada del ciclo 1.
+ */
+export async function deleteSession(id: number): Promise<SessionSnapshot | undefined> {
+  return db.transaction('rw', [db.sessions, db.sets, db.suggestions], async () => {
+    const session = await db.sessions.get(id);
+    if (!session || !canEditSession(session)) return undefined;
+    const sets = await db.sets.where('sessionId').equals(id).toArray();
+    const suggestions = (await db.suggestions.where('sessionId').equals(id).toArray()).filter(
+      (x) => x.status === 'pendiente',
+    );
+    await db.sets.bulkDelete(sets.map((x) => x.id!));
+    await db.suggestions.bulkDelete(suggestions.map((x) => x.id!));
+    await db.sessions.delete(id);
+    return { session, sets, suggestions };
+  });
+}
+
+/** Deshace deleteSession: vuelve a poner todo con los mismos ids. */
+export async function restoreSession(snap: SessionSnapshot) {
+  await db.transaction('rw', [db.sessions, db.sets, db.suggestions], async () => {
+    await db.sessions.put(snap.session);
+    if (snap.sets.length) await db.sets.bulkPut(snap.sets);
+    if (snap.suggestions.length) await db.suggestions.bulkPut(snap.suggestions);
+  });
+}
+
+/** Cambia la fecha de una sesión registrada y la de sus series (la semana del plan no cambia). */
+export async function moveSession(id: number, date: DayKey) {
+  await db.transaction('rw', [db.sessions, db.sets], async () => {
+    const s = await db.sessions.get(id);
+    if (!s || !canEditSession(s) || s.date === date) return;
+    await db.sessions.update(id, { date });
+    await db.sets.where('sessionId').equals(id).modify({ date });
+  });
+}
+
 export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>): number | null {
   if (!s.kg && !s.bodyweightKg) return null;
   const load = (s.kg ?? 0) + (s.bodyweightKg ?? 0);
@@ -236,7 +284,8 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   if (cycleOf(s) !== C2) return [];
 
   const loadAdjs = await db.loadAdjustments.toArray();
-  const sets = await db.sets.where('sessionId').equals(sessionId).toArray();
+  // Las series extra no cuentan para las reglas: el plan se evalúa con las series que pide.
+  const sets = (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((x) => !x.extra);
   const logged: LoggedSet[] = sets.map((x) => ({
     rowIndex: x.rowIndex,
     setIndex: x.setIndex,
@@ -332,7 +381,7 @@ export async function sessionRatio(
   for (const r of rows) {
     if (!r.exercise.main || r.test || r.plannedKg === undefined) continue;
     if (r.role === 'backoff') continue;
-    const st = sets.filter((x) => x.rowIndex === r.index && x.kg !== null && x.reps);
+    const st = sets.filter((x) => x.rowIndex === r.index && !x.extra && x.kg !== null && x.reps);
     const best = st.sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
     if (!best) continue;
     const bw = best.bodyweightKg ?? 0;
