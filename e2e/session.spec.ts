@@ -92,3 +92,23 @@ test('el temporizador marca bien tras 60 s en segundo plano', async ({ page }) =
   expect(toSec(before) - toSec(after)).toBeGreaterThanOrEqual(59);
   expect(toSec(before) - toSec(after)).toBeLessThanOrEqual(62);
 });
+
+test('un sábado puedes hacer la sesión que te falta de la semana', async ({ page }) => {
+  // Sábado de la semana 5: en la semana tipo es descanso.
+  await page.clock.install({ time: new Date('2027-02-20T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  const card = page.getByRole('region', { name: 'Sesión de hoy' });
+  await expect(card.getByText('Te falta la del lunes · hazla hoy')).toBeVisible();
+  await expect(card.getByText('Semana: 0/3 sesiones')).toBeVisible();
+
+  // Elegir otra: la del viernes (C).
+  await card.getByRole('button', { name: 'Elegir otra sesión' }).click();
+  await page.getByRole('link', { name: /Día C/ }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByText(/Día C/).first()).toBeVisible();
+
+  // De vuelta en Hoy, la sesión abierta se puede continuar.
+  await page.goto('./#/');
+  await expect(card.getByRole('link', { name: 'Continuar entreno' })).toBeVisible();
+});

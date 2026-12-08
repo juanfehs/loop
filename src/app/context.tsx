@@ -126,8 +126,9 @@ function DataProvider({ program, children }: { program: Program; children: React
       const cfg: CalendarConfig = {
         startDate: s.startDate,
         totalWeeks: program.meta.weeks,
-        schedule: program.weeklySchedule,
+        schedule: s.schedule ?? program.weeklySchedule,
         adjustments: adjs,
+        kickboxingFrom: s.kickboxingFrom,
       };
       calendar = { cfg, timeline: buildTimeline(cfg) };
     }
@@ -198,4 +199,9 @@ export function applyTheme(theme: Settings['theme'] | undefined) {
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((m) => m.setAttribute('content', dark ? THEME_DARK : THEME_LIGHT));
+}
+
+/** Dosis de creatina que tomas (por defecto 3 g; se cambia en Ajustes). */
+export function useCreatineG(): number {
+  return useData().settings?.creatineG ?? 3;
 }

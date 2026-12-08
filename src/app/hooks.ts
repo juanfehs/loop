@@ -4,6 +4,7 @@ import { db } from '../data/db';
 import { waterMl } from '../data/repo';
 import { C2, cycleOf } from '../data/sources';
 import { weightTrend, proteinTarget, waterTargetL } from '../domain/body';
+import { energyModel, priorTdee, type EnergyModel } from '../domain/energy';
 import { addDays, type DayKey } from '../domain/dates';
 import { planFor } from '../domain/calendar';
 import { useCalendar, useProgram } from './context';
@@ -77,4 +78,44 @@ export function useAllData() {
     const sets = allSets.filter((s) => cycleOf(s) === C2);
     return { sessions, sets, allSessions, allSets, daily, food, checkins, kick, suggestions };
   }, []);
+}
+
+/**
+ * Modelo de gasto adaptativo con tus datos de los últimos 120 días (ver domain/energy.ts).
+ * undefined mientras carga.
+ */
+export function useEnergy(today: DayKey): EnergyModel | undefined {
+  const program = useProgram();
+  const cal = useCalendar();
+  const { current } = useTrend(today);
+  const from = addDays(today, -119);
+  const data = useLiveQuery(
+    async () => ({
+      daily: await db.dailyLogs.where('date').between(from, today, true, true).toArray(),
+      entries: await db.foodEntries.where('date').between(from, today, true, true).toArray(),
+      lastFat: (await db.dailyLogs.toArray())
+        .filter((d) => d.fatPct)
+        .sort((a, b) => (a.date < b.date ? -1 : 1))
+        .pop(),
+    }),
+    [from, today],
+  );
+  return useMemo(() => {
+    if (!data) return undefined;
+    const schedule = cal?.cfg.schedule ?? program.weeklySchedule;
+    const kbActive = !cal?.cfg.kickboxingFrom || cal.cfg.kickboxingFrom <= today;
+    const prior = priorTdee({
+      weightKg: current,
+      fatPct: data.lastFat?.fatPct ?? program.athlete.startBodyFatPct,
+      gymPerWeek: schedule.filter((s) => s.type === 'gym').length,
+      kickboxingPerWeek: kbActive ? schedule.filter((s) => s.type === 'kickboxing').length : 0,
+    });
+    return energyModel({
+      today,
+      daily: data.daily,
+      entries: data.entries,
+      prior,
+      surplus: program.targets.surplusKcal as [number, number],
+    });
+  }, [data, cal, program, current, today]);
 }

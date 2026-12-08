@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import type { DayId } from '../../data/programSchema';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useCycle1, useCycle1Record, useProgram, useToday } from '../../app/context';
 import { C1, cycleOf } from '../../data/sources';
@@ -67,5 +68,33 @@ export function ResumeSessionBanner() {
         <span className="rounded-full bg-white/20 px-3 py-1 text-sm">Continuar</span>
       </Link>
     </div>
+  );
+}
+
+/**
+ * #/entreno/hacer/:week/:day: hace hoy una sesión de la semana aunque el plan la tenga otro día
+ * (entrenas los días que puedas). Crea o retoma la sesión con la fecha de hoy.
+ */
+export function StartChosenSession() {
+  const { week, day } = useParams();
+  const program = useProgram();
+  const today = useToday();
+  const nav = useNavigate();
+  const [msg, setMsg] = useState('Preparando la sesión…');
+  useEffect(() => {
+    const w = Number(week);
+    if (!Number.isInteger(w) || w < 1 || w > program.meta.weeks || !['A', 'B', 'C'].includes(day ?? '')) {
+      setMsg('No encontré esa sesión.');
+      return;
+    }
+    startSession(today, w, day as DayId).then((id) => nav(`/entreno/${id}`, { replace: true }));
+  }, [week, day, program, today, nav]);
+  return (
+    <main className="pt-chrome-4 mx-auto max-w-xl px-6">
+      <p role="status">{msg}</p>
+      <Link to="/" className="btn-ghost mt-4">
+        Volver a Hoy
+      </Link>
+    </main>
   );
 }

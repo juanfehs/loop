@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useToday } from '../../app/context';
-import { useDay, useTargets } from '../../app/hooks';
+import { useCreatineG, useToday } from '../../app/context';
+import { useDay, useEnergy, useTargets } from '../../app/hooks';
 import { db, type Food } from '../../data/db';
-import { addWater, logFood, patchDaily, undoWater } from '../../data/repo';
+import { addWater, logFood, patchDaily, setFoodKcal, undoWater, uniqueFoods } from '../../data/repo';
 import { parseNum, timeOf } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
 import { sRPE } from '../../domain/training';
@@ -302,6 +302,7 @@ function Sleep({ onDone }: { onDone: () => void }) {
 
 function Creatine({ onDone }: { onDone: () => void }) {
   const today = useToday();
+  const creatineG = useCreatineG();
   const { daily } = useDay(today);
   return (
     <button
@@ -312,7 +313,7 @@ function Creatine({ onDone }: { onDone: () => void }) {
         onDone();
       }}
     >
-      {daily?.creatine ? 'Desmarcar creatina de hoy' : 'Tomé la creatina (5 g)'}
+      {daily?.creatine ? 'Desmarcar creatina de hoy' : `Tomé la creatina (${creatineG} g)`}
     </button>
   );
 }
@@ -379,10 +380,13 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
 
 function FoodPanel() {
   const today = useToday();
-  const { entries, protein } = useDay(today);
+  const { entries, protein, daily } = useDay(today);
   const { protein: target } = useTargets(today);
+  const energy = useEnergy(today);
+  const kcal = entries.reduce((a, e) => a + (e.kcal ?? 0), 0);
+  const noKcal = entries.filter((e) => e.kcal === undefined).length;
   const [tab, setTab] = useState<'rapido' | 'buscar' | 'crear' | 'escanear'>('rapido');
-  const foods = useLiveQuery(() => db.foods.toArray(), []) ?? [];
+  const foods = useLiveQuery(async () => uniqueFoods(await db.foods.toArray()), []) ?? [];
   const recentIds =
     useLiveQuery(async () => {
       const e = await db.foodEntries.orderBy('ts').reverse().limit(60).toArray();
@@ -396,7 +400,7 @@ function FoodPanel() {
 
   const add = async (f: Food) => {
     await logFood(today, f.id!);
-    toast(`${f.name}: +${f.proteinG} g`, {
+    toast(`${f.name}: +${f.proteinG} g${f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ''}`, {
       label: 'Deshacer',
       run: async () => {
         const last = await db.foodEntries.where('date').equals(today).last();
@@ -412,6 +416,17 @@ function FoodPanel() {
         <span className="text-base text-muted">
           / {target[0]}-{target[1]} g de proteína
         </span>
+      </p>
+      <p className="num -mt-2 text-center text-sm text-muted">
+        {Math.round(kcal)} kcal
+        {energy && (
+          <>
+            {' '}
+            de {energy.target[0]}-{energy.target[1]} (meta{' '}
+            {energy.confidence === 'baja' ? 'aproximada' : 'aprendida'})
+          </>
+        )}
+        {noKcal > 0 && ` · ${noKcal} sin kcal`}
       </p>
       <div role="tablist" className="segmented">
         {(
@@ -458,7 +473,12 @@ function FoodPanel() {
                   {e.text}
                   {e.qty !== 1 && ` ×${e.qty}`}
                 </span>
-                <span className="num font-semibold">{e.proteinG} g</span>
+                <span className="num text-right font-semibold">
+                  {e.proteinG} g
+                  <span className="block text-xs font-normal text-muted">
+                    {e.kcal !== undefined ? `${e.kcal} kcal` : 'sin kcal'}
+                  </span>
+                </span>
                 <button
                   className="btn-ghost btn-sm"
                   aria-label={`Borrar ${e.text}`}
@@ -469,6 +489,32 @@ function FoodPanel() {
               </li>
             ))}
           </ul>
+          <button
+            className="mt-2 flex min-h-[48px] w-full items-center gap-3 rounded-2xl bg-surface px-3 text-left text-sm"
+            aria-pressed={daily?.foodComplete === true}
+            onClick={() =>
+              patchDaily(today, { foodComplete: daily?.foodComplete === true ? undefined : true })
+            }
+          >
+            <span
+              aria-hidden
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${daily?.foodComplete ? 'border-ok bg-ok text-ink' : 'border-line'}`}
+            >
+              {daily?.foodComplete && <Icon name="check" size={14} />}
+            </span>
+            <span className="flex-1">
+              <b>Ya registré todo lo de hoy</b>
+              <span className="block text-xs text-muted">
+                Los días completos (y con kcal) son los que le enseñan al modelo cuánto gastas.
+              </span>
+            </span>
+          </button>
+          {noKcal > 0 && (
+            <p className="mt-2 text-xs text-warn">
+              {noKcal === 1 ? 'Una comida no tiene kcal' : `${noKcal} comidas no tienen kcal`}: ponlas en
+              Biblioteca (lápiz) y se completan también las que ya registraste.
+            </p>
+          )}
         </section>
       )}
     </>
@@ -488,7 +534,10 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
             >
               <span className="flex-1">
                 <span className="block font-semibold">{f.name}</span>
-                <span className="block text-xs text-muted">{f.portion}</span>
+                <span className="block text-xs text-muted">
+                  {f.portion}
+                  {f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal'}
+                </span>
               </span>
               <span className="num font-bold text-accent-text">+{f.proteinG} g</span>
             </button>
@@ -501,6 +550,8 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
 
 function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) {
   const [q, setQ] = useState('');
+  const [edit, setEdit] = useState<Food | null>(null);
+  const [k, setK] = useState('');
   const list = foods
     .filter((f) => f.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -527,11 +578,22 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
                 <span className="block font-semibold">{f.name}</span>
                 <span className="block text-xs text-muted">
                   {f.portion}
+                  {f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ' · sin kcal'}
                   {f.source === 'openfoodfacts' && ' · Open Food Facts'}
                   {f.pending && ' · pendiente de completar'}
                 </span>
               </span>
               <span className="num font-bold">{f.proteinG} g</span>
+            </button>
+            <button
+              className="btn-ghost btn-sm"
+              aria-label={`kcal de ${f.name}`}
+              onClick={() => {
+                setEdit(f);
+                setK(f.kcal !== undefined ? String(f.kcal) : '');
+              }}
+            >
+              <Icon name="edit" size={18} />
             </button>
             <button
               className="btn-ghost btn-sm"
@@ -547,6 +609,37 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
           <li className="text-sm text-muted">Nada con ese nombre. Créalo en la pestaña Crear.</li>
         )}
       </ul>
+      {edit && (
+        <div
+          className="space-y-2 rounded-2xl bg-surface p-3"
+          role="group"
+          aria-label={`kcal de ${edit.name}`}
+        >
+          <p className="text-sm">
+            <b>{edit.name}</b> · {edit.portion}
+          </p>
+          <p className="text-xs text-muted">
+            Usa la etiqueta del paquete o pesa la porción. La app no inventa valores.
+          </p>
+          <NumberInput label="kcal por porción" value={k} onChange={setK} />
+          <div className="flex gap-2">
+            <button className="btn-ghost flex-1" onClick={() => setEdit(null)}>
+              Cancelar
+            </button>
+            <button
+              className="btn-primary flex-1"
+              disabled={!(parseNum(k) >= 0) || k === ''}
+              onClick={async () => {
+                const n = await setFoodKcal(edit.id!, parseNum(k));
+                toast(n ? `Guardado · completé ${n} registros sin kcal` : 'Guardado');
+                setEdit(null);
+              }}
+            >
+              Guardar
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

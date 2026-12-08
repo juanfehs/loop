@@ -50,6 +50,7 @@ import { acwr, acwrZone, loadInWindow, MUSCLE_NAMES, MUSCLES, plannedVolume } fr
 import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
+import { EnergySection } from './Energia';
 import { Empty, Info, Page, Section } from '../../ui/ui';
 
 type Tab = 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
@@ -447,6 +448,7 @@ function Nutricion({ data }: { data: AllData }) {
   }
   return (
     <>
+      <EnergySection />
       <Section
         title="Proteína diaria (28 días)"
         right={

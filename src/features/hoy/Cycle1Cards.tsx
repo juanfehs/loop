@@ -9,6 +9,7 @@ import { C1, cycleOf, isReal } from '../../data/sources';
 import { diffDays, formatDateLong, fmtKg, type DayKey } from '../../domain/dates';
 import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
 import { Icon, toast } from '../../ui/ui';
+import { StartCycle2Now } from './TrainCards';
 
 /** Día del ciclo 1 que cae hoy (si existe), según la fecha de inicio guardada. */
 export function useCycle1Today(today: DayKey): C1Day | undefined {
@@ -161,7 +162,7 @@ export function useCycle1Best(): string | null {
     .join(' · ');
 }
 
-export function TransitionCard({ daysToC2 }: { daysToC2: number }) {
+export function TransitionCard({ daysToC2, today }: { daysToC2: number; today: DayKey }) {
   const settings = useSettings();
   const best = useCycle1Best();
   return (
@@ -175,6 +176,7 @@ export function TransitionCard({ daysToC2 }: { daysToC2: number }) {
         El Macrociclo 2 empieza el {settings ? formatDateLong(settings.startDate) : ''}. Sigue registrando
         peso, cintura, sueño y comida.
       </p>
+      <StartCycle2Now today={today} />
       <Link to="/ajustes" className="btn-ghost btn-sm">
         Cambiar fecha de inicio
       </Link>

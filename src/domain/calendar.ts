@@ -22,6 +22,28 @@ export interface CalendarConfig {
   totalWeeks: number;
   schedule: ScheduleEntry[];
   adjustments: CalendarAdjustment[];
+  /** Antes de esta fecha los días de kickboxing cuentan como descanso (aún no empiezas). */
+  kickboxingFrom?: DayKey;
+}
+
+export type DayType = ScheduleEntry['type'];
+
+/**
+ * Semana tipo a partir del tipo de cada día (índice 0 = lunes). Los días de gimnasio reciben
+ * A, B y C en orden. Devuelve null si no hay exactamente 3 días de gimnasio.
+ */
+export function buildSchedule(types: DayType[]): ScheduleEntry[] | null {
+  if (types.length !== 7 || types.filter((t) => t === 'gym').length !== 3) return null;
+  const ids: DayId[] = ['A', 'B', 'C'];
+  let i = 0;
+  return types.map((type, k) =>
+    type === 'gym' ? { weekday: k + 1, type, day: ids[i++] } : { weekday: k + 1, type },
+  );
+}
+
+/** Tipo de cada día de la semana (lunes primero) según la semana tipo. */
+export function scheduleTypes(schedule: ScheduleEntry[]): DayType[] {
+  return Array.from({ length: 7 }, (_, k) => schedule.find((s) => s.weekday === k + 1)?.type ?? 'rest');
 }
 
 export type TimelineEntry =
@@ -97,7 +119,7 @@ export function weekOf(date: DayKey, cfg: CalendarConfig, timeline = buildTimeli
 export type DayPlan =
   | { kind: 'gym'; week: number; day: DayId; holiday?: string; movedFrom?: DayKey; repeat: boolean }
   | { kind: 'kickboxing'; week: number; holiday?: string }
-  | { kind: 'rest'; week: number; holiday?: string; movedTo?: DayKey }
+  | { kind: 'rest'; week: number; holiday?: string; movedTo?: DayKey; kickboxingFrom?: DayKey }
   | { kind: 'paused'; holiday?: string; note?: string }
   | { kind: 'preseason'; daysUntil: number; holiday?: string }
   | { kind: 'finished'; holiday?: string };
@@ -110,7 +132,11 @@ function basePlan(date: DayKey, cfg: CalendarConfig, timeline: TimelineEntry[]):
   if (ws.status === 'paused') return { kind: 'paused', holiday, note: ws.note };
   const entry = cfg.schedule.find((s) => s.weekday === isoWeekday(date));
   if (!entry || entry.type === 'rest') return { kind: 'rest', week: ws.week, holiday };
-  if (entry.type === 'kickboxing') return { kind: 'kickboxing', week: ws.week, holiday };
+  if (entry.type === 'kickboxing') {
+    if (cfg.kickboxingFrom && date < cfg.kickboxingFrom)
+      return { kind: 'rest', week: ws.week, holiday, kickboxingFrom: cfg.kickboxingFrom };
+    return { kind: 'kickboxing', week: ws.week, holiday };
+  }
   return { kind: 'gym', week: ws.week, day: entry.day!, holiday, repeat: ws.repeat };
 }
 
@@ -165,4 +191,55 @@ export function nextGym(date: DayKey, cfg: CalendarConfig, horizon = 120) {
 export function mondayOfWeek(week: number, cfg: CalendarConfig): DayKey | undefined {
   const e = buildTimeline(cfg).find((t) => t.kind === 'week' && t.week === week);
   return e?.monday;
+}
+
+/** Una sesión de la semana con su estado (hecha, abierta o pendiente). */
+export interface WeekSlot {
+  /** Fecha planeada (según la semana tipo); puedes hacerla cualquier día de la semana. */
+  date: DayKey;
+  week: number;
+  day: DayId;
+  repeat: boolean;
+  doneId?: number;
+  /** Fecha en que de verdad la hiciste. */
+  doneDate?: DayKey;
+  openId?: number;
+}
+
+/**
+ * Sesiones de gimnasio de la semana (lunes a domingo) que contiene `date`, en orden.
+ * Una sesión cuenta como hecha si registraste esa semana y ese día en cualquier fecha de la semana:
+ * así entrenas los días que puedas, no los fijos.
+ */
+export function weekSlots(
+  date: DayKey,
+  cfg: CalendarConfig,
+  sessions: { id?: number; date: DayKey; week: number; day: DayId; status: string }[],
+): WeekSlot[] {
+  const monday = mondayOf(date);
+  const sunday = addDays(monday, 6);
+  const used = new Set<number>();
+  return gymSessions(cfg)
+    .filter((g) => g.date >= monday && g.date <= sunday)
+    .map((g) => {
+      const mine = sessions.filter(
+        (s) =>
+          s.id &&
+          !used.has(s.id) &&
+          s.week === g.week &&
+          s.day === g.day &&
+          s.date >= monday &&
+          s.date <= sunday,
+      );
+      const done = mine.find((s) => s.status === 'done');
+      const open = mine.find((s) => s.status !== 'done');
+      if (done?.id) used.add(done.id);
+      if (open?.id) used.add(open.id);
+      return { ...g, doneId: done?.id, doneDate: done?.date, openId: open?.id };
+    });
+}
+
+/** La sesión que toca: la primera pendiente de la semana (en orden A → B → C). */
+export function suggestedSlot(slots: WeekSlot[]): WeekSlot | undefined {
+  return slots.find((s) => !s.doneId);
 }

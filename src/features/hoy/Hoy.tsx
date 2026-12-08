@@ -1,15 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import {
-  useCalendar,
-  useCycle1,
-  useLoadAdjustments,
-  useProgram,
-  useSettings,
-  useToday,
-} from '../../app/context';
-import { useDay, useTargets, useTrend } from '../../app/hooks';
+import { useCalendar, useCreatineG, useCycle1, useProgram, useSettings, useToday } from '../../app/context';
+import { useDay, useEnergy, useTargets, useTrend } from '../../app/hooks';
 import { db } from '../../data/db';
 import { patchDaily } from '../../data/repo';
 import { nextGym, planFor, weekOf, type DayPlan } from '../../domain/calendar';
@@ -22,16 +15,10 @@ import {
   WEEKDAYS,
   isoWeekday,
 } from '../../domain/dates';
-import {
-  blockOf,
-  effectiveRows,
-  estimateMinutes,
-  displayPrescription,
-  weekInfo,
-  BLOCK_COLORS,
-} from '../../domain/program';
+import { blockOf, weekInfo, BLOCK_COLORS } from '../../domain/program';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Info, Ring, toast } from '../../ui/ui';
+import { GymCard, KickboxingNotYet, StartCycle2Now, useWeekSlots } from './TrainCards';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
 import {
@@ -50,18 +37,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const day = useDay(today);
   const targets = useTargets(today);
   const trend = useTrend(today);
-  const adjs = useLoadAdjustments();
-  const doneToday = useLiveQuery(
-    () =>
-      db.sessions
-        .where('date')
-        .equals(today)
-        .and((s) => s.status === 'done')
-        .first(),
-    [today],
-  );
 
   const c1Today = useCycle1Today(today);
+  const slots = useWeekSlots(today);
+  const creatineG = useCreatineG();
+  const energy = useEnergy(today);
+  const kcalToday = Math.round(day.entries.reduce((a, e) => a + (e.kcal ?? 0), 0));
   const transition = useTransition(today);
   const c1 = useCycle1();
   if (!cal || !settings) return null;
@@ -170,9 +151,14 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           )}
         </>
       ) : plan.kind === 'preseason' && transition ? (
-        <TransitionCard daysToC2={transition.daysToC2} />
+        <TransitionCard daysToC2={transition.daysToC2} today={today} />
       ) : (
-        <DayCard plan={plan} today={today} onQuick={onQuick} adjs={adjs} doneId={doneToday?.id} />
+        <>
+          {slots.length > 0 && <GymCard slots={slots} today={today} />}
+          {plan.kind !== 'gym' && !(plan.kind === 'rest' && slots.some((x) => !x.doneId)) && (
+            <DayCard plan={plan} today={today} onQuick={onQuick} />
+          )}
+        </>
       )}
 
       {/* Anillos */}
@@ -251,11 +237,40 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
               </span>
               <span className="text-xs font-semibold">Creatina</span>
               <span className="num text-xs text-muted">
-                {day.daily?.creatine ? `${program.targets.creatineG} g` : 'pendiente'}
+                {day.daily?.creatine ? `${creatineG} g` : 'pendiente'}
               </span>
             </span>
           </button>
         </div>
+        {energy && (
+          <button
+            className="mt-3 block w-full rounded-2xl bg-surface px-3 py-2 text-left"
+            onClick={() => onQuick('comida')}
+          >
+            <span className="sr-only">Registrar comida:</span>
+            <span className="flex items-baseline justify-between text-sm">
+              <span className="font-semibold">Calorías</span>
+              <span className="num">
+                <b>{kcalToday.toLocaleString('es-CO')}</b>
+                <span className="text-muted">
+                  {' '}
+                  / {energy.target[0].toLocaleString('es-CO')}-{energy.target[1].toLocaleString('es-CO')} kcal
+                </span>
+              </span>
+            </span>
+            <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--raised)]" aria-hidden>
+              <span
+                className="block h-full rounded-full bg-[#FF9F0A]"
+                style={{ width: `${Math.min(100, (kcalToday / energy.target[0]) * 100)}%` }}
+              />
+            </span>
+            <span className="mt-1 block text-xs text-muted">
+              {energy.confidence === 'baja'
+                ? 'Meta aproximada: se ajusta sola con tus días completos y tus pesajes.'
+                : `Gasto aprendido: ${energy.tdee.toLocaleString('es-CO')} ± ${energy.sd} kcal.`}
+            </span>
+          </button>
+        )}
       </section>
 
       <WeightQuick today={today} current={trend.current} hasData={hasData} existing={day.daily?.weightKg} />
@@ -312,56 +327,15 @@ function DayCard({
   plan,
   today,
   onQuick,
-  adjs,
-  doneId,
 }: {
   plan: DayPlan;
   today: string;
   onQuick: (k: QuickKind) => void;
-  adjs: ReturnType<typeof useLoadAdjustments>;
-  doneId?: number;
 }) {
   const program = useProgram();
   const settings = useSettings();
+  const creatineG = useCreatineG();
   const kickToday = useLiveQuery(() => db.kickboxing.where('date').equals(today).first(), [today]);
-  if (plan.kind === 'gym') {
-    const t = program.dayTemplates[plan.day];
-    const rows = effectiveRows(program, plan.week, plan.day, adjs);
-    const mains = new Map<string, string[]>();
-    for (const r of rows)
-      if (r.exercise.main)
-        mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
-    return (
-      <section className="card space-y-3" aria-label="Sesión de hoy">
-        <div className="flex items-baseline justify-between">
-          <h2 className="h2">
-            <span className="text-accent-text">Día {plan.day}</span> – {t.name}
-          </h2>
-          <span className="num text-sm text-muted">~{estimateMinutes(rows)} min</span>
-        </div>
-        {plan.movedFrom && (
-          <p className="text-sm text-muted">Sesión movida desde el {formatDateLong(plan.movedFrom)}.</p>
-        )}
-        <ul className="space-y-1 text-sm">
-          {[...mains].map(([name, presc]) => (
-            <li key={name} className="flex justify-between gap-2">
-              <span>{name}</span>
-              <span className="num text-right font-semibold">{presc.join(' + ')}</span>
-            </li>
-          ))}
-        </ul>
-        {doneId ? (
-          <Link to={`/entreno/${doneId}`} className="btn-ghost w-full">
-            <Icon name="check" /> Sesión completada · ver resumen
-          </Link>
-        ) : (
-          <Link to="/entreno/hoy" className="btn-primary w-full text-lg">
-            <Icon name="play" /> Empezar entreno
-          </Link>
-        )}
-      </section>
-    );
-  }
   if (plan.kind === 'kickboxing')
     return (
       <section className="card space-y-3" aria-label="Kickboxing hoy">
@@ -375,9 +349,12 @@ function DayCard({
             {kickToday.sparring && ' · sparring'}
           </p>
         ) : (
-          <button className="btn-primary w-full" onClick={() => onQuick('kickboxing')}>
-            <Icon name="glove" /> Registrar clase
-          </button>
+          <>
+            <button className="btn-primary w-full" onClick={() => onQuick('kickboxing')}>
+              <Icon name="glove" /> Registrar clase
+            </button>
+            <KickboxingNotYet today={today} />
+          </>
         )}
       </section>
     );
@@ -388,13 +365,16 @@ function DayCard({
         {plan.movedTo && (
           <p className="text-sm text-warn">La sesión de hoy se movió al {formatDateLong(plan.movedTo)}.</p>
         )}
+        {plan.kickboxingFrom && (
+          <p className="text-sm text-muted">Kickboxing desde el {formatDateLong(plan.kickboxingFrom)}.</p>
+        )}
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>Camina 20-40 min y haz movilidad suave si quieres.</li>
           <li>
             Proteína completa y {program.targets.sleepH[0]}-{program.targets.sleepH[1]} h de sueño: es cuando
             se construye el músculo.
           </li>
-          <li>Creatina {program.targets.creatineG} g también hoy.</li>
+          <li>Creatina {creatineG} g también hoy.</li>
         </ul>
       </section>
     );
@@ -408,6 +388,7 @@ function DayCard({
           El Macrociclo 2 empieza el {formatDateLong(settings?.startDate ?? program.meta.defaultStartDate)}.
           Mientras tanto, registra peso, cintura, sueño y comida para tener tu línea base.
         </p>
+        <StartCycle2Now today={today} />
         <Link to="/ajustes" className="btn-ghost btn-sm">
           Cambiar fecha de inicio
         </Link>

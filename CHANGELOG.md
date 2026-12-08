@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-07
+
+### Agregado
+
+- **Entrena los días que puedas**: Hoy muestra la sesión que te falta de la semana cualquier día ("Te falta la del lunes · hazla hoy", "¿Vas al gym hoy? Adelanta la del miércoles"), cuántas llevas ("Semana: 1/3 sesiones") y "Elegir otra sesión".
+- **Empezar el Ciclo 2 esta semana** desde la pretemporada o la transición, con confirmación; mueve la fecha de inicio sin borrar nada.
+- Ajustes → **Tu semana**: qué días vas al gym (3), al kickboxing o ninguno; fecha en que empiezas kickboxing (antes cuenta como descanso) y dosis de creatina. En la tarjeta de kickboxing de Hoy, "Aún no empiezo" lo fija en un toque.
+- **Modelo de energía que aprende tu gasto real** (filtro de Kalman con tus pesajes y tus días de comida completos): gasto ± incertidumbre, confianza, meta de calorías para subir y gráfica en Progreso → Nutrición; barra de calorías en Hoy.
+- Comida: kcal en cada registro y en la biblioteca, lápiz para poner las kcal de una comida (completa los registros pasados que no tenían), "Ya registré todo lo de hoy" y aviso de comidas sin kcal.
+
+### Cambiado
+
+- Creatina: 3 g por defecto (lo que tomas), configurable.
+
+### Corregido
+
+- Las plantillas de comida podían aparecer repetidas en la biblioteca.
+- La etiqueta de la fecha de kickboxing en Ajustes ya no incluye el botón ni la ayuda.
+
+### Pruebas
+
+- Semana flexible (sesión hecha otro día, sin reutilizar sesiones, semana tipo propia, kickboxing desde), modelo de energía (converge, ignora días incompletos, compensa registro de menos), siembra concurrente sin duplicados y kcal que solo completa lo que faltaba.
+- E2E: un sábado se hace la sesión que faltaba eligiendo otra y luego aparece "Continuar entreno".
+
 ## [0.7.0] - 2026-12-04
 
 ### Agregado

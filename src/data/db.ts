@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { CalendarAdjustment } from '../domain/calendar';
+import type { CalendarAdjustment, ScheduleEntry } from '../domain/calendar';
 import type { LoadAdjustment } from '../domain/program';
 import type { SuggestionKind } from '../domain/progression';
 import type { DayKey } from '../domain/dates';
@@ -27,6 +27,12 @@ export interface Settings {
     includePhotos: boolean;
   };
   demoLoaded?: boolean;
+  /** Semana tipo propia (sin valor = la del programa). Solo cambia qué día se sugiere cada sesión. */
+  schedule?: ScheduleEntry[];
+  /** Fecha desde la que haces kickboxing (sin valor = desde el inicio). */
+  kickboxingFrom?: DayKey;
+  /** Dosis de creatina que tomas (sin valor = 3 g). */
+  creatineG?: number;
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;
@@ -115,6 +121,8 @@ export interface DailyLog extends Demo {
   bedTime?: string;
   wakeTime?: string;
   creatine?: boolean;
+  /** Marcaste que registraste todo lo que comiste ese día (true) o que no (false). */
+  foodComplete?: boolean;
   /** Medición aproximada (importada del historial). */
   approx?: boolean;
   importedFrom?: string;

@@ -123,3 +123,36 @@ Registro de decisiones y desviaciones respecto a la especificación, con su raz�
 - Marcas sin repeticiones: se muestran como "kg (reps sin registrar)" con botón para completarlas; al completarlas se calcula el e1RM con RIR 0. En la dominada se usa el peso corporal más cercano a la fecha.
 - **Hallazgos, revisión semanal y adherencia usan solo datos del ciclo 2.** Es más estricto que la especificación (que permitía reportado y confirmado del ciclo 1): las sesiones del ciclo 1 no tienen RPE ni duración reales y mezclarlas daría hallazgos poco honestos. Récords y gráficas sí usan reportado y confirmado del ciclo 1.
 - Lo encontrado en el historial (no cambiado): 3 de las 5 marcas reportadas no tienen repeticiones (sentadilla 130 kg, dominada +30 kg, hip thrust 150 kg, semana 7); la medición del 3 de diciembre no trae grasa; el Día B de la semana 9 es opcional y cuenta como una de las 51 sesiones.
+
+## v0.8.0: semana flexible y modelo de energía
+
+Pedido (7 de diciembre): "no siempre entreno los mismos días", "hoy fui al gym y no supe cómo empezar la rutina", kickboxing desde la otra semana, creatina de 3 g y un modelo "re complejo" para que las calorías sean precisas.
+
+### Semana flexible
+
+- **Por qué no se podía empezar**: Hoy solo ofrecía "Empezar entreno" el día exacto de la semana tipo (lunes, miércoles, viernes) y nunca en pretemporada ni en la transición, que es donde estabas el 7 de diciembre.
+- **Las 3 sesiones de la semana se hacen cualquier día de esa semana**: una sesión cuenta como hecha si registraste esa semana y ese día (A/B/C) en cualquier fecha de lunes a domingo. Hoy muestra la primera pendiente en orden A → B → C ("Te falta la del lunes · hazla hoy" o "¿Vas al gym hoy? Adelanta la del miércoles") y "Elegir otra sesión" para cambiarla. Nada pasa a la semana siguiente sola: si una semana quedó corta, ya existen "Repetir semana" y "Pausar".
+- Ruta nueva `#/entreno/hacer/:semana/:día` para empezar una sesión que no es la del día; valida semana (1-16) y día (A/B/C).
+- **"Empezar el Ciclo 2 esta semana"** en pretemporada y transición: con confirmación, mueve la fecha de inicio al lunes de esta semana (solo cambia `startDate`, no borra nada; se puede volver a mover en Ajustes). El programa del ciclo 2 no cambia.
+- **Tu semana** (Ajustes): Gym / Kick / Libre por día, exactamente 3 días de gimnasio (reciben A, B y C en orden). Solo cambia sugerencias, el calendario del Plan y el .ics; si no la tocas se usa la del programa. Campo opcional `settings.schedule`.
+- **Kickboxing desde**: `settings.kickboxingFrom`. Antes de esa fecha los días de kickboxing cuentan como descanso (meta de agua de descanso, sin sumar gasto al modelo de energía). Se fija en un toque desde la tarjeta de kickboxing de Hoy ("Aún no empiezo") o en Ajustes.
+- La adherencia de la revisión semanal ya contaba las sesiones hechas por fecha dentro de la semana, así que sigue bien con días flexibles.
+
+### Creatina
+
+- `settings.creatineG` con **3 g por defecto** (lo que de verdad tomas), aunque el programa diga 5 g. Es un cambio a tu pedido; el JSON del programa no se tocó. Se cambia en Ajustes → Tu semana.
+
+### Modelo de energía (calorías)
+
+- **Qué es**: un filtro de Kalman de dos estados (peso real y gasto diario, TDEE) que aprende tu gasto de verdad con tus datos: cada día predice el peso con lo que comiste (7700 kcal ≈ 1 kg) y lo corrige con tu pesaje. Si comes X y el peso no se mueve como debería, el modelo ajusta el gasto. También compensa si sueles anotar de menos de forma constante: aprende el gasto "según tu forma de anotar".
+- **Punto de partida**: Katch-McArdle con tu % de grasa (370 + 21.6 × masa magra) × 1.4 + gasto del entreno (≈300 kcal por sesión de gym y ≈500 por kickboxing, repartido en la semana), con ±300 kcal de incertidumbre. Se dice en la app que es "meta aproximada" mientras la confianza sea baja.
+- **Qué días le sirven**: solo días ya terminados con **todas** las comidas con kcal y marcados "Ya registré todo lo de hoy" (o, sin marcar, con 3 comidas o más y al menos la mitad del gasto estimado). Un día con una comida sin kcal no se usa: mejor no aprender que aprender mal.
+- **Meta** = gasto aprendido + el superávit del programa (250-300 kcal), redondeado a 50.
+- Con datos simulados (gasto real 2850, ruido de pesaje 0.6 kg, error de registro ±250 kcal) converge a ±130 kcal en ~4 semanas de días completos y pesajes diarios. La app muestra el ± y la confianza (alta < 120, media < 220, baja).
+- **Por qué no IA de fotos ni un LLM**: no hay servidor, no hay servicios de pago y la CSP solo permite GitHub y Open Food Facts; además las fotos fallan justo en lo que más pesa (porciones y aceite). La precisión aquí sale de tus propios datos, no de adivinar.
+- Las plantillas de comida del programa no traen kcal y **no se inventan**: se agregan con el lápiz en Biblioteca (etiqueta o porción pesada). Al ponerle kcal a una comida se completan solo los registros pasados de esa comida que no tenían kcal; nunca se sobrescribe un valor que ya tenías.
+- `dailyLogs.foodComplete` es opcional (sin cambio de esquema). No se usa nada estimado del ciclo 1 en el modelo.
+
+### Corregido de paso
+
+- La biblioteca podía sembrar las plantillas de comida dos veces si la siembra corría dos veces a la vez (salía cada comida repetida). Ahora va en una transacción y las repetidas que ya existan se ocultan (no se borran, por la regla de no perder datos).

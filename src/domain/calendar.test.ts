@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildTimeline, gymSessions, planFor, weekOf, type CalendarConfig } from './calendar';
+import {
+  buildSchedule,
+  buildTimeline,
+  gymSessions,
+  planFor,
+  scheduleTypes,
+  suggestedSlot,
+  weekOf,
+  weekSlots,
+  type CalendarConfig,
+} from './calendar';
 import { dayKey, addDays, diffDays, isoWeekday } from './dates';
 import { colombianHolidays, easter } from './holidays';
 
@@ -112,5 +122,67 @@ describe('festivos de Colombia', () => {
   it('planFor marca el festivo', () => {
     const p = planFor('2027-03-22', base);
     expect(p.holiday).toBe('San José');
+  });
+});
+
+describe('semana flexible (v0.8)', () => {
+  it('buildSchedule asigna A, B y C en orden y exige 3 días de gimnasio', () => {
+    const sch = buildSchedule(['rest', 'gym', 'kickboxing', 'gym', 'rest', 'gym', 'rest'])!;
+    expect(sch.filter((x) => x.type === 'gym').map((x) => [x.weekday, x.day])).toEqual([
+      [2, 'A'],
+      [4, 'B'],
+      [6, 'C'],
+    ]);
+    expect(buildSchedule(['gym', 'gym', 'rest', 'rest', 'rest', 'rest', 'rest'])).toBeNull();
+    expect(buildSchedule(['gym', 'gym', 'gym', 'gym', 'rest', 'rest', 'rest'])).toBeNull();
+    expect(scheduleTypes(sch)).toEqual(['rest', 'gym', 'kickboxing', 'gym', 'rest', 'gym', 'rest']);
+  });
+
+  it('una semana tipo propia mueve las sesiones sin cambiar el programa', () => {
+    const cfg = { ...base, schedule: buildSchedule(['rest', 'gym', 'rest', 'gym', 'rest', 'gym', 'rest'])! };
+    expect(planFor('2027-01-18', cfg).kind).toBe('rest');
+    expect(planFor('2027-01-19', cfg)).toMatchObject({ kind: 'gym', week: 1, day: 'A' });
+    expect(planFor('2027-01-23', cfg)).toMatchObject({ kind: 'gym', week: 1, day: 'C' });
+    expect(gymSessions(cfg)).toHaveLength(48);
+  });
+
+  it('antes de kickboxingFrom los días de kickboxing son descanso', () => {
+    const cfg = { ...base, kickboxingFrom: '2027-01-25' };
+    expect(planFor('2027-01-19', cfg).kind).toBe('rest');
+    expect(planFor('2027-01-21', cfg).kind).toBe('rest');
+    expect(planFor('2027-01-26', cfg).kind).toBe('kickboxing');
+    expect(planFor('2027-01-19', base).kind).toBe('kickboxing');
+  });
+
+  it('weekSlots cuenta una sesión hecha cualquier día de su semana', () => {
+    const sessions = [
+      { id: 1, date: '2027-01-19', week: 1, day: 'A' as const, status: 'done' },
+      { id: 2, date: '2027-01-21', week: 1, day: 'B' as const, status: 'open' },
+    ];
+    const slots = weekSlots('2027-01-21', base, sessions);
+    expect(slots.map((x) => x.day)).toEqual(['A', 'B', 'C']);
+    expect(slots[0]).toMatchObject({ doneId: 1, doneDate: '2027-01-19' });
+    expect(slots[1]).toMatchObject({ openId: 2, doneId: undefined });
+    expect(suggestedSlot(slots)?.day).toBe('B');
+  });
+
+  it('weekSlots ignora sesiones de otra semana y no reutiliza la misma dos veces', () => {
+    const sessions = [
+      { id: 1, date: '2027-01-15', week: 1, day: 'A' as const, status: 'done' },
+      { id: 2, date: '2027-01-26', week: 1, day: 'A' as const, status: 'done' },
+    ];
+    const slots = weekSlots('2027-01-20', base, sessions);
+    expect(slots.every((x) => !x.doneId)).toBe(true);
+    expect(suggestedSlot(slots)?.day).toBe('A');
+    const all = weekSlots('2027-01-20', base, [
+      { id: 3, date: '2027-01-18', week: 1, day: 'A', status: 'done' },
+      { id: 4, date: '2027-01-19', week: 1, day: 'B', status: 'done' },
+      { id: 5, date: '2027-01-20', week: 1, day: 'C', status: 'done' },
+    ]);
+    expect(suggestedSlot(all)).toBeUndefined();
+  });
+
+  it('fuera del ciclo (pretemporada) no hay sesiones en la semana', () => {
+    expect(weekSlots('2026-12-07', base, [])).toEqual([]);
   });
 });

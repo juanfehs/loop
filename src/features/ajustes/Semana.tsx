@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { useProgram } from '../../app/context';
+import type { Settings } from '../../data/db';
+import { patchSettings } from '../../data/repo';
+import { buildSchedule, scheduleTypes, type DayType } from '../../domain/calendar';
+import { formatDateLong, isValidKey, parseNum, WEEKDAYS } from '../../domain/dates';
+import { NumberInput, Section, toast } from '../../ui/ui';
+
+const TYPES: [DayType, string][] = [
+  ['gym', 'Gym'],
+  ['kickboxing', 'Kick'],
+  ['rest', 'Libre'],
+];
+
+/** Tu semana tipo, cuándo empiezas kickboxing y tu dosis de creatina. */
+export function TuSemana({ s }: { s: Settings }) {
+  const program = useProgram();
+  const [types, setTypes] = useState<DayType[]>(scheduleTypes(s.schedule ?? program.weeklySchedule));
+  const [kb, setKb] = useState(s.kickboxingFrom ?? '');
+  const [creatine, setCreatine] = useState(String(s.creatineG ?? 3));
+  const gyms = types.filter((t) => t === 'gym').length;
+  const schedule = buildSchedule(types);
+  const changed = JSON.stringify(schedule) !== JSON.stringify(s.schedule ?? program.weeklySchedule);
+  const letters = (() => {
+    const ids = ['A', 'B', 'C'];
+    let i = 0;
+    return types.map((t) => (t === 'gym' ? (ids[i++] ?? '?') : ''));
+  })();
+  return (
+    <Section title="Tu semana">
+      <p className="text-sm text-muted">
+        Marca qué días sueles ir al gym (3), al kickboxing o ninguno. Solo sirve para sugerirte cuándo: si un
+        día no puedes, Hoy te muestra la sesión que falta y la haces otro día de la semana.
+      </p>
+      <ul className="space-y-2" aria-label="Semana tipo">
+        {WEEKDAYS.map((name, k) => (
+          <li key={name} className="flex items-center gap-2">
+            <span className="w-24 text-sm">
+              {name}
+              {letters[k] && <b className="ml-1 text-accent-text">{letters[k]}</b>}
+            </span>
+            <div className="segmented flex-1" role="radiogroup" aria-label={name}>
+              {TYPES.map(([t, l]) => (
+                <button
+                  key={t}
+                  role="radio"
+                  aria-checked={types[k] === t}
+                  onClick={() => setTypes(types.map((x, i) => (i === k ? t : x)))}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {gyms !== 3 && <p className="text-sm text-warn">Elige exactamente 3 días de gym (tienes {gyms}).</p>}
+      <div className="flex gap-2">
+        <button
+          className="btn-primary flex-1"
+          disabled={!schedule || !changed}
+          onClick={async () => {
+            await patchSettings({ schedule: schedule! });
+            toast('Semana guardada');
+          }}
+        >
+          Guardar semana
+        </button>
+        {s.schedule && (
+          <button
+            className="btn-ghost"
+            onClick={async () => {
+              await patchSettings({ schedule: undefined });
+              setTypes(scheduleTypes(program.weeklySchedule));
+              toast('Semana del programa');
+            }}
+          >
+            La del programa
+          </button>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="aj-kbfrom" className="label">
+          Empiezo kickboxing el
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="aj-kbfrom"
+            type="date"
+            className="field flex-1"
+            aria-describedby="aj-kbfrom-help"
+            value={kb}
+            onChange={(e) => setKb(e.target.value)}
+          />
+          <button
+            className="btn-ghost"
+            disabled={(kb || undefined) === s.kickboxingFrom || (!!kb && !isValidKey(kb))}
+            onClick={async () => {
+              await patchSettings({ kickboxingFrom: kb || undefined });
+              toast(kb ? `Kickboxing desde el ${formatDateLong(kb)}` : 'Kickboxing desde el inicio');
+            }}
+          >
+            Guardar
+          </button>
+        </div>
+        <p id="aj-kbfrom-help" className="mt-1 text-xs text-muted">
+          Vacío = ya entrenas. Antes de esa fecha los días de kickboxing cuentan como descanso.
+        </p>
+      </div>
+
+      <div className="flex items-end gap-2">
+        <div className="flex-1">
+          <NumberInput label="Creatina que tomas" suffix="g" value={creatine} onChange={setCreatine} />
+        </div>
+        <button
+          className="btn-ghost"
+          disabled={
+            parseNum(creatine) === (s.creatineG ?? 3) || !(parseNum(creatine) > 0 && parseNum(creatine) <= 20)
+          }
+          onClick={async () => {
+            await patchSettings({ creatineG: parseNum(creatine) });
+            toast(`Creatina: ${parseNum(creatine)} g`);
+          }}
+        >
+          Guardar
+        </button>
+      </div>
+    </Section>
+  );
+}

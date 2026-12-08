@@ -1,4 +1,12 @@
-import { db, type DailyLog, type SetLog, type Session, type Settings, type Suggestion } from './db';
+import {
+  db,
+  type DailyLog,
+  type FoodEntry,
+  type SetLog,
+  type Session,
+  type Settings,
+  type Suggestion,
+} from './db';
 import { C2, cycleOf, isReal } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
@@ -24,15 +32,16 @@ export async function patchSettings(patch: Partial<Settings>) {
 }
 
 export function calendarConfig(
-  settings: Pick<Settings, 'startDate'>,
+  settings: Pick<Settings, 'startDate' | 'schedule' | 'kickboxingFrom'>,
   program: Program,
   adjustments: CalendarConfig['adjustments'],
 ): CalendarConfig {
   return {
     startDate: settings.startDate,
     totalWeeks: program.meta.weeks,
-    schedule: program.weeklySchedule,
+    schedule: settings.schedule ?? program.weeklySchedule,
     adjustments,
+    kickboxingFrom: settings.kickboxingFrom,
   };
 }
 
@@ -62,8 +71,15 @@ export async function undoWater(date: DayKey) {
 
 export const waterMl = (d?: DailyLog) => (d?.waterEvents ?? []).reduce((a, e) => a + e.ml, 0);
 
-/** Siembra la biblioteca con las plantillas de comida del programa (una sola vez). */
+/**
+ * Siembra la biblioteca con las plantillas de comida del programa (una sola vez).
+ * En una transacción: si se llama dos veces a la vez, la segunda ve lo que sembró la primera.
+ */
 export async function ensureMealTemplates(program: Program) {
+  await db.transaction('rw', db.foods, () => seedTemplates(program));
+}
+
+async function seedTemplates(program: Program) {
   const existing = await db.foods.where('source').equals('plantilla').toArray();
   const have = new Set(existing.map((f) => f.templateId));
   const toAdd = program.mealTemplates
@@ -78,6 +94,24 @@ export async function ensureMealTemplates(program: Program) {
       createdAt: Date.now(),
     }));
   if (toAdd.length) await db.foods.bulkAdd(toAdd);
+}
+
+/**
+ * Biblioteca sin plantillas repetidas (versiones anteriores podían sembrarlas dos veces).
+ * Se queda con la primera de cada plantilla; no borra nada.
+ */
+export function uniqueFoods<T extends { id?: number; source?: string; templateId?: string }>(
+  foods: T[],
+): T[] {
+  const seen = new Set<string>();
+  return [...foods]
+    .sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
+    .filter((f) => {
+      if (f.source !== 'plantilla' || !f.templateId) return true;
+      if (seen.has(f.templateId)) return false;
+      seen.add(f.templateId);
+      return true;
+    });
 }
 
 export async function logFood(date: DayKey, foodId: number, qty = 1) {
@@ -433,4 +467,25 @@ export async function planToday(program: Program, date = dayKey()) {
   const settings = await getSettings();
   const calAdjs = await db.calendarAdjustments.toArray();
   return planFor(date, calendarConfig(settings!, program, calAdjs));
+}
+
+/**
+ * Pone las kcal de un alimento y completa SOLO los registros de ese alimento que no tenían kcal
+ * (nunca cambia un valor que ya existía). Devuelve cuántos registros completó.
+ */
+export async function setFoodKcal(foodId: number, kcal: number): Promise<number> {
+  return db.transaction('rw', [db.foods, db.foodEntries], async () => {
+    await db.foods.update(foodId, { kcal });
+    let n = 0;
+    await db.foodEntries
+      .where('foodId')
+      .equals(foodId)
+      .modify((e: FoodEntry) => {
+        if (e.kcal === undefined || e.kcal === null) {
+          e.kcal = Math.round(kcal * e.qty);
+          n++;
+        }
+      });
+    return n;
+  });
 }
