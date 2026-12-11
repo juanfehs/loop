@@ -226,7 +226,8 @@ export function ChipScale({
 }: {
   value: number | undefined | null;
   onChange: (v: number) => void;
-  options: { v: number; t: string }[];
+  /** `sub`: palabra que ancla el valor (se muestra debajo del número). */
+  options: { v: number; t: string; sub?: string }[];
   label: string;
   /** Todas las opciones en una fila de igual ancho. */
   row?: boolean;
@@ -242,11 +243,18 @@ export function ChipScale({
         <button
           key={o.v}
           type="button"
-          className="chip num"
+          className={o.sub ? 'chip num min-h-[52px] flex-col !rounded-2xl !px-1 py-1.5' : 'chip num'}
           aria-pressed={value === o.v}
           onClick={() => onChange(o.v)}
         >
-          {o.t}
+          {o.sub ? (
+            <>
+              <span className="text-base leading-tight">{o.t}</span>{' '}
+              <span className="text-[10px] font-medium leading-tight opacity-80">{o.sub}</span>
+            </>
+          ) : (
+            o.t
+          )}
         </button>
       ))}
     </div>

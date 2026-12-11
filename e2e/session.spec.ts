@@ -363,7 +363,10 @@ test('Hoy limpio: disponibilidad con el check-in, entreno rápido y tu día', as
     ['Estrés', '1'],
     ['Ganas de entrenar', '5'],
   ])
-    await page.getByRole('group', { name: g }).getByRole('button', { name: v, exact: true }).click();
+    await page
+      .getByRole('group', { name: g })
+      .getByRole('button', { name: new RegExp(`^${v} `) })
+      .click();
   await page.getByRole('button', { name: 'No', exact: true }).click();
   await page.getByRole('button', { name: 'Guardar check-in' }).click();
   await page.goto('./#/');
@@ -386,4 +389,68 @@ test('Hoy limpio: disponibilidad con el check-in, entreno rápido y tu día', as
   await creatine.click();
   await expect(creatine).toHaveAttribute('aria-pressed', 'true');
   await expect(day.getByText(/\d+ g/).first()).toBeVisible();
+});
+
+test('el check-in trae el sueño que ya registraste, y registrar el sueño después lo actualiza', async ({
+  page,
+}) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  // Primero el sueño.
+  await page.getByRole('button', { name: 'Registro rápido' }).click();
+  await page.getByRole('button', { name: 'Sueño', exact: true }).click();
+  await page.getByLabel('O escribe las horas directo').fill('7,5');
+  await page
+    .getByRole('group', { name: 'Calidad del sueño' })
+    .getByRole('button', { name: '4 Buena' })
+    .click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Sueño: 7.5 h')).toBeVisible();
+
+  // El check-in ya lo tiene.
+  await page.goto('./#/checkin');
+  await expect(page.getByLabel('Horas de sueño')).toHaveValue('7.5');
+  await expect(page.getByText(/^De tu registro de sueño de hoy/)).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Calidad del sueño' }).getByRole('button', { name: '4 Buena' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  for (const [g, v] of [
+    ['Dolor muscular', '1 Nada'],
+    ['Estrés', '2 Poco'],
+    ['Ganas de entrenar', '4 Muchas'],
+  ])
+    await page.getByRole('group', { name: g }).getByRole('button', { name: v }).click();
+  await expect(page.getByText(/Lo que más restó: estrés \(−4\) · ganas \(−4\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar check-in' }).click();
+
+  // Corregir el sueño después actualiza el check-in (menos de 6 h: no sale verde).
+  await page.getByRole('button', { name: 'Registro rápido' }).click();
+  await page.getByRole('button', { name: 'Sueño', exact: true }).click();
+  await expect(page.getByLabel('O escribe las horas directo')).toHaveValue('7.5');
+  await page.getByLabel('O escribe las horas directo').fill('5');
+  await expect(page.getByText(/se actualiza con este sueño/)).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Sueño: 5.0 h · check-in actualizado')).toBeVisible();
+  await page.goto('./#/checkin');
+  await expect(page.getByLabel('Horas de sueño')).toHaveValue('5');
+  await expect(page.getByText(/Dormiste menos de 6 h/)).toBeVisible();
+});
+
+test('calculadora de discos en libras', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: 'Empezar entreno' }).click();
+  await page.getByRole('button', { name: 'Calculadora de discos' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'Calculadora de discos' });
+  await expect(sheet.getByRole('radio', { name: 'lb' })).toHaveAttribute('aria-checked', 'true');
+  await expect(sheet.getByText('Barra de 45 lb')).toBeVisible();
+  await expect(sheet.getByText(/^En la barra: \d+ lb = [\d,]+ kg$/)).toBeVisible();
+  await expect(sheet.getByText(/El plan pide [\d,]+ kg/)).toBeVisible();
+  // Cambiar a kg y volver.
+  await sheet.getByRole('radio', { name: 'kg' }).click();
+  await expect(sheet.getByText('Barra de 20 kg')).toBeVisible();
+  await sheet.getByRole('radio', { name: 'lb' }).click();
+  await expect(sheet.getByText('Barra de 45 lb')).toBeVisible();
 });

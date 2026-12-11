@@ -13,6 +13,7 @@ import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../do
 import { addDays, dayKey, keyToDate, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
+import { readiness } from '../domain/readiness';
 import { weightTrend } from '../domain/body';
 import {
   evaluateSession,
@@ -46,6 +47,30 @@ export function calendarConfig(
 }
 
 /* ---------- Registro diario ---------- */
+
+/**
+ * Guarda el sueño del día y, si ya hiciste el check-in ese día, lo actualiza con esas horas
+ * (y la calidad, si la diste) y recalcula su puntaje: el check-in y el sueño dicen lo mismo.
+ */
+export async function saveSleep(
+  date: DayKey,
+  patch: Pick<DailyLog, 'sleepH' | 'sleepQuality' | 'bedTime' | 'wakeTime'>,
+  sleepTargetH: number,
+) {
+  await db.transaction('rw', db.dailyLogs, db.checkins, async () => {
+    const cur = (await db.dailyLogs.get(date)) ?? { date };
+    await db.dailyLogs.put({ ...cur, ...patch, date });
+    const ck = await db.checkins.get(date);
+    if (!ck || patch.sleepH === undefined) return;
+    const answers = {
+      ...ck.answers,
+      sleepH: patch.sleepH,
+      ...(patch.sleepQuality ? { sleepQuality: patch.sleepQuality } : {}),
+    };
+    const r = readiness(answers, { sleepTargetH });
+    await db.checkins.put({ ...ck, answers, score: r.score, color: r.color, recommendation: r.message });
+  });
+}
 
 export async function patchDaily(date: DayKey, patch: Partial<DailyLog>) {
   await db.transaction('rw', db.dailyLogs, async () => {

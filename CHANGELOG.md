@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.14.0] - 2026-12-10
+
+### Agregado
+
+- **Calculadora de discos en libras** (por defecto): arma la carga en lb más cercana a la del plan y dice cuántos kg son ("En la barra: 200 lb = 90,7 kg"). Cambia entre lb y kg en la misma calculadora o en Ajustes → Gimnasio (barra y discos en lb).
+- Series de aproximación en lb.
+- Al registrar una serie con barra: su equivalente en lb y "Usar 90,7 kg" para anotar lo que de verdad levantaste.
+- Check-in: cada número de las escalas tiene su palabra (1 Nada … 5 Mucho), "Lo que más restó" y, con 7 check-ins, cómo estás frente a tu normal.
+
+### Cambiado
+
+- **El check-in trae el sueño que ya registraste** ese día (horas y calidad) y dice de dónde sale. Registrar o corregir el sueño después actualiza el check-in del día y su puntaje.
+- El sueño del check-in se mide contra la meta del programa (7.5 h), y con menos de 6 h el día no sale verde (tope 74).
+
+### Corregido
+
+- El check-in y el registro de sueño salían vacíos aunque ya hubiera datos del día (leían antes de que la base respondiera).
+
+### Pruebas
+
+- Unitarias: lb ↔ kg, carga armable más cercana (lb y kg), rampa en lb, sueño contra la meta, tope por sueño corto, qué restó, tu normal, sueño → check-in sincronizado.
+- E2E: el check-in trae el sueño y se actualiza al corregirlo; calculadora en libras; accesibilidad del check-in.
+
 ## [0.13.0] - 2026-12-08
 
 ### Agregado

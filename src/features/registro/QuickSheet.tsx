@@ -1,12 +1,21 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useBottleMl, useCreatineG, useShowKcal, useToday } from '../../app/context';
+import { useBottleMl, useCreatineG, useProgram, useShowKcal, useToday } from '../../app/context';
 import { useDay, useEnergy, useTargets } from '../../app/hooks';
-import { db, type Food, type FoodEntry } from '../../data/db';
-import { addWater, logFood, patchDaily, setFoodKcal, undoWater, uniqueFoods } from '../../data/repo';
+import { db, type Checkin, type DailyLog, type Food, type FoodEntry } from '../../data/db';
+import {
+  addWater,
+  logFood,
+  patchDaily,
+  saveSleep,
+  setFoodKcal,
+  undoWater,
+  uniqueFoods,
+} from '../../data/repo';
 import { addDays, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
+import { CHECKIN_ANCHORS } from '../../domain/readiness';
 import { sRPE } from '../../domain/training';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
@@ -263,11 +272,32 @@ function Fat({ onDone }: { onDone: () => void }) {
 
 function Sleep({ onDone }: { onDone: () => void }) {
   const today = useToday();
-  const { daily } = useDay(today);
+  // Espera los datos del día: así aparece lo que ya registraste (aquí o en el check-in).
+  const data = useLiveQuery(
+    async () => ({ daily: await db.dailyLogs.get(today), checkin: await db.checkins.get(today) }),
+    [today],
+  );
+  if (!data) return null;
+  return <SleepForm key={today} today={today} {...data} onDone={onDone} />;
+}
+
+function SleepForm({
+  today,
+  daily,
+  checkin,
+  onDone,
+}: {
+  today: DayKey;
+  daily?: DailyLog;
+  checkin?: Checkin;
+  onDone: () => void;
+}) {
+  const program = useProgram();
+  const known = daily?.sleepH ?? checkin?.answers.sleepH;
   const [bed, setBed] = useState(daily?.bedTime ?? '23:00');
   const [wake, setWake] = useState(daily?.wakeTime ?? '06:30');
-  const [hours, setHours] = useState('');
-  const [q, setQ] = useState<number | null>(daily?.sleepQuality ?? null);
+  const [hours, setHours] = useState(!daily?.bedTime && known !== undefined ? String(known) : '');
+  const [q, setQ] = useState<number | null>(daily?.sleepQuality ?? checkin?.answers.sleepQuality ?? null);
   const computed = hours ? parseNum(hours) : sleepHours(bed, wake);
   return (
     <>
@@ -301,19 +331,34 @@ function Sleep({ onDone }: { onDone: () => void }) {
       <p className="num text-center text-2xl font-bold">
         {Number.isFinite(computed) ? computed.toFixed(1) : '–'} h
       </p>
-      <p className="label">Calidad (1 = pésima, 5 = excelente)</p>
-      <ChipScale label="Calidad del sueño" value={q} onChange={setQ} options={range(1, 5)} />
+      <p className="label">Calidad</p>
+      <ChipScale
+        label="Calidad del sueño"
+        value={q}
+        onChange={setQ}
+        options={range(1, 5).map((o) => ({ ...o, sub: CHECKIN_ANCHORS.sleepQuality[o.v - 1] }))}
+        row
+      />
+      {checkin && (
+        <p className="text-xs text-muted">
+          Ya hiciste el check-in de hoy: al guardar, se actualiza con este sueño.
+        </p>
+      )}
       <button
         className="btn-primary w-full"
         disabled={!Number.isFinite(computed) || computed <= 0 || computed > 16}
         onClick={async () => {
-          await patchDaily(today, {
-            sleepH: Math.round(computed * 100) / 100,
-            sleepQuality: q ?? undefined,
-            bedTime: hours ? undefined : bed,
-            wakeTime: hours ? undefined : wake,
-          });
-          toast(`Sueño: ${computed.toFixed(1)} h`);
+          await saveSleep(
+            today,
+            {
+              sleepH: Math.round(computed * 100) / 100,
+              sleepQuality: q ?? undefined,
+              bedTime: hours ? undefined : bed,
+              wakeTime: hours ? undefined : wake,
+            },
+            program.targets.sleepH[0],
+          );
+          toast(`Sueño: ${computed.toFixed(1)} h${checkin ? ' · check-in actualizado' : ''}`);
           onDone();
         }}
       >

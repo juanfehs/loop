@@ -1,31 +1,77 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useToday } from '../../app/context';
-import { useDay } from '../../app/hooks';
-import { db } from '../../data/db';
+import { useProgram, useToday } from '../../app/context';
+import { db, type Checkin, type DailyLog, type KickboxingLog } from '../../data/db';
 import { patchDaily } from '../../data/repo';
-import { addDays, parseNum } from '../../domain/dates';
-import { readiness, READINESS_DISCLAIMER, type CheckinAnswers } from '../../domain/readiness';
+import { addDays, parseNum, type DayKey } from '../../domain/dates';
+import {
+  biggestDeductions,
+  CHECKIN_ANCHORS,
+  readiness,
+  readinessBaseline,
+  READINESS_DISCLAIMER,
+  SHORT_SLEEP_H,
+  vsBaseline,
+  type CheckinAnswers,
+} from '../../domain/readiness';
 import { ChipScale, NumberInput, Page, range } from '../../ui/ui';
 import { ReadinessBadge } from '../hoy/Hoy';
 
+/**
+ * Espera a tener los datos del día antes de armar el formulario: así el sueño que ya registraste
+ * (y la calidad) aparecen desde el principio, en vez de un campo vacío.
+ */
 export default function CheckinPage() {
   const today = useToday();
   const nav = useNavigate();
-  const { daily, checkin } = useDay(today);
-  const kbYesterday =
-    useLiveQuery(() => db.kickboxing.where('date').equals(addDays(today, -1)).toArray(), [today]) ?? [];
+  const data = useLiveQuery(async () => {
+    const [daily, checkin, kbYesterday, history] = await Promise.all([
+      db.dailyLogs.get(today),
+      db.checkins.get(today),
+      db.kickboxing.where('date').equals(addDays(today, -1)).toArray(),
+      db.checkins.where('date').between(addDays(today, -28), today, true, false).toArray(),
+    ]);
+    return { daily, checkin, kbYesterday, history: history.filter((c) => !c.demo) };
+  }, [today]);
+  if (!data)
+    return (
+      <Page title="Check-in" back={() => nav(-1)}>
+        <p className="text-sm text-muted">Cargando…</p>
+      </Page>
+    );
+  return <CheckinForm key={today} today={today} {...data} />;
+}
+
+function CheckinForm({
+  today,
+  daily,
+  checkin,
+  kbYesterday,
+  history,
+}: {
+  today: DayKey;
+  daily?: DailyLog;
+  checkin?: Checkin;
+  kbYesterday: KickboxingLog[];
+  history: Checkin[];
+}) {
+  const nav = useNavigate();
+  const program = useProgram();
+  const sleepTargetH = program.targets.sleepH[0];
   const prev = checkin?.answers;
-  const [sleepH, setSleepH] = useState(String(prev?.sleepH ?? daily?.sleepH ?? ''));
+  const loggedSleep = daily?.sleepH;
+  const [sleepH, setSleepH] = useState(String(prev?.sleepH ?? loggedSleep ?? ''));
   const [a, setA] = useState<Partial<CheckinAnswers>>(
     prev ?? { sleepQuality: daily?.sleepQuality, knee: 0, lowBack: 0, hardSparringYesterday: undefined },
   );
-  const hard = a.hardSparringYesterday ?? kbYesterday.some((k) => k.hardSparring);
+  const kbHard = kbYesterday.some((k) => k.hardSparring);
+  const hard = a.hardSparringYesterday ?? kbHard;
   const set = (k: keyof CheckinAnswers) => (v: number) => setA((x) => ({ ...x, [k]: v }));
-  const h = parseNum(sleepH);
+  const h = sleepH.trim() ? parseNum(sleepH) : NaN;
   const complete =
     h >= 0 &&
+    h <= 16 &&
     a.sleepQuality &&
     a.soreness &&
     a.stress &&
@@ -33,8 +79,11 @@ export default function CheckinPage() {
     a.knee !== undefined &&
     a.lowBack !== undefined;
   const result = complete
-    ? readiness({ ...(a as CheckinAnswers), sleepH: h, hardSparringYesterday: hard })
+    ? readiness({ ...(a as CheckinAnswers), sleepH: h, hardSparringYesterday: hard }, { sleepTargetH })
     : null;
+  const base = readinessBaseline(history.map((c) => c.score));
+  const vs = result && base ? vsBaseline(result.score, base) : null;
+  const sleepFromLog = loggedSleep !== undefined && parseNum(sleepH) === loggedSleep;
 
   const save = async () => {
     if (!result) return;
@@ -47,42 +96,55 @@ export default function CheckinPage() {
       recommendation: result.message,
       ts: Date.now(),
     });
+    // El check-in también es tu registro de sueño del día.
     await patchDaily(today, { sleepH: h, sleepQuality: a.sleepQuality });
     nav('/');
   };
 
-  const five = range(1, 5);
+  const scale = (k: keyof typeof CHECKIN_ANCHORS) =>
+    range(1, 5).map((o) => ({ ...o, sub: CHECKIN_ANCHORS[k][o.v - 1] }));
+  const deductions = result ? biggestDeductions(result.parts) : [];
+
   return (
     <Page title="Check-in" back={() => nav(-1)}>
       <div className="space-y-5">
-        <NumberInput label="Horas de sueño" suffix="h" value={sleepH} onChange={setSleepH} />
-        <Q label="Calidad del sueño (1 = mala, 5 = excelente)">
+        <div>
+          <NumberInput label="Horas de sueño" suffix="h" value={sleepH} onChange={setSleepH} />
+          <p className="mt-1 text-xs text-muted">
+            {sleepFromLog
+              ? `De tu registro de sueño de hoy${daily?.bedTime && daily.wakeTime ? ` (${daily.bedTime} → ${daily.wakeTime})` : ''}. Si lo cambias, se actualiza allá también.`
+              : loggedSleep !== undefined
+                ? `Tu registro de sueño dice ${String(loggedSleep).replace('.', ',')} h; al guardar queda lo que escribas aquí.`
+                : 'Lo que escribas queda también como tu registro de sueño de hoy.'}
+          </p>
+        </div>
+        <Q label="Calidad del sueño">
           <ChipScale
             label="Calidad del sueño"
             value={a.sleepQuality}
             onChange={set('sleepQuality')}
-            options={five}
+            options={scale('sleepQuality')}
             row
           />
         </Q>
-        <Q label="Dolor muscular (1 = nada, 5 = mucho)">
+        <Q label="Dolor muscular">
           <ChipScale
             label="Dolor muscular"
             value={a.soreness}
             onChange={set('soreness')}
-            options={five}
+            options={scale('soreness')}
             row
           />
         </Q>
-        <Q label="Estrés (1 = tranquilo, 5 = mucho)">
-          <ChipScale label="Estrés" value={a.stress} onChange={set('stress')} options={five} row />
+        <Q label="Estrés">
+          <ChipScale label="Estrés" value={a.stress} onChange={set('stress')} options={scale('stress')} row />
         </Q>
-        <Q label="Ganas de entrenar (1 = ninguna, 5 = muchas)">
+        <Q label="Ganas de entrenar">
           <ChipScale
             label="Ganas de entrenar"
             value={a.motivation}
             onChange={set('motivation')}
-            options={five}
+            options={scale('motivation')}
             row
           />
         </Q>
@@ -127,12 +189,23 @@ export default function CheckinPage() {
               No
             </button>
           </div>
+          {kbYesterday.length > 0 && a.hardSparringYesterday === undefined && (
+            <p className="mt-1 text-xs text-muted">
+              De tu registro de kickboxing de ayer ({kbHard ? 'con sparring fuerte' : 'sin sparring fuerte'}).
+            </p>
+          )}
         </Q>
         {result && (
           <div className="card flex items-start gap-3" aria-live="polite">
             <ReadinessBadge score={result.score} color={result.color} />
-            <div className="text-sm">
+            <div className="space-y-1 text-sm">
               <p className="font-semibold">{result.message}</p>
+              {result.sleepCapped && (
+                <p className="text-warn">
+                  Dormiste menos de {SHORT_SLEEP_H} h: hoy no sale verde aunque lo demás esté bien. Dormir
+                  poco baja el rendimiento.
+                </p>
+              )}
               {result.kneeWarning && (
                 <p className="text-warn">
                   Rodilla &gt; 3: reduce rango o carga en sentadilla, búlgara, saltos, Copenhagen y extensión.
@@ -144,13 +217,30 @@ export default function CheckinPage() {
                   push press.
                 </p>
               )}
-              <p className="mt-1 text-xs text-muted">
+              {deductions.length > 0 && (
+                <p>Lo que más restó: {deductions.map((d) => `${d.label} (−${d.pts})`).join(' · ')}.</p>
+              )}
+              {base && vs ? (
+                <p>
+                  Tu normal: {base.mean} ({base.n} check-ins en 4 semanas).{' '}
+                  {vs.below
+                    ? `Hoy estás ${Math.abs(vs.delta)} por debajo: aunque el color diga otra cosa, escucha los primeros sets y, si pesan, quita una serie a los accesorios.`
+                    : vs.above
+                      ? `Hoy estás ${vs.delta} por encima.`
+                      : 'Hoy estás en tu rango de siempre.'}
+                </p>
+              ) : (
+                <p className="text-xs text-muted">
+                  Con 7 check-ins te digo también cómo estás frente a tu normal (llevas {history.length}).
+                </p>
+              )}
+              <p className="text-xs text-muted">
                 Sueño {result.parts.sueño.toFixed(0)}/30 · Dolor {result.parts.dolor.toFixed(0)}/20 · Estrés{' '}
                 {result.parts.estrés.toFixed(0)}/15 · Ganas {result.parts.ganas.toFixed(0)}/15 ·
                 Articulaciones {result.parts.articulaciones.toFixed(0)}/20
-                {result.parts.sparring ? ' · Sparring −10' : ''}
+                {result.parts.sparring ? ' · Sparring −10' : ''}. Meta de sueño: {sleepTargetH} h.
               </p>
-              <p className="mt-1 text-xs text-muted">{READINESS_DISCLAIMER}</p>
+              <p className="text-xs text-muted">{READINESS_DISCLAIMER}</p>
             </div>
           </div>
         )}

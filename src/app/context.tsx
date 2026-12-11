@@ -1,3 +1,4 @@
+import { DEFAULT_BAR_LB, DEFAULT_PLATES_LB } from '../domain/strength';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { programSchema, type Program } from '../data/programSchema';
@@ -209,6 +210,24 @@ export function useCreatineG(): number {
 /** Mostrar calorías (solo si lo pediste en Ajustes → Comida). Por defecto, solo proteína. */
 export function useShowKcal(): boolean {
   return useData().settings?.nutritionMode === 'completo';
+}
+
+export interface PlateSetup {
+  unit: 'kg' | 'lb';
+  bar: number;
+  plates: number[];
+}
+
+/** Barra y discos en una unidad. Sin unidad elegida, libras (tu gimnasio está en lb). */
+export function plateSetupOf(s: Settings | undefined, unit = s?.plateUnit ?? 'lb'): PlateSetup {
+  return unit === 'lb'
+    ? { unit, bar: s?.barLb ?? DEFAULT_BAR_LB, plates: s?.platesLb ?? DEFAULT_PLATES_LB }
+    : { unit, bar: s?.barKg ?? 20, plates: s?.plates ?? [25, 20, 15, 10, 5, 2.5, 1.25] };
+}
+
+/** Discos del gimnasio: unidad, barra y discos en esa unidad. */
+export function usePlateSetup(): PlateSetup {
+  return plateSetupOf(useData().settings);
 }
 
 /** Tamaño del termo para el botón rápido de agua (600 ml por defecto). */

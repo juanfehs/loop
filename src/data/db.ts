@@ -39,6 +39,12 @@ export interface Settings {
   bottleMl?: number;
   /** Qué mostrar de la comida: solo proteína (por defecto, sin contar calorías) o también calorías. */
   nutritionMode?: 'proteina' | 'completo';
+  /** Unidad de los discos de tu gimnasio para la calculadora (sin valor = lb). Las cargas se guardan siempre en kg. */
+  plateUnit?: 'kg' | 'lb';
+  /** Barra en lb (sin valor = 45). */
+  barLb?: number;
+  /** Discos en lb que hay en tu gimnasio (sin valor = 45, 35, 25, 10, 5 y 2.5). */
+  platesLb?: number[];
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;

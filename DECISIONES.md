@@ -367,3 +367,30 @@ Pedido: registrar comidas escribiendo el nombre o la descripción del plato y qu
 - Se verificó contra el artículo el hallazgo de Ojeda-Aravena 2023: mejora de fuerza máxima, salto, cambios de dirección y rendimiento específico (certeza baja a moderada). La velocidad de sprint no se metaanalizó, así que la app no la menciona.
 - **Insignia "Nuevo"**: los hallazgos ya vistos se recuerdan en `localStorage` (`loop.analisis.vistos`), no en la base de datos: si se borra, solo vuelven a salir como nuevos.
 - En Hoy, una tarjeta "Lo que veo" con el hallazgo principal y un acceso "Análisis"; en Progreso, el bloque de patrones pasa a ser un enlace al Análisis.
+
+## v0.14.0: check-in más certero y discos en libras
+
+Pedido, tras el primer uso: que el check-in sea más certero y se sincronice con el sueño ya registrado ese día, y que la calculadora de discos esté en libras porque el gimnasio está en libras.
+
+### Sueño y check-in sincronizados
+
+- **Causa del problema**: el check-in (y el registro de sueño) leían los datos del día solo en el primer render, antes de que la base respondiera; el campo quedaba vacío aunque ya hubieras registrado el sueño. Ahora ambos formularios esperan los datos del día antes de armarse.
+- **En los dos sentidos**: el check-in trae las horas y la calidad del sueño registradas (y dice de dónde salen); guardar el check-in guarda el sueño del día (ya lo hacía); y registrar o corregir el sueño después de hacer el check-in actualiza ese check-in y recalcula su puntaje, color y recomendación, en la misma transacción. Es un cambio que pides tú al corregir el sueño; ningún otro dato se toca.
+- Si el sueño se registra en el check-in, el registro de sueño lo muestra al abrirlo.
+
+### Más certero
+
+- **Escalas con ancla en cada punto** (1 Nada, 2 Leve, 3 Moderado, 4 Fuerte, 5 Mucho; y equivalentes para calidad del sueño, estrés y ganas), en vez de solo los extremos. Mismos valores de 1 a 5: los check-ins viejos siguen comparables.
+- **Sueño contra la meta del programa** (`targets.sleepH[0]` = 7.5 h) en vez de 8 h fijas: dormir lo que el programa pide ya no resta. Sin meta, la función conserva las 8 h de la fórmula original.
+- **Menos de 6 h de sueño topa el puntaje en 74** (amarillo). Se topa el número, no solo el color, para que la disponibilidad de Hoy (que usa el número con los mismos cortes) diga lo mismo que el check-in. Razón: con la fórmula de pesos (sueño 30 de 100), 5 h con todo lo demás bien daban verde.
+- **"Lo que más restó"**: las 2 partes que más le quitaron al puntaje (3 puntos o más).
+- **Tu normal**: con 7 check-ins o más en las últimas 4 semanas (sin el de hoy ni los de demostración), promedio y desviación. Hoy "lejos" es al menos 8 puntos y al menos una desviación. Es informativo: no cambia el número ni el color (para no romper los cortes del programa), pero lo dice en el resultado.
+- Los check-ins guardados no se recalculan con la fórmula nueva (salvo el del día cuyo sueño corrijas).
+
+### Discos en libras
+
+- Ajuste nuevo `plateUnit` (**libras por defecto**, porque tu gimnasio usa libras), con `barLb` (45) y `platesLb` (45, 35, 25, 10, 5 y 2.5; también 55, 15 y 1.25 para elegir). Los ajustes en kg (`barKg`, `plates`) siguen ahí y se usan si eliges kilos.
+- **Las cargas siguen en kg** (el programa, las reglas de progresión y el historial están en kg; no se cambian). La calculadora convierte la carga del plan a lb y arma **la carga más cercana que puedes montar** (en empate, la más baja), y dice cuántos kg son de verdad: "En la barra: 200 lb = 90,7 kg · el plan pide 90 kg ≈ 198,4 lb (+0,7 kg)".
+- **Series de aproximación** en lb con la misma rampa del programa, llevada a cargas que se pueden armar.
+- **Al registrar una serie con barra**, debajo de la carga: "En la barra: 200 lb = 90,7 kg" y un botón "Usar 90,7 kg" para anotar lo que de verdad levantaste. En mancuernas, máquina o polea muestra solo el equivalente aproximado en lb.
+- No se agregó registrar en libras: el pedido fue la calculadora, y registrar en lb cambiaría cómo se comparan tus cargas con el plan. Queda como posible siguiente paso.

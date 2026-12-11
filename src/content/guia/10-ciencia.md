@@ -98,6 +98,16 @@ Esto es lo que usa el **Análisis** (Hoy → Análisis) para su plan hacia adela
 - Cada hallazgo dice con cuántos datos se hizo y qué tan seguro es (alta, media, baja). Sin datos suficientes se calla y te dice qué le falta.
 - Lo estimado (el ciclo 1 reconstruido del plan) nunca cuenta. Las asociaciones (por ejemplo, «rindes más tras dormir 8 h») son comparaciones de promedios, no causas.
 
+## 12. El check-in: qué mide y cómo leerlo
+
+- **Qué es**: tus horas de sueño, cuatro preguntas de cómo te sientes (calidad del sueño, dolor muscular, estrés y ganas), rodilla, lumbar y si hubo sparring fuerte ayer. Las medidas de bienestar que uno mismo reporta reflejan la carga de entrenamiento con más sensibilidad que muchas medidas objetivas (Saw et al., 2016).
+- **Cada número tiene su palabra** (1 Nada, 2 Leve, 3 Moderado, 4 Fuerte, 5 Mucho), para que un 3 signifique lo mismo hoy que dentro de un mes.
+- **Lo que la app ya sabe no te lo vuelve a pedir**: trae el sueño que registraste ese día y el sparring de tu registro de kickboxing de ayer. Y al revés: si registras o corriges el sueño después del check-in, el check-in del día se recalcula.
+- **El sueño cuenta contra la meta del programa** (7.5 h). **Menos de 6 h** topa el puntaje en 74 (amarillo) aunque lo demás esté perfecto: dormir poco baja el rendimiento (Craven et al., 2022).
+- **Te dice qué restó** ("Lo que más restó: dolor muscular (−15)") para que sepas qué cambió.
+- **Tu normal**: con 7 check-ins en 4 semanas, compara el de hoy con tu promedio. Estar 8 puntos o más por debajo (y al menos una desviación) es una señal aunque el color salga verde. Estos cuestionarios se leen mejor frente a uno mismo que con un corte fijo.
+- Sigue siendo una heurística de autorregulación, no una evaluación médica.
+
 ## Referencias
 
 - Pelland, J. C. et al., 2026. The resistance training dose response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gains. _Sports Medicine_ 56(2). [Versión preprint](https://sportrxiv.org/index.php/server/preprint/view/460).
@@ -122,4 +132,5 @@ Esto es lo que usa el **Análisis** (Hoy → Análisis) para su plan hacia adela
 - Simpson, C. C. y Mazzeo, S. E., 2017. Calorie counting and fitness tracking technology: associations with eating disorder symptomatology. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/28214452/).
 - Linardon, J. y Messer, M., 2019. My fitness pal usage in men: associations with eating disorder symptoms and psychosocial impairment. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30772765/).
 - ICBF, 2017. Caracterización y composición de 18 preparaciones tradicionales colombianas. Instituto Colombiano de Bienestar Familiar. [PDF](https://www.icbf.gov.co/system/files/caracterizacion-composicion-18-preparaciones-tradicionales-icbf1_0.pdf).
+- Saw, A. E., Main, L. C. y Gastin, P. B., 2016. Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review. _British Journal of Sports Medicine_ 50(5).
 - Kreider, R. B. et al., 2017. International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine. _Journal of the International Society of Sports Nutrition_.

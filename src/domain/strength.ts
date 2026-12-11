@@ -59,6 +59,40 @@ export function platesPerSide(
   return { perSide: out, achievedKg: achieved, remainderKg: Math.round((totalKg - achieved) * 100) / 100 };
 }
 
+/* ---------- Libras ---------- */
+
+export const LB_PER_KG = 2.20462;
+export const kgToLb = (kg: number) => kg * LB_PER_KG;
+export const lbToKg = (lb: number) => lb / LB_PER_KG;
+export const DEFAULT_BAR_LB = 45;
+export const DEFAULT_PLATES_LB = [45, 35, 25, 10, 5, 2.5];
+export const ALL_PLATES_LB = [55, 45, 35, 25, 15, 10, 5, 2.5, 1.25];
+
+/**
+ * La carga más cercana a `total` que se puede armar con la barra y pares de discos.
+ * Sirve igual en kg o en lb. En empate, la más baja.
+ */
+export function nearestLoadable(total: number, bar: number, plates: number[]): number {
+  if (!plates.length || total <= bar) return bar;
+  const below = platesPerSide(total, bar, plates).achievedKg;
+  const step = 2 * Math.min(...plates);
+  const above = platesPerSide(below + step, bar, plates).achievedKg;
+  return above > below && above - total < total - below ? above : below;
+}
+
+/** Discos en lb: colores de bumpers comunes (55 rojo, 45 azul, 35 amarillo, 25 verde, 10 blanco). */
+export const PLATE_COLORS_LB: Record<string, string> = {
+  '55': '#C0392B',
+  '45': '#2563EB',
+  '35': '#D4A72C',
+  '25': '#2F8F83',
+  '15': '#64748B',
+  '10': '#E8ECF3',
+  '5': '#64748B',
+  '2.5': '#94A3B8',
+  '1.25': '#94A3B8',
+};
+
 export const PLATE_COLORS: Record<string, string> = {
   '25': '#C0392B',
   '20': '#2563EB',

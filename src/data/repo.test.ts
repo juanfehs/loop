@@ -211,3 +211,47 @@ describe('editar y borrar sesiones', () => {
     expect(await run('extra')).toEqual(base);
   });
 });
+
+describe('sueño y check-in sincronizados', () => {
+  it('registrar el sueño después del check-in lo actualiza y recalcula su puntaje', async () => {
+    const { saveSleep } = await import('./repo');
+    const { readiness } = await import('../domain/readiness');
+    await db.checkins.clear();
+    await db.dailyLogs.clear();
+    const answers = {
+      sleepH: 8,
+      sleepQuality: 5,
+      soreness: 1,
+      stress: 1,
+      motivation: 5,
+      knee: 0,
+      lowBack: 0,
+      hardSparringYesterday: false,
+    };
+    const r0 = readiness(answers, { sleepTargetH: 7.5 });
+    await db.checkins.put({
+      date: '2026-12-10',
+      answers,
+      score: r0.score,
+      color: r0.color,
+      recommendation: r0.message,
+      ts: 1,
+    });
+    await saveSleep('2026-12-10', { sleepH: 5, sleepQuality: 2 }, 7.5);
+    const ck = (await db.checkins.get('2026-12-10'))!;
+    expect(ck.answers.sleepH).toBe(5);
+    expect(ck.answers.sleepQuality).toBe(2);
+    expect(ck.score).toBeLessThan(r0.score);
+    expect(ck.color).toBe('amarillo');
+    expect((await db.dailyLogs.get('2026-12-10'))?.sleepH).toBe(5);
+  });
+
+  it('sin check-in ese día solo guarda el sueño', async () => {
+    const { saveSleep } = await import('./repo');
+    await db.checkins.clear();
+    await db.dailyLogs.put({ date: '2026-12-11', weightKg: 82.5 });
+    await saveSleep('2026-12-11', { sleepH: 7.2 }, 7.5);
+    expect(await db.checkins.count()).toBe(0);
+    expect(await db.dailyLogs.get('2026-12-11')).toMatchObject({ weightKg: 82.5, sleepH: 7.2 });
+  });
+});

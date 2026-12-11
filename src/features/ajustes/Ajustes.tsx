@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { ComidaAjustes, TuSemana } from './Semana';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useProgram, useSettings } from '../../app/context';
+import { plateSetupOf, useCalendar, useProgram, useSettings } from '../../app/context';
 import { db, type Settings } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { encryptText } from '../../data/crypto';
@@ -24,6 +24,7 @@ import { buildIcs, type IcsEvent } from '../../domain/ics';
 import { gymSessions, planFor, buildTimeline } from '../../domain/calendar';
 import { addDays, isoWeekday, isValidKey, mondayOf, parseNum } from '../../domain/dates';
 import { effectiveRows, setsRepsText } from '../../domain/program';
+import { ALL_PLATES_LB } from '../../domain/strength';
 import { NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
@@ -159,18 +160,45 @@ function Perfil({ s }: { s: Settings }) {
 }
 
 function Gimnasio({ s }: { s: Settings }) {
-  const [bar, setBar] = useState(String(s.barKg));
+  const ps = plateSetupOf(s);
+  const lb = ps.unit === 'lb';
+  const [bar, setBar] = useState(String(ps.bar));
+  const all = lb ? ALL_PLATES_LB : ALL_PLATES;
   return (
     <Section title="Gimnasio y horarios">
+      <div role="radiogroup" aria-label="Discos del gimnasio" className="segmented">
+        {(
+          [
+            ['lb', 'Libras (lb)'],
+            ['kg', 'Kilos (kg)'],
+          ] as const
+        ).map(([u, t]) => (
+          <button
+            key={u}
+            role="radio"
+            aria-checked={ps.unit === u}
+            onClick={() => {
+              void patchSettings({ plateUnit: u });
+              setBar(String(plateSetupOf(s, u).bar));
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        Para la calculadora de discos y las series de aproximación. Las cargas del plan y tu historial siguen
+        en kg.
+      </p>
       <div className="grid grid-cols-2 gap-3">
         <NumberInput
           label="Barra"
-          suffix="kg"
+          suffix={ps.unit}
           value={bar}
           onChange={(v) => {
             setBar(v);
             const n = parseNum(v);
-            if (n > 0 && n < 40) void patchSettings({ barKg: n });
+            if (lb ? n > 0 && n < 90 : n > 0 && n < 40) void patchSettings(lb ? { barLb: n } : { barKg: n });
           }}
         />
         <div />
@@ -202,20 +230,18 @@ function Gimnasio({ s }: { s: Settings }) {
       <fieldset>
         <legend className="label">Discos disponibles (por lado)</legend>
         <div className="flex flex-wrap gap-2">
-          {ALL_PLATES.map((p) => {
-            const on = s.plates.includes(p);
+          {all.map((p) => {
+            const on = ps.plates.includes(p);
+            const next = (on ? ps.plates.filter((x) => x !== p) : [...ps.plates, p]).sort((a, b) => b - a);
             return (
               <button
                 key={p}
                 className="chip"
                 aria-pressed={on}
-                onClick={() =>
-                  patchSettings({
-                    plates: (on ? s.plates.filter((x) => x !== p) : [...s.plates, p]).sort((a, b) => b - a),
-                  })
-                }
+                disabled={on && ps.plates.length === 1}
+                onClick={() => patchSettings(lb ? { platesLb: next } : { plates: next })}
               >
-                {p} kg
+                {String(p).replace('.', ',')} {ps.unit}
               </button>
             );
           })}
