@@ -7,7 +7,7 @@ import {
   type Settings,
   type Suggestion,
 } from './db';
-import { C2, cycleOf, isReal, sourceOf } from './sources';
+import { C2, cycleOf, isReal, SE, sourceOf } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
 import { addDays, dayKey, keyToDate, type DayKey } from '../domain/dates';
@@ -320,11 +320,18 @@ export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>)
 }
 
 export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }) {
-  const e = setE1rm(set);
-  if (!set.id && !set.cycleId) {
-    const s = await db.sessions.get(set.sessionId);
-    set = { ...set, cycleId: s ? cycleOf(s) : C2, source: 'registrado' };
+  if (!set.cycleId) {
+    // Al corregir una serie se conserva su ciclo y su origen (antes se perdían y pasaba al ciclo 2).
+    const prev = set.id ? await db.sets.get(set.id) : undefined;
+    const s = prev?.cycleId ? undefined : await db.sessions.get(set.sessionId);
+    set = {
+      ...set,
+      cycleId: prev?.cycleId ?? (s ? cycleOf(s) : C2),
+      source: set.source ?? prev?.source ?? 'registrado',
+    };
   }
+  // Sin equipo: el kg es el de la mochila, no una carga de gimnasio; un 1RM estimado no tendría sentido.
+  const e = set.cycleId === SE ? null : setE1rm(set);
   if (set.id) {
     await db.sets.put({ ...set, id: set.id, e1rm: e });
     return set.id;

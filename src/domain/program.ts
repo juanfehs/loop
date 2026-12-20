@@ -181,6 +181,11 @@ export function supersetGroup(ss?: string): string | undefined {
   return ss?.match(/^\d+/)?.[0];
 }
 
+/** Etiqueta de superserie de una fila: la propia de la fila o la del ejercicio. */
+export function supersetOf(r: { superset?: string; exercise: Exercise }): string | undefined {
+  return r.superset ?? r.exercise.superset;
+}
+
 export interface SetSlot {
   rowIndex: number;
   setIndex: number;
@@ -194,7 +199,7 @@ export interface SetSlot {
 export function executionOrder(rows: EffectiveRow[]): { group?: string; rows: number[]; slots: SetSlot[] }[] {
   const groups: { group?: string; members: number[][] }[] = [];
   for (const r of rows) {
-    const g = supersetGroup(r.exercise.superset);
+    const g = supersetGroup(supersetOf(r));
     const last = groups[groups.length - 1];
     if (g && last && last.group === g) {
       const lastMember = last.members[last.members.length - 1];
@@ -224,12 +229,14 @@ export function executionOrder(rows: EffectiveRow[]): { group?: string; rows: nu
 }
 
 /** Duración estimada de una sesión, en minutos. */
-export function estimateMinutes(rows: EffectiveRow[]): number {
-  let sec = 12 * 60 + 5 * 60; // calentamiento + enfriamiento
+export function estimateMinutes(rows: EffectiveRow[], overheadMin = 17): number {
+  let sec = overheadMin * 60; // calentamiento + enfriamiento
   for (const r of rows) {
     const rest = restSeconds(restOf(r), r.role);
-    const ss = supersetGroup(r.exercise.superset) ? 0.6 : 1;
-    sec += r.sets * (45 + rest * ss) * (r.perSide ? 1.6 : 1);
+    const ss = supersetGroup(supersetOf(r)) ? 0.6 : 1;
+    // Series largas por tiempo (rounds de shadowboxing): su duración en vez de los 45 s de una serie.
+    const work = Math.max(45, r.durationMax ?? 0);
+    sec += r.sets * (work + rest * ss) * (r.perSide ? 1.6 : 1);
   }
   return Math.round(sec / 60 / 5) * 5;
 }

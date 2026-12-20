@@ -19,7 +19,12 @@ import { TopChrome } from './TopChrome';
 import { Onboarding } from '../features/onboarding/Onboarding';
 import { Hoy } from '../features/hoy/Hoy';
 import { QuickSheet, type QuickKind } from '../features/registro/QuickSheet';
-import { ResumeSessionBanner, StartChosenSession, StartTodaySession } from '../features/entreno/StartSession';
+import {
+  ResumeSessionBanner,
+  StartChosenSession,
+  StartSinEquipoSession,
+  StartTodaySession,
+} from '../features/entreno/StartSession';
 import { ensureMealTemplates } from '../data/repo';
 
 const Plan = lazy(() => import('../features/plan/Plan'));
@@ -91,6 +96,7 @@ function Shell() {
             <Route path="/plan/*" element={<Plan />} />
             <Route path="/entreno/hoy" element={<StartTodaySession />} />
             <Route path="/entreno/hacer/:week/:day" element={<StartChosenSession />} />
+            <Route path="/entreno/sin-equipo/:day" element={<StartSinEquipoSession />} />
             <Route path="/entreno/:id" element={<SessionScreen />} />
             <Route path="/progreso/*" element={<Progreso />} />
             <Route path="/guia/*" element={<Guia />} />

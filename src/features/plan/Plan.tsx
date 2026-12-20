@@ -22,6 +22,7 @@ import {
   displayPrescription,
   effectiveRows,
   loadText,
+  supersetOf,
   noteText,
   restOf,
   dayName,
@@ -522,7 +523,7 @@ export function SessionDetail({
         ) : (
           <>
             <span className={r.role === 'top' ? 'font-bold text-[#7FA3C4]' : ''}>
-              {r.exercise.superset && <span className="text-accent-text">{r.exercise.superset} </span>}
+              {supersetOf(r) && <span className="text-accent-text">{supersetOf(r)} </span>}
               {r.label}
             </span>
             {r.role === 'top' && <span className="ml-1 italic text-muted">Top</span>}

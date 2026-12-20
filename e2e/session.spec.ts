@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dismissOverlays, onboard, W5_MONDAY, waitForServiceWorker } from './helpers';
+import { dismissOverlays, onboard, trainAtGym, W5_MONDAY, waitForServiceWorker } from './helpers';
 
 test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras recargar', async ({
   page,
@@ -152,6 +152,7 @@ test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arr
   await page.clock.install({ time: new Date('2027-01-05T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
+  await trainAtGym(page);
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
   await card.getByRole('radio', { name: 'Día B' }).click();
@@ -189,6 +190,7 @@ test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la 
   await dismissOverlays(page);
   await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
   await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
+  await trainAtGym(page);
 
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await expect(card.getByRole('radio', { name: 'Ciclo 1 · S17' })).toHaveAttribute('aria-checked', 'true');
@@ -298,6 +300,7 @@ test('una sesión que no hiciste se descarta, con deshacer', async ({ page }) =>
   await dismissOverlays(page);
   await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
   await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
+  await trainAtGym(page);
 
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await card.getByRole('radio', { name: 'Día C' }).click();
@@ -330,6 +333,7 @@ test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio',
   await page.clock.install({ time: new Date('2027-01-05T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
+  await trainAtGym(page);
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await card.getByRole('radio', { name: 'Día B' }).click();
   await card.getByRole('button', { name: 'Empezar entreno' }).click();
@@ -453,4 +457,50 @@ test('calculadora de discos en libras', async ({ page }) => {
   await expect(sheet.getByText('Barra de 20 kg')).toBeVisible();
   await sheet.getByRole('radio', { name: 'lb' }).click();
   await expect(sheet.getByText('Barra de 45 lb')).toBeVisible();
+});
+
+test('sin equipo: entre ciclos se entrena donde estés y cuenta en músculos y análisis', async ({ page }) => {
+  // Lunes 21 de diciembre de 2026: vacaciones entre ciclos.
+  await page.clock.install({ time: new Date('2026-12-21T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  const where = page.getByRole('radiogroup', { name: 'Dónde entrenas hoy' });
+  await expect(where.getByRole('radio', { name: 'Sin equipo' })).toHaveAttribute('aria-checked', 'true');
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByText('Sin equipo · Semana 1 de 4 · Adaptación')).toBeVisible();
+  await card.getByRole('radio', { name: 'Día B' }).click();
+  await expect(card.getByText(/Cadena posterior y jalón/)).toBeVisible();
+  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await expect(page.getByRole('heading', { name: 'Día B – Cadena posterior y jalón' })).toBeVisible();
+  await expect(page.getByText(/^Sin equipo · Semana 1/)).toBeVisible();
+
+  // La mochila es opcional: el editor pide su peso.
+  await page.getByRole('button', { name: 'Editar serie 1 de Hip thrust a una pierna' }).click();
+  await expect(page.getByText('Mochila (kg, opcional)')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar serie' }).click();
+  // Las variantes más fáciles o difíciles, a un toque.
+  await page.getByRole('button', { name: 'Sustituir Curl nórdico' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Curl deslizante/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('button', { name: /^Registrar serie 1 como planeada/ })
+    .first()
+    .click();
+
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '7', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar y ver resumen' }).click();
+  await expect(page.getByText(/· sin equipo/)).toBeVisible();
+  await expect(page.getByText('Repeticiones', { exact: true })).toBeVisible();
+
+  await page.goto('./#/');
+  await expect(card.getByText('1/3 hechas')).toBeVisible();
+  await expect(card.getByRole('radio', { name: 'Día B, hecha' })).toBeVisible();
+  // Gimnasio sigue a un toque (el ciclo 2 sin tocar).
+  await trainAtGym(page);
+  await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
+
+  await page.goto('./#/analisis');
+  await expect(page.getByText('Sin equipo: 1 sesión en 4 semanas').first()).toBeVisible();
 });

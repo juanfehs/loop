@@ -4,6 +4,7 @@ import { useCycle1, useProgram, useToday } from '../../app/context';
 import type { AllData } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { isReal } from '../../data/sources';
+import { withSinEquipo } from '../../data/sinEquipo';
 import { diffDays, formatDate, fmtKg, isoWeekday, WEEKDAYS, type DayKey } from '../../domain/dates';
 import {
   muscleStats,
@@ -54,7 +55,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   const program = useProgram();
   const c1 = useCycle1();
   const today = useToday();
-  const exercises = c1?.program.exercises ?? program.exercises;
+  const exercises = useMemo(() => withSinEquipo(c1?.program.exercises ?? program.exercises), [c1, program]);
   const real = useMemo(
     () =>
       data.allSets

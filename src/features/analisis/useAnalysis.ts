@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useCalendar, useCycle1, useLoadAdjustments, useProgram, useToday } from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
 import { computeInsights, loadEntries } from '../../data/analytics';
-import { isReal } from '../../data/sources';
+import { cycleOf, isReal, SE } from '../../data/sources';
+import { withSinEquipo } from '../../data/sinEquipo';
 import { analyze, trends, type AnalysisInput } from '../../domain/analysis';
 import { gymSessions, weekOf } from '../../domain/calendar';
 import { effectiveRows } from '../../domain/program';
@@ -20,7 +21,7 @@ export function useAnalysis() {
   const { current: bodyweight } = useTrend(today);
   return useMemo(() => {
     if (!data || !cal) return null;
-    const exercises = c1?.program.exercises ?? program.exercises;
+    const exercises = withSinEquipo(c1?.program.exercises ?? program.exercises);
     const all = Object.values(program.exercises);
     // Volumen que el plan da en lo que queda del ciclo 2.
     const ws = weekOf(today, cal.cfg, cal.timeline);
@@ -64,6 +65,12 @@ export function useAnalysis() {
       done: data.sessions
         .filter((s) => s.status === 'done' && isReal(s))
         .map((s) => ({ date: s.date, week: s.week, day: s.day })),
+      lastStrength: data.allSessions
+        .filter((s) => s.status === 'done' && isReal(s) && s.date <= today)
+        .reduce<string | undefined>((m, s) => (!m || s.date > m ? s.date : m), undefined),
+      sinEquipo: data.allSessions
+        .filter((s) => s.status === 'done' && cycleOf(s) === SE)
+        .map((s) => ({ date: s.date })),
       daily: data.daily,
       food: data.food,
       checkins: data.checkins,

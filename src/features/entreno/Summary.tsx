@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useLoadAdjustments, useProgram } from '../../app/context';
 import { db, type Session } from '../../data/db';
 import { canEditSession, sessionPRs } from '../../data/repo';
-import { sourceOf } from '../../data/sources';
+import { cycleOf, SE, sourceOf } from '../../data/sources';
 import { formatDate, fmtKg } from '../../domain/dates';
 import { dayName, effectiveRows } from '../../domain/program';
 import { Icon, Page } from '../../ui/ui';
@@ -25,6 +25,9 @@ export function Summary({ session }: { session: Session }) {
   const planned = rows.reduce((a, r) => a + r.sets, 0);
   const extras = sets.filter((s) => s.setIndex >= (rows[s.rowIndex]?.sets ?? 0)).length;
   const tonnage = sets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0);
+  // Sin equipo el kg es solo la mochila: se muestran las repeticiones en vez del tonelaje.
+  const bodyweight = cycleOf(session) === SE;
+  const totalReps = sets.reduce((a, s) => a + (s.reps ?? 0), 0);
   const mains = [
     ...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId)),
   ];
@@ -42,6 +45,7 @@ export function Summary({ session }: { session: Session }) {
         <section className="card">
           <p className="text-sm text-muted">
             {formatDate(session.date)} · Semana {session.week}
+            {bodyweight && ' · sin equipo'}
           </p>
           <h2 className="h2">
             Día {session.day} – {dayName(program, session.week, session.day)}
@@ -62,10 +66,17 @@ export function Summary({ session }: { session: Session }) {
                 {extras > 0 && <span className="ml-1 text-sm font-normal text-muted">+ {extras} extra</span>}
               </dd>
             </div>
-            <div>
-              <dt className="text-muted">Tonelaje</dt>
-              <dd className="text-xl font-bold">{Math.round(tonnage).toLocaleString('es-CO')} kg</dd>
-            </div>
+            {bodyweight ? (
+              <div>
+                <dt className="text-muted">Repeticiones</dt>
+                <dd className="text-xl font-bold">{totalReps.toLocaleString('es-CO')}</dd>
+              </div>
+            ) : (
+              <div>
+                <dt className="text-muted">Tonelaje</dt>
+                <dd className="text-xl font-bold">{Math.round(tonnage).toLocaleString('es-CO')} kg</dd>
+              </div>
+            )}
           </dl>
         </section>
 

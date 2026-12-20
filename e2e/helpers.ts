@@ -24,6 +24,14 @@ export async function waitForServiceWorker(page: Page) {
   });
 }
 
+/** En Hoy, entre ciclos se abre "Sin equipo": cambia a Gimnasio. */
+export async function trainAtGym(page: Page) {
+  await page
+    .getByRole('radiogroup', { name: 'Dónde entrenas hoy' })
+    .getByRole('radio', { name: 'Gimnasio' })
+    .click();
+}
+
 /** Cierra avisos de instalación/actualización si aparecen. */
 export async function dismissOverlays(page: Page) {
   for (const name of ['Cerrar aviso']) {

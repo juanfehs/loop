@@ -22,8 +22,11 @@ import {
   dayName,
   restSeconds,
   rirText,
+  supersetOf,
   type EffectiveRow,
 } from '../../domain/program';
+import { SE, cycleOf } from '../../data/sources';
+import { takesBackpack } from '../../data/sinEquipo';
 import { jointWarnings } from '../../domain/readiness';
 import { kgToLb, lbToKg, nearestLoadable, rampSets } from '../../domain/strength';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
@@ -90,6 +93,7 @@ function plannedFor(
   else if (row.load.type === 'test') kg = testRef[row.exerciseId];
   else if (row.load.type === 'auto') kg = lastLoads[exerciseId];
   else if (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad) kg = 0;
+  else if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) kg = lastLoads[exerciseId] ?? null;
   if (exerciseId !== row.exerciseId && row.load.type !== 'auto') kg = lastLoads[exerciseId] ?? null;
   return {
     reps,
@@ -102,6 +106,7 @@ function plannedFor(
 }
 
 function loadLabel(row: EffectiveRow, kg: number | null | undefined) {
+  if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) return kg ? `mochila ${kg} kg` : 'PC';
   if (row.load.type === 'bw_plus' || (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad))
     return kg ? `+${kg} kg` : 'PC';
   if (kg === null || kg === undefined)
@@ -140,7 +145,8 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       const out: Record<string, number | undefined> = {};
       for (const r of rows) {
         const id = subs[r.index] ?? r.exerciseId;
-        if (r.load.type === 'auto' || id !== r.exerciseId) out[id] = await lastLoadFor(id);
+        if (r.load.type === 'auto' || id !== r.exerciseId || takesBackpack(r.exercise))
+          out[id] = await lastLoadFor(id);
       }
       return out;
     }, [rows, subs]) ?? {};
@@ -263,8 +269,8 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       <main className="pt-chrome-4 mx-auto max-w-xl space-y-4 px-4">
         <h1 className="h1">Sesión en pausa</h1>
         <p className="text-muted">
-          Día {session.day} – {dayName(program, session.week, session.day)} · Semana {session.week}. Llevas{' '}
-          {doneCount} series.
+          Día {session.day} – {dayName(program, session.week, session.day)} · Semana {session.week}
+          {cycleOf(session) === SE ? ' · sin equipo' : ''}. Llevas {doneCount} series.
         </p>
         <button className="btn-primary w-full" onClick={() => resumeSession(session.id!)}>
           <Icon name="play" /> Reanudar
@@ -290,6 +296,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
               </p>
             ) : (
               <p className="text-xs text-muted">
+                {cycleOf(session) === SE && 'Sin equipo · '}
                 Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}{' '}
                 {wake ? '· pantalla encendida' : ''}
               </p>
@@ -416,8 +423,8 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                     <div className="flex items-start gap-2">
                       <div className="flex-1">
                         <h2 className="font-bold">
-                          {row.exercise.superset && (
-                            <span className="mr-1 text-accent-text">{row.exercise.superset}</span>
+                          {supersetOf(row) && (
+                            <span className="mr-1 text-accent-text">{supersetOf(row)}</span>
                           )}
                           {ex.name}
                           {row.role === 'top' && (
@@ -516,9 +523,14 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                             <button
                               className="num flex min-h-[52px] flex-1 items-center gap-3 text-left"
                               onClick={() => setEditing({ row: ri, set: si })}
-                              aria-label={`Editar serie ${pos + 1}${extra ? ' (extra)' : ''} de ${ex.name}`}
                             >
-                              <span className="w-6 text-sm text-muted">{pos + 1}</span>
+                              {/* El nombre accesible incluye lo que se ve (WCAG 2.5.3): sin aria-label. */}
+                              <span className="sr-only">
+                                {`Editar serie ${pos + 1}${extra ? ' (extra)' : ''} de ${ex.name}: `}
+                              </span>
+                              <span className="w-6 text-sm text-muted" aria-hidden>
+                                {pos + 1}
+                              </span>
                               <span className="font-semibold">
                                 {shown.seconds !== undefined && shown.seconds !== null
                                   ? `${shown.seconds} s`
@@ -801,7 +813,9 @@ function SetEditor({
   const [m, setM] = useState(initial.meters ?? 0);
   const [broken, setBroken] = useState(!!initial.broken);
   const ps = usePlateSetup();
-  const hasKg = row.load.type !== 'bodyweight' || row.exercise.bodyweightLoad || row.exerciseId === 'dips';
+  const backpack = takesBackpack(row.exercise);
+  const hasKg =
+    row.load.type !== 'bodyweight' || row.exercise.bodyweightLoad || row.exerciseId === 'dips' || backpack;
   const bwPlus = row.load.type === 'bw_plus' || row.exercise.bodyweightLoad;
   return (
     <Sheet open onClose={onClose} title={`${exName} · ${setLabel}`}>
@@ -824,8 +838,16 @@ function SetEditor({
         )}
         {(hasKg || row.distanceMin !== undefined) && (
           <div>
-            <p className="label">{bwPlus ? 'Lastre (kg)' : 'Carga (kg)'}</p>
-            <Stepper value={kg} onChange={setKg} step={2.5} label="Carga" suffix="kg" />
+            <p className="label">
+              {backpack ? 'Mochila (kg, opcional)' : bwPlus ? 'Lastre (kg)' : 'Carga (kg)'}
+            </p>
+            <Stepper
+              value={kg}
+              onChange={setKg}
+              step={backpack ? 1 : 2.5}
+              label={backpack ? 'Mochila' : 'Carga'}
+              suffix="kg"
+            />
             {ps.unit === 'lb' && kg > 0 && (
               <LbHint kg={kg} barbell={row.exercise.equipment === 'barra'} onUse={setKg} />
             )}

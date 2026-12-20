@@ -108,6 +108,13 @@ Esto es lo que usa el **Análisis** (Hoy → Análisis) para su plan hacia adela
 - **Tu normal**: con 7 check-ins en 4 semanas, compara el de hoy con tu promedio. Estar 8 puntos o más por debajo (y al menos una desviación) es una señal aunque el color salga verde. Estos cuestionarios se leen mejor frente a uno mismo que con un corte fijo.
 - Sigue siendo una heurística de autorregulación, no una evaluación médica.
 
+## 13. Entrenar sin equipo (vacaciones y viajes)
+
+- **Qué dice**: con cargas bajas, si la serie termina cerca del fallo, el músculo crece parecido que con cargas altas; la fuerza máxima mejora más con cargas altas (Schoenfeld et al., 2017). Flexiones con una carga equivalente dieron resultados parecidos al press de banca (Kikuchi y Nakazato, 2017; ensayo pequeño). La fuerza y el tamaño se mantienen con muy poco volumen si se conserva la intensidad (Spiering et al., 2021), y una pausa de 3 semanas no borró lo ganado en principiantes (Ogasawara et al., 2013).
+- **Qué tan firme**: moderada para "cerca del fallo, la carga importa menos para crecer"; baja para lo demás (estudios pequeños o revisiones narrativas).
+- **Qué hace tu plan**: la rutina sin equipo (Guía → Sin equipo) usa tu peso, una mochila opcional y variantes más difíciles cuando pasas el tope de repeticiones, con el tren superior hasta RIR 0-1 en las semanas 3 y 4.
+- **Qué hace la app**: esas series cuentan en Músculos y en el Análisis, pero no como sesiones del ciclo 2 ni para el 1RM estimado.
+
 ## Referencias
 
 - Pelland, J. C. et al., 2026. The resistance training dose response: meta-regressions exploring the effects of weekly volume and frequency on muscle hypertrophy and strength gains. _Sports Medicine_ 56(2). [Versión preprint](https://sportrxiv.org/index.php/server/preprint/view/460).
@@ -133,4 +140,9 @@ Esto es lo que usa el **Análisis** (Hoy → Análisis) para su plan hacia adela
 - Linardon, J. y Messer, M., 2019. My fitness pal usage in men: associations with eating disorder symptoms and psychosocial impairment. _Eating Behaviors_. [PubMed](https://pubmed.ncbi.nlm.nih.gov/30772765/).
 - ICBF, 2017. Caracterización y composición de 18 preparaciones tradicionales colombianas. Instituto Colombiano de Bienestar Familiar. [PDF](https://www.icbf.gov.co/system/files/caracterizacion-composicion-18-preparaciones-tradicionales-icbf1_0.pdf).
 - Saw, A. E., Main, L. C. y Gastin, P. B., 2016. Monitoring the athlete training response: subjective self-reported measures trump commonly used objective measures: a systematic review. _British Journal of Sports Medicine_ 50(5).
+- Schoenfeld, B. J. et al., 2017. Strength and hypertrophy adaptations between low- vs. high-load resistance training: a systematic review and meta-analysis. _Journal of Strength and Conditioning Research_ 31(12). [PubMed](https://pubmed.ncbi.nlm.nih.gov/28834797/).
+- Kikuchi, N. y Nakazato, K., 2017. Low-load bench press and push-up induce similar muscle hypertrophy and strength gain. _Journal of Exercise Science & Fitness_ 15(1). [PubMed](https://pubmed.ncbi.nlm.nih.gov/29541130/).
+- Spiering, B. A. et al., 2021. Maintaining physical performance: the minimal dose of exercise needed to preserve endurance and strength over time. _Journal of Strength and Conditioning Research_ 35(5). [PubMed](https://pubmed.ncbi.nlm.nih.gov/33629972).
+- Ogasawara, R. et al., 2013. Comparison of muscle hypertrophy following 6-month of continuous and periodic strength training. _European Journal of Applied Physiology_ 113. [Artículo](https://link.springer.com/article/10.1007/s00421-012-2511-9).
+- van Dyk, N. et al., 2019. Including the Nordic hamstring exercise in injury prevention programmes halves the rate of hamstring injuries. _British Journal of Sports Medicine_ 53(21). [Artículo](https://bjsm.bmj.com/content/53/21/1362).
 - Kreider, R. B. et al., 2017. International Society of Sports Nutrition position stand: safety and efficacy of creatine supplementation in exercise, sport, and medicine. _Journal of the International Society of Sports Nutrition_.

@@ -37,6 +37,7 @@ import {
   useCycle1Today,
   useTransition,
 } from './Cycle1Cards';
+import { SinEquipoCard, useWhere } from './SinEquipo';
 
 const NEUTRAL = 'bg-[var(--raised)] text-muted';
 
@@ -64,9 +65,13 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const kcalToday = Math.round(day.entries.reduce((a, e) => a + (e.kcal ?? 0), 0));
   const transition = useTransition(today);
   const c1 = useCycle1();
+  const planNow = cal ? planFor(today, cal.cfg, cal.timeline) : undefined;
+  // Sin gimnasio en el plan (y sin sesión del ciclo 1 hoy): se abre en sin equipo.
+  const away = !!planNow && ['preseason', 'paused', 'finished'].includes(planNow.kind) && !c1Today;
+  const [where, setWhere] = useWhere(today, away ? 'sin-equipo' : 'gym');
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
-  const plan: DayPlan = planFor(today, cal.cfg, cal.timeline);
+  const plan: DayPlan = planNow!;
   const week = ws.status === 'active' ? ws.week : undefined;
   const wInfo = week ? weekInfo(program, week) : undefined;
   const block = week ? blockOf(program, week) : undefined;
@@ -144,15 +149,31 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       <CompactTrain.Provider value>
         <section className="space-y-3" aria-label="Entreno rápido">
           <h2 className="hud-label px-1">Entreno rápido</h2>
-          {plan.kind !== 'gym' && c1Today ? (
+          <div className="segmented [&>*]:min-h-[44px]" role="radiogroup" aria-label="Dónde entrenas hoy">
+            <button role="radio" aria-checked={where === 'gym'} onClick={() => setWhere('gym')}>
+              Gimnasio
+            </button>
+            <button role="radio" aria-checked={where === 'sin-equipo'} onClick={() => setWhere('sin-equipo')}>
+              Sin equipo
+            </button>
+          </div>
+          {where === 'sin-equipo' ? (
+            <SinEquipoCard today={today} gymDay={plan.kind === 'gym'} />
+          ) : plan.kind !== 'gym' && c1Today ? (
             <Cycle1TodayCard day={c1Today} />
           ) : plan.kind === 'preseason' && transition ? (
             <TransitionTrain today={today} />
-          ) : (
+          ) : slots.length > 0 || plan.kind === 'preseason' ? (
             <>
               {slots.length > 0 && <GymCard slots={slots} today={today} coach={training.coach} />}
               {plan.kind === 'preseason' && <PreCycleTrainCard today={today} />}
             </>
+          ) : (
+            <p className="card text-sm text-muted">
+              {plan.kind === 'paused'
+                ? 'Semana pausada: no hay sesión de gimnasio. Si entrenas, hazlo sin equipo.'
+                : 'No hay sesión de gimnasio en el plan esta semana.'}
+            </p>
           )}
           <KickQuick today={today} kickDay={plan.kind === 'kickboxing'} onQuick={onQuick} />
         </section>
@@ -333,7 +354,7 @@ function fallbackHeadline(
       chip: 'Transición',
       cls: NEUTRAL,
       title: `Ciclo 1 terminado · faltan ${o.daysToC2} días para el Ciclo 2`,
-      line: 'Registra la semana 17 o empieza el Ciclo 2 abajo.',
+      line: 'Entrena sin equipo donde estés, registra la semana 17 o empieza el Ciclo 2 abajo.',
     };
   switch (plan.kind) {
     case 'kickboxing':
@@ -362,10 +383,16 @@ function fallbackHeadline(
         chip: 'Pretemporada',
         cls: NEUTRAL,
         title: `Faltan ${plan.daysUntil} días para el Ciclo 2`,
-        line: 'O empieza esta semana con un entreno abajo.',
+        line: 'Entrena sin equipo donde estés o empieza esta semana con un entreno abajo.',
       };
     case 'paused':
-      return { icon: 'pause', chip: 'Pausa', cls: NEUTRAL, title: 'Semana pausada', line: plan.note };
+      return {
+        icon: 'pause',
+        chip: 'Pausa',
+        cls: NEUTRAL,
+        title: 'Semana pausada',
+        line: plan.note ?? 'Si puedes, haz las sesiones sin equipo: abajo.',
+      };
     case 'finished':
       return {
         icon: 'star',

@@ -137,6 +137,7 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
     ['#/guia', 'guia'],
     ['#/guia/ciencia', 'guia-ciencia'],
     ['#/guia/protocolos', 'guia-protocolos'],
+    ['#/guia/sin-equipo', 'guia-sin-equipo'],
     ['#/guia/ejercicios', 'guia-ejercicios'],
     ['#/ajustes', 'ajustes'],
     ['#/revision', 'revision'],

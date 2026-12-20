@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { programSchema, type Program } from '../data/programSchema';
 import { db, type Cycle, type Settings } from '../data/db';
 import { buildCycle1Program, fetchHistory, type History } from '../data/history';
-import { C1 } from '../data/sources';
+import { C1, SE } from '../data/sources';
+import { buildSinEquipoProgram } from '../data/sinEquipo';
 import { buildTimeline, type CalendarConfig, type TimelineEntry } from '../domain/calendar';
 import { dayKey, type DayKey } from '../domain/dates';
 import type { LoadAdjustment } from '../domain/program';
@@ -27,18 +28,37 @@ export function useCycle1Record() {
   return useData().cycle1Record;
 }
 
+const seCache = new WeakMap<Program, Program>();
+
+/** El programa "Sin equipo" armado sobre el del ciclo 2 (metas, calentamientos): uno por programa. */
+export function sinEquipoProgramOf(base: Program): Program {
+  let p = seCache.get(base);
+  if (!p) {
+    p = buildSinEquipoProgram(base);
+    seCache.set(base, p);
+    seCache.set(p, p);
+  }
+  return p;
+}
+
+export function useSinEquipoProgram(): Program {
+  return sinEquipoProgramOf(useProgram());
+}
+
 /**
  * Hace que todo lo de adentro use el programa de un ciclo (por ejemplo, el modo entreno de una
- * sesión del ciclo 1). Los ajustes de carga del ciclo 2 no aplican a otro ciclo.
+ * sesión del ciclo 1 o de una sin equipo). Los ajustes de carga del ciclo 2 no aplican a otro ciclo.
  */
 export function ProgramScope({ cycleId, children }: { cycleId?: string; children: ReactNode }) {
   const c1 = useCycle1();
   const data = useData();
   const base = useProgram();
   const isC1 = cycleId === C1 && !!c1;
-  const value = useMemo(() => (isC1 ? { ...data, loadAdjustments: [] } : data), [isC1, data]);
+  const isSE = cycleId === SE;
+  const other = isC1 || isSE;
+  const value = useMemo(() => (other ? { ...data, loadAdjustments: [] } : data), [other, data]);
   return (
-    <ProgramCtx.Provider value={isC1 ? c1!.program : base}>
+    <ProgramCtx.Provider value={isC1 ? c1!.program : isSE ? sinEquipoProgramOf(base) : base}>
       <DataCtx.Provider value={value}>{children}</DataCtx.Provider>
     </ProgramCtx.Provider>
   );

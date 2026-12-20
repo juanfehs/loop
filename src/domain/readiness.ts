@@ -140,6 +140,16 @@ export const KNEE_EXERCISES = [
   'triple_broad_jump',
   'copenhagen_plank',
   'leg_extension',
+  // Sin equipo
+  'se_bulgarian',
+  'se_split_squat',
+  'se_reverse_lunge',
+  'se_shrimp_squat',
+  'se_pistol_box',
+  'se_jump_squat',
+  'se_skater',
+  'se_pogo',
+  'se_copenhagen',
 ];
 export const BACK_EXERCISES = [
   'deadlift',
@@ -148,6 +158,8 @@ export const BACK_EXERCISES = [
   'power_clean',
   'hang_power_clean',
   'push_press',
+  'se_sl_rdl',
+  'se_backpack_row',
 ];
 
 export function jointWarnings(exerciseId: string, knee: boolean, back: boolean): string[] {

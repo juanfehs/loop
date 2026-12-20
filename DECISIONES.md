@@ -394,3 +394,44 @@ Pedido, tras el primer uso: que el check-in sea más certero y se sincronice con
 - **Series de aproximación** en lb con la misma rampa del programa, llevada a cargas que se pueden armar.
 - **Al registrar una serie con barra**, debajo de la carga: "En la barra: 200 lb = 90,7 kg" y un botón "Usar 90,7 kg" para anotar lo que de verdad levantaste. En mancuernas, máquina o polea muestra solo el equivalente aproximado en lb.
 - No se agregó registrar en libras: el pedido fue la calculadora, y registrar en lb cambiaría cómo se comparan tus cargas con el plan. Queda como posible siguiente paso.
+
+## v0.15.0: entrenar sin equipo en diciembre y vacaciones
+
+Pedido: analizar el progreso y una opción de rutinas sin equipo "para este diciembre y vacaciones, que se pueda hacer en cualquier lado para no parar".
+
+### Diseño
+
+- **Un programa aparte ("Sin equipo", `cycleId: 'sin-equipo'`)**, armado en código (`src/data/sinEquipo.ts`), no un cambio al ciclo 2: `programa_macrociclo2.json` no se toca. Reusa el modo entreno completo (temporizador, superseries, sustituir, series extra, editar y descartar) dándole a `ProgramScope` este programa cuando la sesión es sin equipo.
+- **4 semanas, 3 días (A, B, C)**, porque del 21 de diciembre al 17 de enero hay exactamente 4 semanas antes del ciclo 2. La semana cuenta desde el lunes de la primera sesión sin equipo, con tope en 4; si pasan 21 días o más sin una, el bloque vuelve a la semana 1.
+- **Contenido**: cada día junta empuje, jalón, piernas, brazos y algo de potencia (saltos y shadowboxing al principio o al final, sin fallo, para el kickboxing). Volumen semanal en la semana 2: pecho 9, espalda 10, bíceps 10.5, tríceps 13.5, cuádriceps 6, isquios 7.5, glúteos 10.5 (más en las semanas 3 y 4). Las piernas son lo más difícil de cargar sin pesas: unilaterales, nórdico, mochila y RIR 1-2 (no al fallo, por el dolor muscular y la rodilla derecha).
+- **Progresión por variantes**: cada ejercicio tiene un patrón "(sin equipo)" con 2 a 5 variantes, para que **Sustituir** (ya existente) sea la escalera de dificultad.
+- **Mochila**: los ejercicios con "mochila" en el equipo piden kg opcionales; se muestran como "mochila X kg" o "PC" (peso corporal).
+- **Superseries por fila**: campo opcional `superset` en la prescripción (el del ejercicio sigue funcionando). Así un mismo ejercicio puede ir en superserie un día y solo otro.
+- **Duración**: 50-60 min estimados con 9 min de calentamiento y enfriamiento. El estimador es conservador (el Día A del ciclo 2 estima 70). Se ofrece la versión exprés (solo 3a/3b y 4a/4b, unos 20-25 min) apoyada en Spiering 2021.
+- **El estimador de minutos** cuenta como trabajo el máximo entre 45 s y la duración pedida (el shadowboxing de 2 min). En el ciclo 2 ninguna fila pasa de 45 s: sus estimaciones no cambian.
+
+### Qué cuenta
+
+- **Sí cuenta** para músculos, fatiga y estímulo (Progreso → Músculos, recuperación, Análisis), con el diccionario de ejercicios combinado (`withSinEquipo`; si un id existe en los dos, gana el del ciclo).
+- **No cuenta** para la adherencia ni la progresión del ciclo 2 (las sugerencias de carga solo leen sesiones del ciclo 2) ni para récords o 1RM: las series sin equipo guardan `e1rm: null` porque el kg es la mochila.
+- **Análisis**: hallazgo "Sin equipo: N sesiones en 4 semanas" y, si pasan 10 días o más sin entrenar fuerza (cualquier sesión real hecha), "N días sin entrenar fuerza" con el atajo a Hoy → Sin equipo.
+
+### Hoy
+
+- **Selector "Dónde entrenas hoy" (Gimnasio / Sin equipo)**. Por defecto sale **Sin equipo** cuando el plan no tiene gimnasio (pretemporada entre ciclos, semana pausada, ciclo terminado) y hoy no toca una sesión del ciclo 1; si no, **Gimnasio**. Lo que elijas vale solo ese día (`localStorage` `loop.donde`, con la fecha), para que mañana vuelva el valor por defecto.
+- Con Gimnasio en un día sin sesión del plan aparece un aviso que lleva a Sin equipo. Con Sin equipo en un día de gimnasio aparece "Pausa la semana en Plan" por si es toda la semana.
+- Los titulares de transición, pretemporada y pausa mencionan la opción sin equipo.
+- Resumen de la sesión sin equipo: "Repeticiones" en vez de "Tonelaje" (el tonelaje con la mochila no dice nada).
+- La biblioteca de ejercicios (Guía → Ejercicios) incluye los sin equipo, y su ficha enlaza a Guía → Sin equipo.
+
+### Corrección encontrada en el camino
+
+- **Editar una serie le quitaba el ciclo y el origen** (`cycleId`, `source`): el modo entreno llama `saveSet` con `id` y sin `cycleId`, y `put` reemplazaba el registro entero. Venía de antes, pero con el ciclo 1 importado y ahora sin equipo importa. `saveSet` conserva el ciclo y el origen de la serie anterior o, si no hay, usa el de la sesión. Las series ya afectadas se arreglan **al leer** (`useAllData` toma el ciclo de su sesión), sin escribir en la base de datos.
+
+### Accesibilidad
+
+- Los botones de cada serie tenían un `aria-label` que no incluía el texto visible (axe: `label-content-name-mismatch`). Ahora el nombre accesible es un texto solo para lectores de pantalla seguido de lo visible, y el número de serie visible queda oculto para ellos.
+
+### Análisis del progreso
+
+- La app no puede leer los datos del iPhone desde aquí: el análisis del mensaje de entrega usa lo que está en el repositorio (historial del ciclo 1 y marcas reportadas). El detalle con tus registros reales está en Análisis y Progreso en el iPhone.

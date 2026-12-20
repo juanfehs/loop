@@ -8,12 +8,15 @@ const PAGES = [
   '#/progreso',
   '#/guia',
   '#/guia/protocolos',
+  '#/guia/sin-equipo',
   '#/guia/ejercicios',
   '#/ajustes',
   '#/revision',
   '#/checkin',
   '#/fotos',
   '#/analisis',
+  // Crea una sesión sin equipo y abre el modo entreno.
+  '#/entreno/sin-equipo/C',
 ];
 
 test('axe: sin violaciones graves ni críticas en las pantallas principales', async ({ page }) => {

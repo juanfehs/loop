@@ -36,6 +36,8 @@ export const prescriptionSchema = z
     /** Solo historial (ciclo 1): nota y descanso propios de la fila. */
     note: z.string().optional(),
     rest: z.string().optional(),
+    /** Superserie de la fila (programa sin equipo); si no está, la del ejercicio. */
+    superset: z.string().optional(),
   })
   .strict();
 

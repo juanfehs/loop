@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useProgram } from '../../app/context';
 import type { Exercise } from '../../data/programSchema';
+import { SE_EXERCISES, withSinEquipo } from '../../data/sinEquipo';
 import { MUSCLE_NAMES } from '../../domain/training';
 import { Markdown } from '../../ui/Markdown';
 import { Empty, Icon, Page } from '../../ui/ui';
@@ -114,7 +115,10 @@ function Library() {
   const nav = useNavigate();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
-    const all = Object.values(program.exercises).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    // Incluye los de la rutina sin equipo (su patrón dice «sin equipo»).
+    const all = Object.values(withSinEquipo(program.exercises)).sort((a, b) =>
+      a.name.localeCompare(b.name, 'es'),
+    );
     const nq = norm(q);
     return nq ? all.filter((e) => norm(`${e.name} ${e.pattern} ${e.equipment}`).includes(nq)) : all;
   }, [program, q]);
@@ -163,7 +167,8 @@ function ExerciseDetail() {
   const { id } = useParams();
   const program = useProgram();
   const nav = useNavigate();
-  const e = id ? program.exercises[id] : undefined;
+  const e = id ? withSinEquipo(program.exercises)[id] : undefined;
+  const away = !!id && !!SE_EXERCISES[id];
   const uses = useMemo(() => {
     if (!e) return [];
     const out: { week: number; day: string; raw: string }[] = [];
@@ -213,6 +218,14 @@ function ExerciseDetail() {
         Es una búsqueda general, no un video avalado: mira dos o tres resultados y quédate con los que
         coincidan con la nota técnica. Requiere internet.
       </p>
+      {away && (
+        <p className="mb-4 text-sm text-muted">
+          Está en la rutina sin equipo.{' '}
+          <Link to="/guia/sin-equipo" className="underline">
+            Cómo funciona
+          </Link>
+        </p>
+      )}
       {uses.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold uppercase text-muted">

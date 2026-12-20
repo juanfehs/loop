@@ -2,6 +2,32 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones con [SemVer](https://semver.org/lang/es/).
 
+## [0.15.0] - 2026-12-20
+
+### Agregado
+
+- **Entrenar sin equipo**: un bloque de 4 semanas y 3 sesiones por semana (empuje y cuádriceps; cadena posterior y jalón; atleta y brazos) con el piso, una silla, una mesa y una mochila opcional. Usa el modo entreno de siempre: temporizador, superseries, sustituir por variantes más fáciles o difíciles y series extra.
+- En Hoy, **"Dónde entrenas hoy" (Gimnasio / Sin equipo)**. Entre ciclos y en semanas pausadas sale Sin equipo; el cambio vale solo por ese día.
+- Opción exprés: solo las superseries (20-25 min).
+- Las series sin equipo cuentan en Músculos, recuperación y Análisis ("Sin equipo: N sesiones en 4 semanas"; aviso tras 10 días sin entrenar fuerza). No cuentan como sesiones del ciclo 2 ni para récords.
+- Guía → **Sin equipo**, y la sección 13 de La ciencia aplicada a ti con 5 referencias nuevas.
+- Los ejercicios sin equipo están en la biblioteca de ejercicios.
+
+### Cambiado
+
+- El resumen de una sesión sin equipo muestra repeticiones en vez de tonelaje.
+- Los titulares de Hoy entre ciclos y en pausa mencionan la opción sin equipo.
+
+### Corregido
+
+- Editar una serie ya registrada le quitaba su ciclo y su origen. Ahora se conservan, y las series afectadas se leen bien sin tocar la base de datos.
+- Accesibilidad: el nombre de los botones de cada serie incluye lo que se ve en pantalla.
+
+### Pruebas
+
+- Unitarias: programa sin equipo válido sin tocar el ciclo 2, músculos y variantes, volumen por semana, duración, RIR, semana del bloque y reinicio, sesiones de la semana, series sin 1RM, editar una serie conserva su ciclo, hallazgos del Análisis.
+- E2E: sesión sin equipo completa desde Hoy (mochila, sustituir, resumen, Hoy, Gimnasio, Análisis); accesibilidad del modo entreno sin equipo; las pruebas entre ciclos eligen Gimnasio.
+
 ## [0.14.0] - 2026-12-10
 
 ### Agregado

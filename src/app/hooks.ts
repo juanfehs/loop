@@ -74,9 +74,14 @@ export function useAllData() {
       db.kickboxing.toArray(),
       db.suggestions.toArray(),
     ]);
+    // Una serie corregida antes de la v0.15 pudo quedar sin ciclo: se lee el de su sesión (sin escribir nada).
+    const cycleOfSession = new Map(allSessions.map((s) => [s.id, cycleOf(s)]));
+    const fixed = allSets.map((x) =>
+      x.cycleId ? x : { ...x, cycleId: cycleOfSession.get(x.sessionId) ?? cycleOf(x) },
+    );
     const sessions = allSessions.filter((s) => cycleOf(s) === C2);
-    const sets = allSets.filter((s) => cycleOf(s) === C2);
-    return { sessions, sets, allSessions, allSets, daily, food, checkins, kick, suggestions };
+    const sets = fixed.filter((s) => cycleOf(s) === C2);
+    return { sessions, sets, allSessions, allSets: fixed, daily, food, checkins, kick, suggestions };
   }, []);
 }
 

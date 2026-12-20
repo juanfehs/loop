@@ -96,7 +96,12 @@ export interface AnalysisInput {
   sets: ASet[];
   /** Sesiones de gimnasio del ciclo 2 que ya debían estar hechas (fecha < hoy). */
   planned: { date: DayKey; week: number; day: string }[];
+  /** Sesiones del ciclo 2 hechas. */
   done: { date: DayKey; week: number; day: string }[];
+  /** Fecha de tu última sesión real de fuerza (cualquier ciclo o sin equipo). */
+  lastStrength?: DayKey;
+  /** Sesiones sin equipo hechas (no cuentan para la constancia del ciclo 2). */
+  sinEquipo?: { date: DayKey }[];
   daily: {
     date: DayKey;
     weightKg?: number;
@@ -168,6 +173,54 @@ export function analyzeAdherence(i: AnalysisInput, gaps: Gap[]): Finding[] {
       link: { to: '/plan', label: 'Ver el plan' },
     }),
   ];
+}
+
+/* ---------- Sin equipo y pausas ---------- */
+
+/**
+ * Las sesiones sin equipo cuentan como entreno (músculos, fatiga) pero no como sesiones del ciclo 2.
+ * Aquí se ven aparte; y si llevas 10 días o más sin entrenar fuerza, lo dice sin alarmar.
+ */
+export function analyzeAway(i: AnalysisInput): Finding[] {
+  const out: Finding[] = [];
+  const se = (i.sinEquipo ?? []).filter((s) => s.date <= i.today);
+  const from = addDays(i.today, -27);
+  const recent = se.filter((s) => s.date >= from);
+  if (recent.length) {
+    const n = recent.length;
+    const monday = mondayOf(i.today);
+    const thisWeek = recent.filter((s) => s.date >= monday).length;
+    out.push(
+      finding({
+        id: 'sin-equipo',
+        area: 'constancia',
+        tone: 'bien',
+        title: `Sin equipo: ${n} ${n === 1 ? 'sesión' : 'sesiones'} en 4 semanas`,
+        detail:
+          'Con tu peso y cerca del fallo el músculo sigue recibiendo estímulo: con cargas bajas crece parecido si la serie termina cerca del fallo (Schoenfeld et al., 2017), y las flexiones dieron una hipertrofia parecida al press de banca con carga equivalente (Kikuchi y Nakazato, 2017). No cuentan como sesiones del ciclo 2, pero sí en tus músculos.',
+        action: `Esta semana: ${thisWeek} de 3. Lo más difícil sin pesas son las piernas: cuando pases de 15 en la búlgara o la zancada, ponte la mochila.`,
+        confidence: 'media',
+        n,
+      }),
+    );
+  }
+  const last = i.lastStrength;
+  const days = last ? diffDays(last, i.today) : 0;
+  if (last && days >= 10)
+    out.push(
+      finding({
+        id: 'pausa',
+        area: 'constancia',
+        tone: 'atento',
+        title: `${days} días sin entrenar fuerza`,
+        detail:
+          'Tranquilo: en un estudio, pausas de 3 semanas no cambiaron lo ganado en 6 meses y lo poco que bajó volvió rápido al retomar (Ogasawara et al., 2013, en personas sin experiencia previa). Para mantener basta poco volumen si el esfuerzo sigue alto (Spiering et al., 2021).',
+        action: 'Una sesión sin equipo de 35-45 min esta semana mantiene el ritmo: Hoy → Sin equipo.',
+        confidence: 'media',
+        link: { to: '/', label: 'Ir a Hoy' },
+      }),
+    );
+  return out;
 }
 
 /* ---------- Fuerza y potencia ---------- */
@@ -1040,6 +1093,7 @@ export function analyze(i: AnalysisInput): Analysis {
   const muscles = analyzeMuscles(i, gaps, rec.recoveryOk);
   const findings = [
     ...analyzeAdherence(i, gaps),
+    ...analyzeAway(i),
     ...strength,
     ...analyzeAthlete(i, gaps),
     ...muscles,

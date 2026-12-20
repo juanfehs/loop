@@ -2,6 +2,8 @@ import type { DataSource } from './db';
 
 export const C1 = 'macrociclo-1';
 export const C2 = 'macrociclo-2';
+/** Entrenos sin equipo (vacaciones, viajes): programa aparte, no cuenta para el ciclo 2. */
+export const SE = 'sin-equipo';
 
 export const cycleOf = (x: { cycleId?: string }) => x.cycleId ?? C2;
 export const sourceOf = (x: { source?: DataSource }) => x.source ?? 'registrado';

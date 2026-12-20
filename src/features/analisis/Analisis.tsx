@@ -25,7 +25,7 @@ function Meta({ f }: { f: Finding }) {
   return (
     <p className="text-[11px] text-muted">
       {CONF_TEXT[f.confidence]}
-      {f.n !== undefined && ` · ${f.n} datos`}
+      {f.n !== undefined && ` · ${f.n} ${f.n === 1 ? 'dato' : 'datos'}`}
     </p>
   );
 }

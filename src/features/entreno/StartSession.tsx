@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { DayId } from '../../data/programSchema';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useCycle1, useCycle1Record, useProgram, useToday } from '../../app/context';
-import { C1, cycleOf } from '../../data/sources';
+import {
+  sinEquipoProgramOf,
+  useCalendar,
+  useCycle1,
+  useCycle1Record,
+  useProgram,
+  useToday,
+} from '../../app/context';
+import { C1, cycleOf, SE } from '../../data/sources';
+import { sinEquipoWeek } from '../../data/sinEquipo';
 import { cycle1Days } from '../../data/history';
 import { dayName } from '../../domain/program';
 import { db } from '../../data/db';
@@ -52,7 +60,8 @@ export function ResumeSessionBanner() {
   const c1 = useCycle1();
   const loc = useLocation();
   if (!s || loc.pathname.startsWith('/entreno')) return null;
-  const prog = cycleOf(s) === C1 && c1 ? c1.program : program;
+  const prog =
+    cycleOf(s) === C1 && c1 ? c1.program : cycleOf(s) === SE ? sinEquipoProgramOf(program) : program;
   return (
     <div>
       <Link
@@ -63,7 +72,8 @@ export function ResumeSessionBanner() {
         <span className="flex-1 text-sm font-semibold">
           {s.status === 'paused' ? 'Sesión en pausa' : 'Sesión en curso'}: Día {s.day} –{' '}
           {dayName(prog, s.week, s.day)}
-          {cycleOf(s) === C1 ? ' (ciclo 1)' : ''} · {formatDayShort(s.date)}
+          {cycleOf(s) === C1 ? ' (ciclo 1)' : cycleOf(s) === SE ? ' (sin equipo)' : ''} ·{' '}
+          {formatDayShort(s.date)}
         </span>
         <span className="rounded-full bg-white/20 px-3 py-1 text-sm">Continuar</span>
       </Link>
@@ -89,6 +99,41 @@ export function StartChosenSession() {
     }
     startSession(today, w, day as DayId).then((id) => nav(`/entreno/${id}`, { replace: true }));
   }, [week, day, program, today, nav]);
+  return (
+    <main className="pt-chrome-4 mx-auto max-w-xl px-6">
+      <p role="status">{msg}</p>
+      <Link to="/" className="btn-ghost mt-4">
+        Volver a Hoy
+      </Link>
+    </main>
+  );
+}
+
+/**
+ * #/entreno/sin-equipo/:day: crea (o retoma) hoy la sesión sin equipo de ese día, en la semana del
+ * bloque que toca (ver sinEquipoWeek).
+ */
+export function StartSinEquipoSession() {
+  const { day } = useParams();
+  const today = useToday();
+  const nav = useNavigate();
+  const [msg, setMsg] = useState('Preparando la sesión…');
+  useEffect(() => {
+    if (!['A', 'B', 'C'].includes(day ?? '')) {
+      setMsg('No encontré esa sesión.');
+      return;
+    }
+    let alive = true;
+    (async () => {
+      const sessions = await db.sessions.filter((s) => cycleOf(s) === SE).toArray();
+      const { week } = sinEquipoWeek(sessions, today);
+      const id = await startSession(today, week, day as DayId, SE);
+      if (alive) nav(`/entreno/${id}`, { replace: true });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [day, today, nav]);
   return (
     <main className="pt-chrome-4 mx-auto max-w-xl px-6">
       <p role="status">{msg}</p>

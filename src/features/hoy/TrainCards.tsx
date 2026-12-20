@@ -5,6 +5,7 @@ import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../
 import { db } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { C2, cycleOf, isReal } from '../../data/sources';
+import { withSinEquipo } from '../../data/sinEquipo';
 import type { DayId, Program } from '../../data/programSchema';
 import { weekSlots, weekOf, type WeekSlot } from '../../domain/calendar';
 import { coachToday, type CoachResult, type Verdict } from '../../domain/coach';
@@ -72,7 +73,8 @@ export function useTraining(today: DayKey): TrainingState {
       sessionMuscles: [],
     };
     if (!cal || !data) return empty;
-    const ex = program.exercises;
+    // Incluye los ejercicios sin equipo: lo que hiciste en casa también cansa y también suma.
+    const ex = withSinEquipo(program.exercises);
     const stimSets: StimSet[] = data.sets.map((s) => ({
       date: s.date,
       exerciseId: s.exerciseId,
@@ -191,6 +193,7 @@ export function GymCard({
   planNote,
   onStart,
   program: programOverride,
+  overheadMin,
 }: {
   slots: WeekSlot[];
   today: DayKey;
@@ -201,8 +204,10 @@ export function GymCard({
   planNote?: string | ((s: WeekSlot) => string);
   /** Si está, "Empezar entreno" llama a esto en vez de ir directo a la sesión. */
   onStart?: (s: WeekSlot) => void;
-  /** Otro programa (el del ciclo 1); sin ajustes de carga. */
+  /** Otro programa (el del ciclo 1 o el sin equipo); sin ajustes de carga. */
   program?: Program;
+  /** Minutos de calentamiento y enfriamiento para la duración estimada. */
+  overheadMin?: number;
 }) {
   const c2 = useProgram();
   const c2Adjs = useLoadAdjustments();
@@ -261,7 +266,7 @@ export function GymCard({
           <h2 className="h2">
             <span className="text-accent-text">Día {slot.day}</span> – {dayName(program, slot.week, slot.day)}
           </h2>
-          <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows)} min</span>
+          <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows, overheadMin)} min</span>
         </div>
         <p className="text-xs text-muted">
           {slot.doneDate

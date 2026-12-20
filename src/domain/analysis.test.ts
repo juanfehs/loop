@@ -3,6 +3,7 @@ import type { Exercise } from '../data/programSchema';
 import {
   analyze,
   analyzeAdherence,
+  analyzeAway,
   analyzeFood,
   analyzeMuscles,
   analyzeRecovery,
@@ -273,5 +274,30 @@ describe('tendencias y conjunto', () => {
     expect(a.top[0].id).toBe('sueno');
     expect(a.top.some((f) => f.tone === 'dato')).toBe(false);
     expect(a.findings.find((f) => f.id === 'asoc-x')?.confidence).toBe('baja');
+  });
+});
+
+describe('sin equipo y pausas', () => {
+  it('las sesiones sin equipo se ven aparte y no tocan la constancia del ciclo 2', () => {
+    const i = input({
+      sinEquipo: [{ date: addDays(TODAY, -8) }, { date: addDays(TODAY, -2) }, { date: addDays(TODAY, -40) }],
+      lastStrength: addDays(TODAY, -2),
+    });
+    const f = analyzeAway(i);
+    expect(f.map((x) => x.id)).toEqual(['sin-equipo']);
+    expect(f[0].title).toBe('Sin equipo: 2 sesiones en 4 semanas');
+    expect(f[0].action).toMatch(/^Esta semana: 1 de 3\./);
+    const gaps: Gap[] = [];
+    expect(analyzeAdherence(i, gaps)).toEqual([]);
+  });
+
+  it('10 días o más sin fuerza: lo dice sin alarmar y con la evidencia', () => {
+    const f = analyzeAway(input({ lastStrength: addDays(TODAY, -12) }));
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({ id: 'pausa', tone: 'atento', title: '12 días sin entrenar fuerza' });
+    expect(f[0].detail).toMatch(/Ogasawara/);
+    expect(analyzeAway(input({ lastStrength: addDays(TODAY, -9) }))).toEqual([]);
+    // Sin ninguna sesión registrada, no hay pausa que señalar.
+    expect(analyzeAway(input())).toEqual([]);
   });
 });
