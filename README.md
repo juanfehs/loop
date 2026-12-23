@@ -1,59 +1,61 @@
 # Loop
 
-App web instalable (PWA) para seguir el **Macrociclo 2** (16 semanas, 3 días de gimnasio + kickboxing) y registrar entreno, comida, agua, peso, sueño, check-in y fotos. Funciona sin internet, guarda todo en el dispositivo y no tiene servidor, analítica ni rastreadores.
+Installable web app (PWA) for following **Macrocycle 2** (16 weeks, 3 gym days plus kickboxing) and logging training, food, water, weight, sleep, check-ins and photos. It works offline, keeps everything on the device, and has no server, analytics or trackers.
 
 **URL:** https://juanfehs.github.io/loop/
 
-## Instalar en el iPhone
+> The app's interface is in Spanish.
 
-1. Abre la URL en **Safari**.
-2. Toca **Compartir** → **Agregar a pantalla de inicio** → **Agregar**.
-3. Abre Loop siempre desde el ícono. Los datos del ícono y los de Safari están separados.
+## Install on iPhone
 
-Después de la primera carga funciona en modo avión. Cuando hay versión nueva aparece "Nueva versión disponible – Actualizar"; nunca se recarga sola durante un entreno.
+1. Open the URL in **Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Always open Loop from the icon. Data in the icon and in Safari are kept separately.
 
-## Qué hace
+After the first load it works in airplane mode. When a new version is available, a "Nueva versión disponible – Actualizar" banner appears; the app never reloads itself during a workout.
 
-- **Hoy:** tarjeta del día según el calendario real (festivos de Colombia, pausas, semanas repetidas, sesiones movidas), check-in con readiness, anillos de proteína, agua, sueño y creatina, sugerencias de progresión.
-- **Entreno guiado:** calentamiento como checklist, series de 1 toque, editor rápido, temporizador por marcas de tiempo (sobrevive al segundo plano), Wake Lock, series de aproximación, calculadora de discos, sustituciones, resumen con récords y tarjeta para compartir.
-- **Registro rápido (+):** agua, comida (plantillas, recientes, favoritos, biblioteca, propia, código de barras con Open Food Facts), peso, cintura, grasa, sueño, creatina, kickboxing.
-- **Plan:** bloques, calendario de 16 semanas, metas, tablas de sesión idénticas al manual, ajustes de calendario y de carga reversibles.
-- **Progreso:** e1RM real vs plan vs meta, récords, peso con tendencia y proyección, composición y FFMI, proteína, agua, sueño, readiness, sRPE y ACWR, volumen por músculo, hallazgos con n ≥ 6.
-- **Revisión semanal** con botón "Copiar resumen para Claude".
-- **Guía offline:** capítulos del manual, biblioteca de ejercicios, instalación, atajos de iOS y respaldo.
-- **Tus datos:** exportar/importar JSON y CSV, respaldo cifrado en GitHub, calendario `.ics`, fotos con fantasma y comparador, datos de demostración, borrar todo.
+## Features
 
-## Actualizar el plan
+- **Today:** the day's card from the real calendar (Colombian holidays, pauses, repeated weeks, moved sessions), a readiness check-in, rings for protein, water, sleep and creatine, and progression suggestions.
+- **Guided workout:** warm-up checklist, one-tap sets, quick editor, timestamp-based rest timer (survives backgrounding), Wake Lock, warm-up sets, plate calculator, substitutions, and a summary with records and a shareable card.
+- **Quick log (+):** water, food (templates, recents, favorites, library, custom, barcode lookup with Open Food Facts), weight, waist, body fat, sleep, creatine, kickboxing.
+- **Plan:** blocks, a 16-week calendar, goals, session tables identical to the manual, and reversible calendar and load adjustments.
+- **Progress:** real vs planned vs target e1RM, records, weight with trend and projection, body composition and FFMI, protein, water, sleep, readiness, sRPE and ACWR, volume per muscle, and findings with n ≥ 6.
+- **Weekly review** with a "Copy summary for Claude" button.
+- **Offline guide:** manual chapters, exercise library, installation, iOS shortcuts and backup.
+- **Your data:** JSON and CSV export/import, encrypted backup to GitHub, `.ics` calendar, photos with ghost overlay and comparison, demo data, and erase everything.
 
-El plan sale de [`public/programa_macrociclo2.json`](public/programa_macrociclo2.json) (esquema `forja.program/1`), validado con Zod al cargar ([`src/data/programSchema.ts`](src/data/programSchema.ts)). Para cambiarlo, edita el JSON, corre `npm run check` (incluye la prueba que compara las 48 sesiones con el texto `raw`) y haz push a `main`.
+## Updating the plan
 
-## Correr en local
+The plan comes from [`public/programa_macrociclo2.json`](public/programa_macrociclo2.json) (schema `forja.program/1`), validated with Zod on load ([`src/data/programSchema.ts`](src/data/programSchema.ts)). To change it, edit the JSON, run `npm run check` (it includes the test that compares all 48 sessions against the `raw` text) and push to `main`.
 
-Requiere Node 22 o superior.
+## Run locally
+
+Requires Node 22 or later.
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-Abre http://localhost:5173/loop/.
+Open http://localhost:5173/loop/.
 
-| Comando         | Qué hace                                                                                     |
-| --------------- | -------------------------------------------------------------------------------------------- |
-| `npm run check` | Tipos (TS estricto), lint y pruebas unitarias (Vitest + fake-indexeddb)                      |
-| `npm run build` | Build de producción en `dist/` con service worker                                            |
-| `npm run e2e`   | E2E con Playwright en iPhone 13 (WebKit) + axe; en Windows usa `$env:E2E_BROWSER='chromium'` |
-| `npm run icons` | Regenera los PNG de íconos desde los SVG                                                     |
+| Command         | What it does                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run check` | Types (strict TS), lint and unit tests (Vitest + fake-indexeddb)                                |
+| `npm run build` | Production build in `dist/` with a service worker                                               |
+| `npm run e2e`   | E2E with Playwright on iPhone 13 (WebKit) + axe; on Windows use `$env:E2E_BROWSER='chromium'`   |
+| `npm run icons` | Regenerates the PNG icons from the SVGs                                                         |
 
-## Desplegar
+## Deploy
 
-Cada push a `main` corre el flujo [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm run check`, e2e en WebKit, build y publicación en GitHub Pages. Si algo falla, no se publica.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm run check`, WebKit e2e, build and publish to GitHub Pages. If anything fails, nothing is published.
 
-## Respaldo cifrado
+## Encrypted backup
 
-Opcional, en un repositorio **privado** `loop-data` con un token fine-grained (solo _Contents: Read and write_ sobre ese repositorio). Se cifra en el dispositivo con AES-GCM 256 y PBKDF2-SHA-256 (600 000 iteraciones). Paso a paso en la Guía de la app (capítulo "Respaldo cifrado en GitHub").
+Optional, to a **private** `loop-data` repository with a fine-grained token (only _Contents: Read and write_ on that repository). Data is encrypted on the device with AES-GCM 256 and PBKDF2-SHA-256 (600,000 iterations). Step-by-step instructions are in the app's Guide (chapter "Respaldo cifrado en GitHub").
 
-## Documentos
+## Documents
 
-- [DECISIONES.md](DECISIONES.md): decisiones técnicas y lo que encontré en el JSON.
-- [CHANGELOG.md](CHANGELOG.md): versiones.
+- [DECISIONES.md](DECISIONES.md): technical decisions and notes on the program JSON (in Spanish for now).
+- [CHANGELOG.md](CHANGELOG.md): versions.
