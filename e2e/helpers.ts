@@ -7,6 +7,19 @@ export async function onboard(page: Page) {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Bienvenido a Loop' })).toBeVisible();
   await page.getByLabel('Fecha de inicio (lunes)').fill('2027-01-18');
+  await page.getByLabel('Estatura').fill('180');
+  await page.getByLabel('Peso hoy').fill('80');
+  await page.getByLabel('Meta').fill('82');
+  await page.getByLabel('Otro deporte que practicas (opcional)').fill('Kickboxing');
+  // Las marcas de referencia de la plantilla: las cargas quedan iguales a las del manual.
+  for (const [lift, kg] of [
+    ['Sentadilla trasera', '122,5'],
+    ['Press banca', '102,5'],
+    ['Peso muerto', '125'],
+  ]) {
+    await page.getByLabel(`${lift}, kg`).fill(kg);
+    await page.getByLabel(`${lift}, repeticiones`).fill('1');
+  }
   await page.getByRole('button', { name: 'Empezar' }).click();
   await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
 }

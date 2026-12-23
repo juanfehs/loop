@@ -17,8 +17,7 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: [
-        'programa_macrociclo2.json',
-        'historial_macrociclo1.json',
+        'programa_plantilla.json',
         'icons/*.png',
         'icons/*.svg',
       ],

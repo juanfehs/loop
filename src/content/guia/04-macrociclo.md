@@ -12,7 +12,7 @@
 - 1 · Hipertrofia — Semanas 1-4 — 6-10 reps · RIR 2-3 / Series rectas / Sem 1: reentrada — ~83 kg
 - 2 · Fuerza — Semanas 5-8 — Top 4-6 + backoffs / RIR 1-2 / Sem 8: descarga — ~83.5 kg
 - 3 · Potencia — Semanas 9-12 — Top 3-5 + backoffs / Contraste con saltos / Accesorios iguales — ~84 kg
-- 4 · Pico y test — Semanas 13-16 — Top 1-3 · RIR 1 / Sem 15: nuevas marcas / Sem 16: test RPE 9 — ~85 kg
+- 4 · Pico y test — Semanas 13-16 — Top 1-3 · RIR 1 / Sem 15: nuevas marcas / Sem 16: test RPE 9 — {{pesoMeta}}
 
 ### Calendario sugerido
 
@@ -39,13 +39,7 @@ _Si empiezas otro lunes, conserva el orden de semanas y solo corre las fechas. E
 
 ### Peso objetivo
 
-| Punto de control   | Semana | Peso        |
-| ------------------ | ------ | ----------- |
-| Inicio             | 1      | ~82.5 kg    |
-| Fin bloque 1       | 4      | ~83 kg      |
-| Fin bloque 2       | 8      | ~83.5 kg    |
-| Fin bloque 3       | 12     | ~84 kg      |
-| Fin del macrociclo | 16     | ~84.5-85 kg |
+{{tablaPeso}}
 
 ### Progresión de potencia
 

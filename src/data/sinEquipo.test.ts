@@ -16,7 +16,7 @@ import { effectiveRows, estimateMinutes, executionOrder } from '../domain/progra
 import { MUSCLES, plannedVolume } from '../domain/training';
 import { jointWarnings } from '../domain/readiness';
 
-const raw = readFileSync(new URL('../../public/programa_macrociclo2.json', import.meta.url), 'utf8');
+const raw = readFileSync(new URL('../../public/programa_plantilla.json', import.meta.url), 'utf8');
 const c2 = programSchema.parse(JSON.parse(raw));
 const se = buildSinEquipoProgram(c2);
 const DAYS: DayId[] = ['A', 'B', 'C'];

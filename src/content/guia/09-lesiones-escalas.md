@@ -12,8 +12,8 @@
 
 ### Manejo de lesiones
 
-- Zona lumbar: bracing antes de cada rep de bisagra y sentadilla. Si aparece molestia, baja la carga un 20 % y revisa el bracing antes de volver a subir. Peso muerto y sentadilla suben de a 2.5-5 kg por semana a propósito.
-- Rodilla derecha (colateral medial, grado 1): calentamientos A y B con cossack, step-down y caminata con banda; Copenhagen los viernes. Dolor >3/10 en un ejercicio = reduce rango o carga ese día. En saltos, la rodilla nunca va hacia adentro.
+- Zona lumbar (sobre todo si ya tuviste molestias): bracing antes de cada rep de bisagra y sentadilla. Si aparece molestia, baja la carga un 20 % y revisa el bracing antes de volver a subir. Peso muerto y sentadilla suben de a 2.5-5 kg por semana a propósito.
+- Rodillas: calentamientos A y B con cossack, step-down y caminata con banda; Copenhagen los viernes. Dolor >3/10 en un ejercicio = reduce rango o carga ese día. En saltos, la rodilla nunca va hacia adentro.
 - Hombros: dislocaciones con banda y wall slides en el calentamiento B antes del inclinado y el militar. Push press y militar solo suben si el bloqueo arriba es completo y sin dolor.
 - Potencia: la técnica manda. Si las posiciones del power clean se rompen, termina ese ejercicio ese día.
 

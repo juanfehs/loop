@@ -1,17 +1,24 @@
-import { useState } from 'react';
-import { useProgram } from '../../app/context';
+import { useRef, useState } from 'react';
+import { useOwnProgram, useProgram } from '../../app/context';
 import { db, defaultSettings } from '../../data/db';
+import { importAll, parseExport } from '../../data/dataio';
+import { BASE_LIFTS, personalize, readOwnFile, saveUserFile, type Mark } from '../../data/userProgram';
 import { dayKey, isoWeekday, isValidKey, mondayOf, parseNum, formatDateLong } from '../../domain/dates';
-import { NumberInput } from '../../ui/ui';
+import { NumberInput, toast } from '../../ui/ui';
 
 export function Onboarding() {
   const program = useProgram();
+  const { own } = useOwnProgram();
   const [name, setName] = useState('');
   const [start, setStart] = useState(program.meta.defaultStartDate);
-  const [height, setHeight] = useState(String(program.athlete.heightCm));
-  const [weight, setWeight] = useState(String(program.athlete.startWeightKg));
-  const [target, setTarget] = useState(String(program.athlete.targetWeightKg));
+  // Con un programa propio importado se proponen sus datos; con la plantilla, la persona escribe los suyos.
+  const [height, setHeight] = useState(own ? String(program.athlete.heightCm) : '');
+  const [weight, setWeight] = useState(own ? String(program.athlete.startWeightKg) : '');
+  const [target, setTarget] = useState(own ? String(program.athlete.targetWeightKg) : '');
+  const [sport, setSport] = useState('');
+  const [marks, setMarks] = useState<Record<string, { kg: string; reps: string }>>({});
   const [err, setErr] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const save = async () => {
     if (!isValidKey(start)) return setErr('La fecha de inicio no es válida.');
@@ -19,10 +26,29 @@ export function Onboarding() {
     const w = parseNum(weight);
     const t = parseNum(target);
     if (!(h > 120 && h < 230)) return setErr('Revisa la estatura.');
+    if (!own && !(w > 30 && w < 250)) return setErr('Escribe tu peso de hoy.');
+    const goal = t > 0 ? t : own ? program.athlete.targetWeightKg : w;
     const startDate = isoWeekday(start) === 1 ? start : mondayOf(start);
-    const s = defaultSettings(startDate, h, t > 0 ? t : program.athlete.targetWeightKg);
+    const s = defaultSettings(startDate, h, goal);
     s.name = name.trim() || undefined;
+    s.sportName = sport.trim();
     s.onboarded = true;
+    if (!own) {
+      const m: Record<string, Mark> = {};
+      for (const { id } of BASE_LIFTS) {
+        const kg = parseNum(marks[id]?.kg ?? '');
+        const reps = parseNum(marks[id]?.reps ?? '');
+        if (kg > 0 && reps >= 1) m[id] = { kg, reps: Math.round(reps) };
+      }
+      const mine = personalize(program, {
+        weightKg: w,
+        targetWeightKg: goal,
+        heightCm: h,
+        sport: s.sportName,
+        marks: m,
+      });
+      await saveUserFile('program', mine, 'plantilla');
+    }
     await db.settings.put(s);
     if (w > 30) {
       const today = dayKey();
@@ -36,6 +62,24 @@ export function Onboarding() {
     }
   };
 
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const r = await readOwnFile(await f.text());
+      if (r.kind === 'export') {
+        await importAll(parseExport(r.json), 'replace');
+        toast('Respaldo restaurado');
+      } else toast(r.kind === 'program' ? 'Programa importado' : 'Historial importado');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  const setMark = (id: string, k: 'kg' | 'reps', v: string) =>
+    setMarks((cur) => ({ ...cur, [id]: { ...(cur[id] ?? { kg: '', reps: '' }), [k]: v } }));
+
   return (
     <main className="pt-chrome mx-auto min-h-[100dvh] max-w-xl px-5 pb-10">
       <div className="flex flex-col items-center pb-6 pt-10 text-center">
@@ -44,7 +88,7 @@ export function Onboarding() {
           alt=""
           className="mb-5 h-20 w-20 rounded-[22px] shadow-[0_18px_40px_-12px_rgba(196,98,45,0.7)]"
         />
-        <p className="eyebrow text-accent-text">Macrociclo 2</p>
+        <p className="eyebrow text-accent-text">{own ? 'Tu programa' : 'Programa de 16 semanas'}</p>
         <h1 className="h1 mt-1">Bienvenido a Loop</h1>
         <p className="mt-2 max-w-sm text-muted">
           {program.meta.title}. Configura lo básico; todo se guarda solo en este dispositivo.
@@ -88,6 +132,53 @@ export function Onboarding() {
           <NumberInput label="Peso hoy" suffix="kg" value={weight} onChange={setWeight} />
           <NumberInput label="Meta" suffix="kg" value={target} onChange={setTarget} />
         </div>
+        <div>
+          <label htmlFor="ob-sport" className="label">
+            Otro deporte que practicas (opcional)
+          </label>
+          <input
+            id="ob-sport"
+            className="field"
+            value={sport}
+            placeholder="Ej.: squash, fútbol, kickboxing"
+            onChange={(e) => setSport(e.target.value)}
+          />
+          <p className="mt-1 text-xs text-muted">
+            Si lo dejas vacío, Loop no te muestra días ni registro de otro deporte.
+          </p>
+        </div>
+        {!own && (
+          <fieldset>
+            <legend className="label">Tus cargas (opcional)</legend>
+            <p className="mb-3 text-xs text-muted">
+              Tu mejor serie reciente, por ejemplo 60 kg × 5. Con esto Loop ajusta todas las cargas del
+              programa. Si no sabes, déjalo vacío: eliges la carga por esfuerzo (RIR) y Loop te propone la de
+              la vez anterior.
+            </p>
+            <div className="space-y-3">
+              {BASE_LIFTS.map((l) => (
+                <div key={l.id} className="grid grid-cols-[1fr_5.5rem_4.5rem] items-center gap-2">
+                  <span className="text-sm">{l.label}</span>
+                  <NumberInput
+                    label={`${l.label}, kg`}
+                    hideLabel
+                    placeholder="kg"
+                    suffix="kg"
+                    value={marks[l.id]?.kg ?? ''}
+                    onChange={(v) => setMark(l.id, 'kg', v)}
+                  />
+                  <NumberInput
+                    label={`${l.label}, repeticiones`}
+                    hideLabel
+                    placeholder="reps"
+                    value={marks[l.id]?.reps ?? ''}
+                    onChange={(v) => setMark(l.id, 'reps', v)}
+                  />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {err && (
           <p role="alert" className="text-bad">
             {err}
@@ -96,6 +187,19 @@ export function Onboarding() {
         <button className="btn-primary w-full text-lg" onClick={save}>
           Empezar
         </button>
+      </div>
+      <div className="mt-4 text-center">
+        <button className="btn-ghost text-sm" onClick={() => fileRef.current?.click()}>
+          Ya uso Loop: restaurar un respaldo o importar mi programa
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          aria-label="Archivo de Loop"
+          onChange={(e) => onFile(e.target.files?.[0])}
+        />
       </div>
       <p className="mt-5 px-2 text-center text-xs text-muted">
         Loop no tiene servidor, analítica ni rastreadores. Tus datos viven en este dispositivo; el respaldo en

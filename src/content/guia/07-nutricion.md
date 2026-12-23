@@ -1,6 +1,6 @@
 # Nutrición
 
-La meta es subir ~2 kg en las 16 semanas (~0.5 kg al mes), de ~82.5 kg a ~85 kg, con la cintura casi igual. No hace falta contar calorías: basta con la proteína diaria, un pequeño extra de comida y pesarse cada semana.
+La meta es ir de {{pesoInicio}} a {{pesoMeta}} en las 16 semanas, sin pasar de ~0.5 kg al mes si subes, con la cintura casi igual. No hace falta contar calorías: basta con la proteína diaria, un pequeño extra de comida y pesarse cada semana.
 
 ### Objetivos diarios
 

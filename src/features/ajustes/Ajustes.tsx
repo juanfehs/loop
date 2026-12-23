@@ -2,8 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { ComidaAjustes, TuSemana } from './Semana';
+import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { plateSetupOf, useCalendar, useProgram, useSettings } from '../../app/context';
+import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings } from '../../app/context';
 import { db, type Settings } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { encryptText } from '../../data/crypto';
@@ -42,6 +43,7 @@ const TABLE_NAMES: Record<string, string> = {
   kickboxing: 'kickboxing',
   photos: 'fotos',
   cycles: 'ciclos',
+  files: 'tu programa e historial',
 };
 
 export default function Ajustes() {
@@ -55,7 +57,9 @@ export default function Ajustes() {
   return (
     <Page title="Ajustes" back={() => nav(-1)}>
       <div className="space-y-8">
+        <Comentarios />
         <Perfil s={s} />
+        <TuPrograma />
         <TuSemana s={s} />
         <ComidaAjustes s={s} />
         <Gimnasio s={s} />
@@ -112,6 +116,7 @@ function Perfil({ s }: { s: Settings }) {
   const [name, setName] = useState(s.name ?? '');
   const [start, setStart] = useState(s.startDate);
   const [height, setHeight] = useState(String(s.heightCm));
+  const [sport, setSport] = useState(s.sportName ?? 'Kickboxing');
   const [target, setTarget] = useState(String(s.targetWeightKg));
   const save = async () => {
     if (!isValidKey(start)) return toast('La fecha de inicio no es válida.');
@@ -119,7 +124,13 @@ function Perfil({ s }: { s: Settings }) {
     const t = parseNum(target);
     if (!(h > 120 && h < 230) || !(t > 40 && t < 200)) return toast('Revisa estatura y meta.');
     const startDate = isoWeekday(start) === 1 ? start : mondayOf(start);
-    await patchSettings({ name: name.trim() || undefined, startDate, heightCm: h, targetWeightKg: t });
+    await patchSettings({
+      name: name.trim() || undefined,
+      startDate,
+      heightCm: h,
+      targetWeightKg: t,
+      sportName: sport.trim(),
+    });
     setStart(startDate);
     toast('Perfil guardado.');
   };
@@ -151,6 +162,18 @@ function Perfil({ s }: { s: Settings }) {
       <div className="grid grid-cols-2 gap-3">
         <NumberInput label="Estatura" suffix="cm" value={height} onChange={setHeight} />
         <NumberInput label="Peso meta" suffix="kg" value={target} onChange={setTarget} />
+      </div>
+      <div>
+        <label htmlFor="aj-sport" className="label">
+          Otro deporte
+        </label>
+        <input
+          id="aj-sport"
+          className="field"
+          value={sport}
+          placeholder="Vacío = solo fuerza"
+          onChange={(e) => setSport(e.target.value)}
+        />
       </div>
       <button className="btn-ghost w-full" onClick={save}>
         Guardar perfil
@@ -214,9 +237,9 @@ function Gimnasio({ s }: { s: Settings }) {
             onChange={(e) => e.target.value && patchSettings({ gymTime: e.target.value })}
           />
         </div>
-        <div>
+        <div hidden={!sportOf(s).on}>
           <label htmlFor="aj-kb" className="label">
-            Hora del kickboxing
+            Hora de {sportOf(s).lower || 'tu otro deporte'}
           </label>
           <input
             id="aj-kb"
@@ -315,7 +338,7 @@ function CalendarioIcs({ s }: { s: Settings }) {
             date: d,
             start: s.kickboxingTime,
             durationMin: 90,
-            title: 'Kickboxing',
+            title: sportOf(s).name,
             description: 'Registra la clase en Loop (duración, RPE y sparring).',
             alarmMin: 60,
           });
@@ -326,9 +349,9 @@ function CalendarioIcs({ s }: { s: Settings }) {
   return (
     <Section title="Calendario del iPhone">
       <p className="text-sm text-muted">
-        Archivo .ics con las sesiones de gimnasio a las {s.gymTime} y el kickboxing a las {s.kickboxingTime},
-        con alarma 60 minutos antes. Si cambias el calendario, descárgalo de nuevo (los eventos se actualizan,
-        no se duplican).
+        Archivo .ics con las sesiones de gimnasio a las {s.gymTime}
+        {sportOf(s).on && ` y ${sportOf(s).lower} a las ${s.kickboxingTime}`}, con alarma 60 minutos antes. Si
+        cambias el calendario, descárgalo de nuevo (los eventos se actualizan, no se duplican).
       </p>
       <button className="btn-ghost w-full" onClick={make}>
         Descargar calendario (.ics)
@@ -740,8 +763,12 @@ function ExportImport({ s }: { s: Settings }) {
     <Section title="Exportar e importar">
       <Toggle label="Incluir fotos en la exportación" checked={photos} onChange={setPhotos} />
       <button className="btn-ghost w-full" onClick={exportJson}>
-        Exportar todo (JSON)
+        Guardar respaldo en Archivos (JSON)
       </button>
+      <p className="text-xs text-muted">
+        Se abre el menú de compartir: elige Guardar en Archivos y una carpeta de iCloud Drive. Incluye tu
+        programa, tus entrenos y tus registros; no va cifrado.
+      </p>
       <div className="grid grid-cols-2 gap-2">
         {(Object.keys(CSV_TABLES) as CsvTable[]).map((t) => (
           <button

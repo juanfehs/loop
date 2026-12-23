@@ -17,6 +17,7 @@ export const EXPORT_TABLES = [
   'kickboxing',
   'photos',
   'cycles',
+  'files',
 ] as const;
 type ExportTable = (typeof EXPORT_TABLES)[number];
 
@@ -52,6 +53,7 @@ const tableSchemas = {
     row({ id, date: key, pose: z.enum(['frente', 'lado', 'espalda']), type: z.string(), data: z.string() }),
   ),
   cycles: z.array(row({ id: z.string(), startDate: key })),
+  files: z.array(row({ id: z.enum(['program', 'history']), json: z.unknown() })),
 } satisfies Record<ExportTable, z.ZodTypeAny>;
 
 export const exportSchema = z.object({
@@ -110,7 +112,9 @@ export async function importAll(file: ExportFile, mode: 'merge' | 'replace') {
   const current = await db.settings.get('main');
   const tables = EXPORT_TABLES.filter((t) => t !== 'settings');
   await db.transaction('rw', [...EXPORT_TABLES.map((t) => db.table(t))], async () => {
-    if (mode === 'replace') for (const t of tables) await db.table(t).clear();
+    // Una exportación de antes de 0.16 no trae "files": reemplazar no borra el programa que ya tienes.
+    if (mode === 'replace')
+      for (const t of tables) if (t !== 'files' || file.tables.files) await db.table(t).clear();
     for (const t of tables) {
       const rows = (file.tables[t] ?? []) as Record<string, unknown>[];
       if (!rows.length) continue;

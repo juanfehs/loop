@@ -1,6 +1,6 @@
 # Loop
 
-Installable web app (PWA) for following **Macrocycle 2** (16 weeks, 3 gym days plus kickboxing) and logging training, food, water, weight, sleep, check-ins and photos. It works offline, keeps everything on the device, and has no server, analytics or trackers.
+Installable web app (PWA) for following a 16-week strength program (3 gym days plus an optional second sport) and logging training, food, water, weight, sleep, check-ins and photos. It works offline, keeps everything on the device, and has no server, analytics or trackers.
 
 **URL:** https://juanfehs.github.io/loop/
 
@@ -25,9 +25,14 @@ After the first load it works in airplane mode. When a new version is available,
 - **Offline guide:** manual chapters, exercise library, installation, iOS shortcuts and backup.
 - **Your data:** JSON and CSV export/import, encrypted backup to GitHub, `.ics` calendar, photos with ghost overlay and comparison, demo data, and erase everything.
 
-## Updating the plan
+## Your program stays on your device
 
-The plan comes from [`public/programa_macrociclo2.json`](public/programa_macrociclo2.json) (schema `forja.program/1`), validated with Zod on load ([`src/data/programSchema.ts`](src/data/programSchema.ts)). To change it, edit the JSON, run `npm run check` (it includes the test that compares all 48 sessions against the `raw` text) and push to `main`.
+The app ships only a template with no one's data: [`public/programa_plantilla.json`](public/programa_plantilla.json) (schema `forja.program/1`, validated with Zod in [`src/data/programSchema.ts`](src/data/programSchema.ts)).
+
+- **New users:** on the welcome screen they enter height, weight, goal, their other sport and, optionally, a recent best set for squat, bench and deadlift. Loop scales every load of the template to those marks ([`src/data/userProgram.ts`](src/data/userProgram.ts)) and saves the result in IndexedDB. Without marks, loads are chosen by effort (RIR).
+- **Your own program:** a program JSON with your profile, injuries and loads, or a cycle 1 history (`loop.history/1`), is imported from Settings → Tu programa (or from the welcome screen). It lives only on the device and travels inside your backups. Never commit it to this repository.
+
+To change the template, edit the JSON, run `npm run check` (it includes the test that compares all 48 sessions against the `raw` text) and push to `main`.
 
 ## Run locally
 
@@ -40,16 +45,18 @@ npm run dev
 
 Open http://localhost:5173/loop/.
 
-| Command         | What it does                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `npm run check` | Types (strict TS), lint and unit tests (Vitest + fake-indexeddb)                                |
-| `npm run build` | Production build in `dist/` with a service worker                                               |
-| `npm run e2e`   | E2E with Playwright on iPhone 13 (WebKit) + axe; on Windows use `$env:E2E_BROWSER='chromium'`   |
-| `npm run icons` | Regenerates the PNG icons from the SVGs                                                         |
+| Command         | What it does                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `npm run check` | Types (strict TS), lint and unit tests (Vitest + fake-indexeddb)                              |
+| `npm run build` | Production build in `dist/` with a service worker                                             |
+| `npm run e2e`   | E2E with Playwright on iPhone 13 (WebKit) + axe; on Windows use `$env:E2E_BROWSER='chromium'` |
+| `npm run icons` | Regenerates the PNG icons from the SVGs                                                       |
 
 ## Deploy
 
 Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm run check`, WebKit e2e, build and publish to GitHub Pages. If anything fails, nothing is published.
+
+The "Enviar comentarios" button in Settings appears only when the repository variable `FEEDBACK_EMAIL` is set; the address is then visible in the published app.
 
 ## Encrypted backup
 

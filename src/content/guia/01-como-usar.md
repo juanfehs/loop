@@ -18,5 +18,5 @@ Este manual es una referencia práctica, no un libro de texto. Está hecho para 
 > - Calienta completo antes de cualquier levantamiento olímpico y de cada top set pesado.
 > - Si aparece molestia lumbar en sentadilla o peso muerto, para la serie, baja la carga un 20 % y revisa el bracing antes de seguir.
 > - La técnica del power clean y del push press manda sobre la carga. Si una repetición sale mal, la siguiente va más liviana.
-> - Si la rodilla derecha duele más de 3/10 en un ejercicio, reduce rango o carga ese día.
-> - Martes y jueves son días de kickboxing, no de gimnasio. Llega a cada sesión recuperado, no adolorido.
+> - Si una rodilla duele más de 3/10 en un ejercicio, reduce rango o carga ese día.
+> - Los días de tu otro deporte no son de gimnasio. Llega a cada sesión recuperado, no adolorido.

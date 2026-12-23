@@ -14,11 +14,11 @@ for (const [nombre, inicio, espera] of [
     page.on('pageerror', (e) => errors.push(e.message));
     await page.clock.install({ time: TODAY });
     await page.goto('./');
-    await page.getByLabel('Tu nombre (opcional)').fill('Juan');
+    await page.getByLabel('Tu nombre (opcional)').fill('Ana');
     await page.getByLabel('Fecha de inicio (lunes)').fill(inicio);
-    await page.getByLabel('Estatura').fill('186');
-    await page.getByLabel('Peso hoy').fill('82,5');
-    await page.getByLabel('Meta').fill('85');
+    await page.getByLabel('Estatura').fill('170');
+    await page.getByLabel('Peso hoy').fill('68,5');
+    await page.getByLabel('Meta').fill('70');
     await page.getByRole('button', { name: 'Empezar' }).click();
     await expect(page.getByText(espera).first()).toBeVisible();
     await expect(page.getByText('Algo falló')).toHaveCount(0);

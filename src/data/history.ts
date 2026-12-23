@@ -99,14 +99,6 @@ export type HistoryItem = z.infer<typeof itemSchema>;
 
 export { C1, C2 } from './sources';
 
-export async function fetchHistory(): Promise<History> {
-  const res = await fetch(`${import.meta.env.BASE_URL}historial_macrociclo1.json`, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`No se pudo cargar el historial (${res.status})`);
-  const parsed = historySchema.safeParse(await res.json());
-  if (!parsed.success) throw new Error(`El historial no es válido: ${parsed.error.issues[0]?.message}`);
-  return parsed.data;
-}
-
 /* ---------- Traducción (conjunto pequeño y fijo del manual del ciclo 1) ---------- */
 
 const NOTES: Record<string, string> = {

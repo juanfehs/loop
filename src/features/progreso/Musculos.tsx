@@ -46,7 +46,8 @@ const TIPS: Record<string, string> = {
   cuadriceps: 'Sentadilla, búlgara y extensión de cuádriceps; la extensión lo trabaja estirado al fondo.',
   isquios: 'Curl femoral sentado (estirado), nórdico y peso muerto.',
   gluteos: 'Hip thrust, sentadilla y búlgara.',
-  pantorrillas: 'Pocas series en el plan, a propósito: el kickboxing ya les da mucho trabajo.',
+  pantorrillas:
+    'Pocas series en el plan, a propósito: correr, saltar y los deportes de pies ya les dan mucho trabajo.',
   core: 'Rueda, Pallof, crunch en polea y elevaciones: anti-extensión, anti-rotación y flexión.',
   aductores: 'Plancha Copenhagen y búlgara; importante para la rodilla.',
 };

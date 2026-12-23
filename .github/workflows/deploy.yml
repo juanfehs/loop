@@ -47,6 +47,8 @@ jobs:
       - run: npm run build
         env:
           VITE_SIM: ''
+          # Correo del botón "Enviar comentarios" (variable del repositorio; vacía = sin botón).
+          VITE_FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL }}
       - name: El build publicado no incluye el simulador
         run: "! grep -q 'loop.sim' dist/assets/*.js"
       - uses: actions/upload-pages-artifact@v3

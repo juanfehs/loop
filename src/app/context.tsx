@@ -1,9 +1,10 @@
 import { DEFAULT_BAR_LB, DEFAULT_PLATES_LB } from '../domain/strength';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { programSchema, type Program } from '../data/programSchema';
+import type { Program } from '../data/programSchema';
 import { db, type Cycle, type Settings } from '../data/db';
-import { buildCycle1Program, fetchHistory, type History } from '../data/history';
+import { buildCycle1Program, type History } from '../data/history';
+import { fetchTemplate, parseHistory, parseProgram } from '../data/userProgram';
 import { C1, SE } from '../data/sources';
 import { buildSinEquipoProgram } from '../data/sinEquipo';
 import { buildTimeline, type CalendarConfig, type TimelineEntry } from '../domain/calendar';
@@ -64,42 +65,47 @@ export function ProgramScope({ cycleId, children }: { cycleId?: string; children
   );
 }
 
-export async function fetchProgram(): Promise<Program> {
-  const res = await fetch(`${import.meta.env.BASE_URL}programa_macrociclo2.json`, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`No se pudo cargar el programa (${res.status})`);
-  const json = await res.json();
-  const parsed = programSchema.safeParse(json);
-  if (!parsed.success) {
-    const first = parsed.error.issues
-      .slice(0, 3)
-      .map((i) => `${i.path.join('.')}: ${i.message}`)
-      .join('; ');
-    throw new Error(`El programa no es válido: ${first}`);
-  }
-  return parsed.data;
-}
-
+/** El programa de la persona (guardado en el dispositivo) o, si no tiene, la plantilla publicada. */
 export function ProgramProvider({ children }: { children: ReactNode }) {
-  const [program, setProgram] = useState<Program | null>(null);
-  const [history, setHistory] = useState<History | null | undefined>(undefined);
+  const [template, setTemplate] = useState<Program | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    fetchProgram().then(setProgram, (e: Error) => setError(e.message));
-    // El historial es opcional: si no carga, la app sigue funcionando sin el ciclo 1.
-    fetchHistory().then(setHistory, () => setHistory(null));
+  const stored = useLiveQuery(async () => {
+    const [p, h] = await db.files.bulkGet(['program', 'history']);
+    return { program: p?.json, history: h?.json };
   }, []);
+  useEffect(() => {
+    fetchTemplate().then(setTemplate, (e: Error) => setError(e.message));
+  }, []);
+  // Un archivo propio que no valida no tumba la app: se avisa y se usa la plantilla.
+  const own = useMemo(() => {
+    if (!stored?.program) return { program: null, error: null };
+    try {
+      return { program: parseProgram(stored.program), error: null };
+    } catch (e) {
+      return { program: null, error: (e as Error).message };
+    }
+  }, [stored?.program]);
+  const history = useMemo<History | null>(() => {
+    if (!stored?.history) return null;
+    try {
+      return parseHistory(stored.history);
+    } catch {
+      return null;
+    }
+  }, [stored?.history]);
+  const program = own.program ?? template;
   const cycle1 = useMemo<Cycle1 | null>(
     () => (program && history ? { history, program: buildCycle1Program(history, program) } : null),
     [program, history],
   );
-  if (error)
+  if (error && !own.program)
     return (
       <div className="pt-safe-4 px-6">
         <h1 className="h1 mb-2">No se pudo abrir el plan</h1>
         <p className="text-muted">{error}</p>
       </div>
     );
-  if (!program || history === undefined)
+  if (!program || stored === undefined)
     return (
       <div className="pt-safe-4 flex min-h-[100dvh] items-center justify-center text-muted" role="status">
         Cargando el plan…
@@ -107,11 +113,20 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     );
   return (
     <ProgramCtx.Provider value={program}>
-      <Cycle1Ctx.Provider value={cycle1}>
-        <DataProvider program={program}>{children}</DataProvider>
-      </Cycle1Ctx.Provider>
+      <OwnProgramCtx.Provider value={{ own: !!own.program, error: own.error }}>
+        <Cycle1Ctx.Provider value={cycle1}>
+          <DataProvider program={program}>{children}</DataProvider>
+        </Cycle1Ctx.Provider>
+      </OwnProgramCtx.Provider>
     </ProgramCtx.Provider>
   );
+}
+
+const OwnProgramCtx = createContext<{ own: boolean; error: string | null }>({ own: false, error: null });
+
+/** Si se está usando un programa propio (true) o la plantilla, y el error del archivo propio si no validó. */
+export function useOwnProgram() {
+  return useContext(OwnProgramCtx);
 }
 
 interface AppData {
@@ -147,7 +162,7 @@ function DataProvider({ program, children }: { program: Program; children: React
       const cfg: CalendarConfig = {
         startDate: s.startDate,
         totalWeeks: program.meta.weeks,
-        schedule: s.schedule ?? program.weeklySchedule,
+        schedule: withoutSport(s.schedule ?? program.weeklySchedule, sportOf(s).on),
         adjustments: adjs,
         kickboxingFrom: s.kickboxingFrom,
       };
@@ -162,6 +177,25 @@ function DataProvider({ program, children }: { program: Program; children: React
       </div>
     );
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
+}
+
+/**
+ * El otro deporte de la persona. Sin valor guardado es "Kickboxing" (así lo tenía quien ya usaba Loop);
+ * vacío es "solo fuerza": sus días pasan a descanso y no se muestra su registro.
+ */
+export function sportOf(s: Pick<Settings, 'sportName'> | undefined) {
+  const name = (s?.sportName ?? 'Kickboxing').trim();
+  return { name: name || 'Otro deporte', lower: name.toLowerCase(), on: !!name };
+}
+
+export function useSport() {
+  return sportOf(useSettings());
+}
+
+function withoutSport(schedule: CalendarConfig['schedule'], on: boolean): CalendarConfig['schedule'] {
+  return on
+    ? schedule
+    : schedule.map((e) => (e.type === 'kickboxing' ? { weekday: e.weekday, type: 'rest' } : e));
 }
 
 function useData(): AppData {

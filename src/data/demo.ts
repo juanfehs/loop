@@ -28,7 +28,7 @@ function mulberry32(seed: number) {
 
 export async function hasRealData() {
   for (const t of TABLES) {
-    if (t === 'settings' || t === 'backups') continue;
+    if (t === 'settings' || t === 'backups' || t === 'files') continue;
     const n = await db
       .table(t)
       .filter((r: { demo?: 1 }) => !r.demo)
@@ -207,7 +207,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
 }
 
 /** Tablas sin datos de demostración (ni índice `demo`). */
-const NO_DEMO = new Set(['settings', 'backups', 'cycles']);
+const NO_DEMO = new Set(['settings', 'backups', 'cycles', 'files']);
 
 export async function clearDemo() {
   const tables = TABLES.filter((t) => !NO_DEMO.has(t));

@@ -6,6 +6,7 @@ import type { CoachResult } from '../../domain/coach';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Sheet } from '../../ui/ui';
 import { SOURCE, VERDICT } from './TrainCards';
+import { useSport } from '../../app/context';
 
 /*
  * Hoy, versión limpia: arriba la disponibilidad (gym y kickboxing) y la recomendación en una línea;
@@ -131,6 +132,7 @@ export function ReadinessHero({
 }) {
   const [why, setWhy] = useState(false);
   const hintId = useId();
+  const sport = useSport();
   const knee = checkin && checkin.answers.knee > 3;
   const back = checkin && checkin.answers.lowBack > 3;
   return (
@@ -141,9 +143,9 @@ export function ReadinessHero({
           Por qué <Icon name="next" size={14} />
         </button>
       </div>
-      <div className="grid grid-cols-2">
+      <div className={sport.on ? 'grid grid-cols-2' : 'grid grid-cols-1'}>
         <Gauge label="Gym" a={gym} onOpen={() => setWhy(true)} hintId={hintId} />
-        <Gauge label="Kickboxing" a={kick} onOpen={() => setWhy(true)} hintId={hintId} />
+        {sport.on && <Gauge label={sport.name} a={kick} onOpen={() => setWhy(true)} hintId={hintId} />}
       </div>
       <p id={hintId} className="sr-only">
         Disponibilidad para entrenar hoy. Toca para ver por qué.
@@ -218,6 +220,7 @@ function WhySheet({
   kick?: Availability;
   coach?: CoachResult;
 }) {
+  const sport = useSport();
   return (
     <Sheet open={open} onClose={onClose} title="Tu día, explicado">
       <div className="space-y-5 text-sm leading-relaxed">
@@ -237,7 +240,7 @@ function WhySheet({
           </section>
         )}
         <Parts title="Gym" a={gym} />
-        <Parts title="Kickboxing" a={kick} />
+        {sport.on && <Parts title={sport.name} a={kick} />}
         {!gym && (
           <p>
             La disponibilidad sale de tu <b>check-in</b> (sueño, dolor, estrés, ganas, articulaciones y
