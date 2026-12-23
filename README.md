@@ -57,5 +57,5 @@ Optional, to a **private** `loop-data` repository with a fine-grained token (onl
 
 ## Documents
 
-- [DECISIONES.md](DECISIONES.md): technical decisions and notes on the program JSON (in Spanish for now).
+- [DECISIONS.md](DECISIONS.md): technical decisions and notes on the program JSON.
 - [CHANGELOG.md](CHANGELOG.md): versions.

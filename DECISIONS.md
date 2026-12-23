@@ -1,0 +1,437 @@
+# Technical decisions
+
+Log of decisions and deviations from the specification, with the reason for each. UI strings are quoted in Spanish, as they appear in the app.
+
+## Name and repositories
+
+- The app is called **Loop** (not Forja), at the user's request. Repository `juanfehs/loop`, base `/loop/`, URL https://juanfehs.github.io/loop/. The backup repository is called `loop-data` instead of `forja-data`.
+- The JSON schema keeps its identifier `forja.program/1`: the program file was not modified.
+
+## Stack
+
+- **Vite 6 + React 18 + strict TypeScript + Tailwind 3**, HashRouter (GitHub Pages does not rewrite routes).
+- **Dexie 4** on IndexedDB, **Zod 3** for the program and for imports, **date-fns** only where needed.
+- **uPlot** instead of Recharts: ~45 KB versus ~150 KB, and time-series charts are its use case.
+- **Inter** self-hosted with `@fontsource-variable/inter` (no third-party CDNs).
+- **Vitest 3** (v2 shipped its own Vite 5 and clashed with Vite 6 types).
+- npm 11 blocks install scripts: only `esbuild` and `sharp` were approved (`allowScripts`).
+- Initial bundle ~128 KB gzip (< 250 KB). Screens and the barcode reader (`@zxing/browser`) load on demand.
+
+## Dates
+
+- Every local date is a `YYYY-MM-DD` key built with local getters (America/Bogota time zone). Never `toISOString()` for local dates; a test checks that 20:30 is still the same day.
+- Colombian holidays are computed (Emiliani law + Easter), with no external service.
+
+## Calendar
+
+- Calendar adjustments: **pause** a week, **repeat** a week, **move** a session to another day and **bring the deload forward** (inserts week 8's content and shifts the rest). All reversible.
+- A week with a holiday does not move by itself: it is flagged and the user decides (pause or move), because the gym does not always close.
+
+## Progression
+
+- Displayed loads are exactly those in the JSON; they only change if the user **accepts** a suggestion, and they are stored as an adjustment (delta or absolute per week range) that can be undone.
+- The general rule "top set at RIR 3 or more → +2.5 kg" is **not** applied in week 1: it is a re-entry week with a target RIR of 3-4. Instead the manual's rule for incline and military press applies: if they end at RIR 4 or more in week 1, +2.5 kg is suggested for weeks 2 to 4.
+- One-tap logging uses the first value of the target as RIR (`rirTarget[0]`).
+- e1RM = load × (1 + (reps + RIR) / 30), only for 1 to 12 reps. For the weighted pull-up, body weight (trend) + added weight is used, and the equivalent added weight is shown.
+
+## Readiness and insights
+
+- Formula from the specification (sleep 30, soreness 20, stress 15, motivation 15, joints 20, sparring −10). Knee or lower back > 3/10 flags the affected exercises with a warning. No medical claims.
+- Findings appear only with n ≥ 6 pairs and at least 3 in each group. Differences under 1 % are reported as "practically the same", with no direction, because with little data they are noise.
+
+## Timer
+
+- Based on timestamps stored in `localStorage`, refreshed with `requestAnimationFrame` and a single `setTimeout` at the end. No `setInterval` (the linter forbids it). Sound through Web Audio unlocked on the first tap, vibration where available and a screen flash (a silenced iPhone makes no sound).
+
+## Backup and privacy
+
+- AES-GCM 256, PBKDF2-SHA-256 with 600,000 iterations, 16-byte salt, 12-byte IV; file `{ v, kdf, salt, iv, ciphertext }` in base64. Uploaded to `backups/YYYY-MM-DD_HHmm.json.enc` and `backups/latest.json.enc`.
+- The token lives only on the device. It can be stored encrypted with **the same backup passphrase** (one passphrase to remember). It never goes into exports or error messages.
+- Photos are included only if "Incluir fotos" is on; the app shows how much space they take.
+- **Merge** on import uses each record's keys: a record with the same key is updated. Restoring on the same device or a new one works without duplicates; merging data from two different devices can overwrite records with the same id. That is why **Replace** is the recommended option when switching iPhones.
+- Replacing keeps the current device's GitHub connection.
+- CSP in `index.html`: `connect-src 'self' https://api.github.com https://world.openfoodfacts.org`. Links to YouTube and Consensus are navigation, not connections.
+
+## iPhone
+
+- iOS offers no install prompt: a Safari guide is shown, with a warning that Safari's data and the icon's data are separate.
+- **iOS Shortcuts:** iOS opens URLs in Safari, not in the installed app, so a shortcut with "Open URLs" would lead to different data. The Guide suggests a 6:30 automation with **Show notification** and opening Loop from the icon, where the check-in card appears at the top. Deep links (`#/checkin`, `#/registro/agua?ml=500`…) work inside the app and on other systems.
+- No push notifications (they need a server): reminders come from the `.ics` (alarm 60 min before) and from Shortcuts.
+
+## Accessibility and design
+
+- Contrast: the brand orange `#C4622D` with white text gives 4.09:1 (fails AA), so the primary button uses `#A84F1F` (5.52:1) and orange text on a dark background uses `#E07A45` (5.81:1). The brand orange is decorative only.
+- In the block diagram the name uses the text color with a colored dot, because orange or green text on its tinted background lacked contrast.
+- Guide tables that scroll sideways are keyboard-focusable.
+- axe reports no serious or critical violations on the 10 main screens (e2e test).
+
+### Glass design (v0.6.0)
+
+- Material: translucent background + `backdrop-filter: blur() saturate()`, a light 1 px border and an inner highlight at the top, over a fixed ambient-light layer (`body::before`, not animated to save battery). Without `backdrop-filter` support the glass becomes opaque.
+- Surfaces with critical text (tab bar, sheets, timer) use the "strong" glass (88-90 % opaque) so the content behind does not compete with the text.
+- Primary button: gradient `#B4501C` → `#9C4519`; white text gives 5.12:1 on the lightest tone.
+- Text contrast on glass: dark mode, orange `#FF9F5A` 7.92:1 and secondary `#98A2B3` 6.23:1; light mode, secondary `#6E6E73` 4.78:1, orange `#A84F1F` 5.21:1, ok `#1E7B3A` 5.02:1, warning `#A85A00` 4.80:1, error `#C4281C` 5.40:1. Selected chip (10 % tint): 4.62:1 light and 7.76:1 dark.
+- Font: system stack (`-apple-system`, SF Pro) with Inter as a local fallback; no external font is downloaded.
+
+### Future-date logging bug (v0.6.0)
+
+- Cause: each screen queried settings with its own `useLiveQuery`, which starts at `null`; Today's preseason card read `settings.startDate` on that first render. Root fix: a `DataProvider` loads settings, calendar and load adjustments once and shows "Cargando…" until they are ready; every screen reads from it.
+
+## Tests
+
+- Unit: calendar (every case in 4.1), all 602 JSON rows render the same as `raw`, readiness, body, volume, ACWR, insights, progression, `.ics`, encryption, backup → restore round trip (deep test), wrong passphrase, CSV and demo.
+- E2E (Playwright, iPhone 13): complete Monday's week-5 session offline and see it saved after reload; correct timer after 60 s in the background; log water in 2 taps; axe.
+- In CI (Linux) the e2e tests run on **WebKit**. On the Windows dev machine Playwright's WebKit crashed on launch, so locally they run on Chromium emulating the iPhone 13 (`E2E_BROWSER=chromium`).
+- In the session e2e, the first one-tap log is a real click; the remaining sets are marked with `dispatchEvent('click')` because the fixed timer bar covers the buttons at the bottom of the screen.
+
+## What I found in the JSON (reported, not changed)
+
+- **22 main-lift rows without `rirTarget` or `effortTarget`**: incline press and military press on day B in weeks 5-7 and 9-16 (for example, W5 B "Press inclinado 3×6 · 75 kg"). The app shows them as they are, one-tap logging stores them without RIR, and progression rules that depend on RIR do not fire on those rows. To give them a target RIR, add it in the JSON.
+- The rule "Missed a session: do only the main lifts" is not modeled as an automatic adjustment; it is handled by moving the session in the Plan.
+
+## v0.7.0: iPhone 17 Pro and cycle 1 history
+
+### Data safety (rule number one)
+
+- The database moves to **Dexie version 2, additions only**: a `cycles` table and `cycleId`/`source` indexes. The migration deletes and rewrites nothing: existing sessions and sets only get `cycleId = macrociclo-2` and `source = registrado` (their week and day refer to the cycle 2 program). A test with a sample v0.6.0 database compares everything before and after.
+- Importing cycle 1 only adds, is idempotent (sessions by week+day, marks by session and exercise) and never touches a day with its own log. "Deshacer" deletes only what came from the history (including what was confirmed or corrected in review) and keeps what was logged in the app.
+- The new-version notice recommends exporting before updating and disables "Actualizar" during a workout (it never reloads by itself).
+
+### Safe areas
+
+- Everything goes through `--sat/--sab/--sal/--sar` (= `env(safe-area-inset-*)`); the code never uses `env()` directly (except the Settings → Display diagnostic, which measures exactly that) and never hardcodes 62/34 px. A unit test fails if `env(safe-area…)` appears anywhere else or if a `pt-safe*`/`pb-safe*`/`pt-chrome*`/`pb-float` class is combined with padding on the same side.
+- A single `TopChrome` owns the top of the screen; it publishes its height in `--chrome-h` and pages offset by it.
+- `.btn-icon` buttons are exactly 44×44 and `.btn-sm` at least 44 px (previously 48 and 40: the 48 one sat 6 px from the safe area in the 60 px header).
+- Fixed bars went from 55 % to 84 % opacity (status-bar strip 94 %): at 55 %, text passing under the island was readable.
+- The simulator (`?sim=iphone17pro`) exists only in `vite dev` and in builds with `VITE_SIM=1`. CI builds with that variable for the e2e tests and **rebuilds without it** before publishing; a step checks that the published JS does not include it.
+- iPhone 17 Pro screenshots are uploaded as a workflow artifact (`capturas-iphone17pro`) and are not versioned.
+
+### iOS PWA limits
+
+- Dynamic Island and Live Activities are not available to a website: one line in the Guide says so.
+- **Vibration disabled**: Safari on iOS does not implement `navigator.vibrate`, and the `<input switch>` trick cannot be detected or verified reliably, so it is not used. The alert is the flashing screen.
+- `registerSW.js` 404 (#10): the build no longer references it (`injectRegister: false` and registration through `virtual:pwa-register`). The 404 came from an old cached `index.html`; it goes away with this update.
+
+### Cycle 1 history
+
+- **Privacy**: the repository is public. `historial_macrociclo1.json` is included (the cycle 2 JSON already publishes the training profile), but without `reported.statements` or `reported.note` and without initials in the text. Loads, sets and reps were not touched.
+- Derived start date: August 10, 2026 (week 14 on November 13). It can be moved in Settings, which shifts every date.
+- Today (December 4) is Friday of week 17: sessions dated on or after the import are not created, and today's is logged for real (`registrado`). In preseason, if there is a cycle 1 session that day, Today shows it and says below how many days remain until cycle 2.
+- Cycle 1 uses the same Plan session view and the same workout mode; it uses **cycle 2 warm-ups** because the history has none. Its sessions do not generate load suggestions for cycle 2.
+- Ranges take the lower value; RIR = 10 − higher RPE; no RPE, no RIR. `auto`, `bodyweight` and `none` count toward volume but give no e1RM or records.
+- To be confirmed: incline press weeks 10-17 and military press every week (except week 14's incline, which uses the reported 82.5 kg × 5).
+- Marks without reps: shown as "kg (reps sin registrar)" with a button to complete them; once completed, the e1RM is computed with RIR 0. For the pull-up, the body weight closest to the date is used.
+- **Findings, weekly review and adherence use cycle 2 data only.** This is stricter than the specification (which allowed reported and confirmed cycle 1 data): cycle 1 sessions have no real RPE or duration, and mixing them would give misleading findings. Records and charts do use reported and confirmed cycle 1 data.
+- Found in the history (not changed): 3 of the 5 reported marks have no reps (squat 130 kg, pull-up +30 kg, hip thrust 150 kg, week 7); the December 3 measurement has no body fat; Day B of week 9 is optional and counts as one of the 51 sessions.
+
+## v0.8.0: flexible week and energy model
+
+Request (December 7): "I don't always train on the same days", "I went to the gym today and didn't know how to start the routine", kickboxing from next week, 3 g of creatine and a "really complex" model so calories are accurate.
+
+### Flexible week
+
+- **Why it couldn't start**: Today only offered "Empezar entreno" on the exact day of the template week (Monday, Wednesday, Friday), and never in preseason or the transition, which is where you were on December 7.
+- **The week's 3 sessions can be done any day of that week**: a session counts as done if you logged that week and that day (A/B/C) on any date from Monday to Sunday. Today shows the first pending one in A → B → C order ("Te falta la del lunes · hazla hoy" or "¿Vas al gym hoy? Adelanta la del miércoles") and "Elegir otra sesión" to change it. Nothing carries over to the next week by itself: if a week came up short, "Repetir semana" and "Pausar" already exist.
+- New route `#/entreno/hacer/:semana/:día` to start a session that is not today's; it validates week (1-16) and day (A/B/C).
+- **"Empezar el Ciclo 2 esta semana"** in preseason and transition: with confirmation, moves the start date to this week's Monday (it only changes `startDate`, deletes nothing, and can be moved again in Settings). The cycle 2 program does not change.
+- **Your week** (Settings): Gym / Kick / Free per day, exactly 3 gym days (they get A, B and C in order). It only changes suggestions, the Plan calendar and the .ics; if untouched, the program's week is used. Optional field `settings.schedule`.
+- **Kickboxing from**: `settings.kickboxingFrom`. Before that date kickboxing days count as rest (rest-day water goal, no expenditure added to the energy model). Set in one tap from Today's kickboxing card ("Aún no empiezo") or in Settings.
+- The weekly review's adherence already counted sessions by date within the week, so it still works with flexible days.
+
+### Creatine
+
+- `settings.creatineG` with **3 g by default** (what you actually take), even though the program says 5 g. This is a change at your request; the program JSON was not touched. Changed in Settings → Your week.
+
+### Energy model (calories)
+
+- **What it is**: a two-state Kalman filter (true weight and daily expenditure, TDEE) that learns your real expenditure from your data: each day it predicts weight from what you ate (7700 kcal ≈ 1 kg) and corrects it with your weigh-in. If you eat X and your weight does not move as it should, the model adjusts the expenditure. It also compensates if you consistently under-log: it learns expenditure "according to how you log".
+- **Starting point**: Katch-McArdle with your body fat % (370 + 21.6 × lean mass) × 1.4 + training expenditure (≈300 kcal per gym session and ≈500 per kickboxing class, spread over the week), with ±300 kcal of uncertainty. The app calls it an "approximate target" while confidence is low.
+- **Which days it uses**: only finished days with **all** meals carrying kcal and marked "Ya registré todo lo de hoy" (or, unmarked, with 3 or more meals and at least half the estimated expenditure). A day with one meal without kcal is not used: better not to learn than to learn wrong.
+- **Target** = learned expenditure + the program's surplus (250-300 kcal), rounded to 50.
+- With simulated data (true expenditure 2850, weigh-in noise 0.6 kg, logging error ±250 kcal) it converges to ±130 kcal in ~4 weeks of complete days and daily weigh-ins. The app shows the ± and the confidence (high < 120, medium < 220, low).
+- **Why not photo AI or an LLM**: there is no server, no paid services, and the CSP only allows GitHub and Open Food Facts; photos also fail exactly on what matters most (portions and oil). Accuracy here comes from your own data, not from guessing.
+- The program's meal templates have no kcal and **are not invented**: they are added with the pencil in Library (label or weighed portion). Adding kcal to a meal fills in only past logs of that meal that had none; a value you already had is never overwritten.
+- `dailyLogs.foodComplete` is optional (no schema change). Nothing estimated from cycle 1 is used in the model.
+
+### Fixed along the way
+
+- The library could seed the meal templates twice if seeding ran twice at once (each meal appeared duplicated). It now runs in a transaction, and existing duplicates are hidden (not deleted, per the no-data-loss rule).
+
+## v0.9.0: any session whenever you want, stimulus, recovery and clock
+
+Request (December 7): be able to start any of the week's workouts whenever you want, quick-access 600 ml (your bottle), and let me decide what else helps: a rest clock, a body chart with the week's stimulus, and recommendations on rest and what to prioritize.
+
+### Any session, any day
+
+- Today's card is called **Tu entreno**: the day's recommendation on top and the **Día A / Día B / Día C** buttons below (with ✓ if done). Tap any and "Empezar entreno". The "Elegir otra sesión" sheet was removed: it took two taps and hid the options.
+- In the **Plan**, each session of the current week has "Hacer esta sesión hoy" (or "Continuar esta sesión" / "Ya la hiciste esta semana"). Sessions from other weeks do not offer it: doing them would count toward the wrong week.
+- **Two sessions on the same day are allowed**, but the recommendation says you already trained and the button becomes "Empezar el Día X de todas formas" (secondary). The decision is yours; the app only warns.
+- Today's "Próximo: …" line is hidden while the cycle is active, because the card already says what is next.
+
+### 600 ml bottle
+
+- Optional `settings.bottleMl`, **600 by default**. Large "+600 ml · termo" button on Today (one tap, with undo) and in quick water logging (250/500/750 are still there, smaller). Changed in Settings → Your week → Your water bottle (100-3000 ml).
+
+### Weekly stimulus (body map)
+
+- **What it measures**: effective sets per muscle this week (RIR ≤ 4; direct muscle counts 1, indirect 0.5, same as the existing volume view) **against what the program plans for that week**. The color is the % of plan: none, low (< 1/3), half, almost (≥ 2/3), complete.
+- **Why against the plan and not the 10-15 set band**: the program deliberately plans 3 sets for calves and adductors; with the band, those muscles would always be "red" even at 100 % program compliance. The 10-15 target remains in Progress → Volume.
+- Power and jumps do not count (the program assigns them no muscles). Data imported from cycle 1 does not count (`isReal`).
+- Custom SVG map (front and back), a single orange tone that darkens with stimulus in light mode and lightens in dark mode, always with a legend and numbers: tapping a muscle says "X of Y planned sets". Also available as an accessible list.
+- Compact on Today; in Progress → Volume it shows the week being viewed.
+
+### Recovery
+
+- **A heuristic, not a measurement**: each effective set from the last 3 days adds its weight per muscle and halves every day (half-life 1 day). ≥ 4 = loaded, ≥ 1.5 = recovering, otherwise fresh. The card's ⓘ explains it, and it is not presented as physiological data.
+- Used in the map's Recovery tab and to suggest another session if the chosen one loads muscles that are still loaded.
+
+### Recommendation of the day (train / easy / rest)
+
+- Simple rules, in this order, and each tip says where it comes from (**program**, **check-in** or **your data**):
+  1. Open session → continue it.
+  2. All 3 done → week complete.
+  3. Already trained today → done (another session is still possible).
+  4. Trained yesterday → **rest**, citing the program's rule "never do two gym days in a row"; if there are not enough days left for all 3, it says so instead of hiding it.
+  5. Otherwise, **train** the first pending session, with: a warning if its main muscles are still loaded (and which other session loads them less), how many days remain for the pending ones, the "Missed a session" rule if last week came up short, the check-in traffic light (red → **easy**), the next day's sparring rule and whether you slept less than the program's target (7.5 h).
+- No data, no advice: without a check-in or a sleep log, those points do not appear.
+
+### Clock
+
+- **Rest during the session**: floating bar with a ring, "Ahora: exercise · set · kg × reps" for what is next, −15/+15/Skip; tapping it opens it full screen. A clock button in the header for a manual rest (60 s to 4 min or other), without logging a set.
+- **Clock page** (+ → Clock): Rest (same clock as the session, not duplicated) and **Rounds** for kickboxing: 3 × 3:00 with 1:00 rest by default, presets for short sparring and bag work, editable rounds/work/rest/prep, pause, tones on phase changes and 3-2-1. Today's kickboxing card links here.
+- Counted with timestamps, not `setInterval`: if the screen turns off, it is correct on return. It keeps the screen on while running (Wake Lock).
+- **iOS limits, stated in the app**: with the screen locked or the iPhone silenced there is no sound; vibration and Live Activities are not guaranteed.
+- Full screen goes in a portal to `body`: inside a glass card, `backdrop-filter` trapped the `position: fixed`.
+
+### Data
+
+- Only one new optional field (`settings.bottleMl`); everything else is computed from what you already have. Nothing is deleted or rewritten. The cycle 2 program and cycle 1 loads were not touched.
+
+## v0.9.1: starting a workout before cycle 2
+
+Question (December 8): "but how do I start a workout?".
+
+- **Cause**: the "Tu entreno" card (A/B/C and "Empezar entreno") only appeared with cycle 2 underway. Between the end of cycle 1 (December 6) and January 18, Today only showed "Ciclo 1 terminado · faltan N días" and a "Empezar el Ciclo 2 esta semana" button that did not say it was the way to train.
+- **Now**: in preseason and transition Today shows the same "Tu entreno" card with Day A, B and C of week 1. Pick one, tap "Empezar entreno" and a sheet confirms that cycle 2 starts this Monday (same dates as before: only `startDate` changes, nothing is deleted). "Empezar el Día X ahora" opens the session directly. In the Plan, week 1 sessions have "Empezar el Ciclo 2 con esta sesión".
+- The cycle starts on **this week's Monday** (the start date is always a Monday). If you start on a Saturday or Sunday, week 1 is short and the recommendation says so; if you prefer, change the date in Settings.
+- The standalone "Empezar el Ciclo 2 esta semana" button was removed: the cycle now starts with the first workout. Moving the date without training is still in Settings.
+- No free workouts outside the program: everything you log counts toward cycle 2.
+
+## v0.10.0: cycle 1 week 17, muscles and arms
+
+Request (December 8): log week 17 of cycle 1, see the body and muscles in Progress with metrics on how they are trained, focus on arms (biceps and triceps) and a thorough review of the science.
+
+### Logging cycle 1 week 17
+
+- The imported week 17 is **estimated** (`plan_importado`): it stays as it is and still does not count toward records, insights or adherence. What you log now is a new `registrado` session with its own sets; the cycle 1 Plan shows the logged one if it exists.
+- **Two ways**: "La hago hoy" (session dated today) or "Ya la hice" + the date you did it (between the start of cycle 1 and today). Sets are saved with that date, so they count in the right week of the map and the charts.
+- **Where**: on Today, the "Tu entreno" card between cycles has a "Ciclo 1 · S17" / "Ciclo 2 · S1" selector. It defaults to Cycle 1 while any W17 session is still unlogged; otherwise Cycle 2. In Plan → Cycle 1 → each session has "Registrar esta sesión" (or "Continuar el registro" / "Registrada el …").
+- Logging cycle 1 does **not** start cycle 2 or change its date.
+
+### Progress → Muscles (new tab, the first one)
+
+- Front and back **map** in 3 modes: this week's sets, 4-week average and recovery (the v0.9.0 heuristic).
+- **Fractional effective sets**: a set with RIR ≤ 4 counts 1 for the directly trained muscle and 0.5 for the indirect one (the Pelland et al. method). Estimated sets do not count.
+- **4-week average**: the 4 **complete** weeks before the current one (the current week is half done and would pull the average down).
+- **Frequency**: days per week with at least one direct effective set for the muscle, over those 4 weeks.
+- **Close to failure**: mean RIR of direct sets with RIR recorded.
+- **Color bands**: 0 / 1-4 / 5-9 / 10-19 / 20+ sets per week. The scientific reference is 10-20 (more sets add, but less and less); the program sets its own range per muscle, and the verdict compares against that range, not an invented one.
+- **Muscle detail** (biceps by default): the 4 figures, a verdict in words, 8-week bars with the 10-20 band, last day trained, its 5 exercises with the e1RM change, and one line of science.
+- **"Todos los músculos" table**: week, 4 weeks, days and RIR, readable without relying on color.
+- The Cycle 1 / Cycle 2 / All selector only appears on the Strength tab: Muscles always shows your full real history.
+- Cycle 1 exercises not in the cycle 2 program (front and goblet squat, lunges, farmer's walk, dead bug, landmine rotation, cable woodchop) now have muscles assigned (`C1_MUSCLES`) so they count on the map. It is a read-only map: it does not change loads or history.
+
+### Arms
+
+- **The program is already built for arms**: 6-9 direct sets per week for biceps and 6-9 for triceps, 13.5-14 counting the main lifts, spread over the 3 days, with overhead extension and arm-behind curls. That is why `programa_macrociclo2.json` was **not changed**.
+- "Brazos" section in Muscles: biceps and triceps (4-week average) against what the plan calls for, your arm exercises with the latest best set, and the arm measurement.
+- **Arm measurement**: new optional field `armCm` in the daily log (+ → Arm, or "Medir" in the section). Protocol in the app: flexed arm, widest point, same side, in the morning, every 2 weeks. If the waist rises at the same rate, it says so (it may be fat, not just muscle). The `armCm` column is added to the daily log CSV.
+
+### Science review (Guide → Science applied to you)
+
+- New chapter on volume, frequency, RIR, arms (direct work, overhead triceps, shoulder angle for biceps, range of motion, how to measure), rest, kickboxing and weights, and protein, energy and creatine. Each point states how solid the evidence is, what your plan does and what the app does, with linked references.
+- **The only place the plan departs from the evidence**: 60 s rest on accessories. Singer et al. (2024) find somewhat better results with more than 60 s. The program is not changed; it stays as a tip: if you lose 2 or more reps from one set to the next, rest 90 s.
+
+### Fix: duplicated sessions
+
+- When starting a session, React strict mode runs the effect twice and two identical sessions appeared. `startSession` now runs in a Dexie transaction: two simultaneous calls return the same session. A test covers it (and fails with the old code).
+
+### Data
+
+- Only one new optional field (`armCm`). Nothing is deleted or rewritten; the cycle 2 program and cycle 1 loads were not touched.
+
+## v0.11.0: extra sets, editing and deleting workouts
+
+Request (December 8): "add the option of extra sets in the workout, and let me edit workouts too, because I haven't really done workout C".
+
+### Extra sets
+
+- Each exercise has **+ Serie extra** below its sets. It opens the same editor, prefilled with your last set of that exercise, and is marked as **extra** (new optional field `extra` on the set; also by position: beyond those the plan calls for).
+- It counts as a real set: records, charts, tonnage and the muscle map.
+- **It does not count toward progression rules** (load up/down, deload): the plan is evaluated with the sets it calls for. An extra set at RIR 0 does not lower next week's load. A test covers it (and fails if the filter is removed).
+- Only extra sets of the session's exercises; no new exercises are added (to change one there is "Sustituir").
+
+### Editing a finished session
+
+- In the summary: **Lo que hiciste** (each exercise with its sets) and **Editar sesión**. Edit mode is the same workout screen without the rest clock: tap a set to correct or delete it, add extras, and at the bottom change **date, duration, RPE and notes**. It saves automatically; "Listo" returns to the summary.
+- **Date**: cycle 1, between the start of cycle 1 and today; cycle 2, within that session's plan week (otherwise it would stop counting as done in its week). Sets move with the session; the plan week does not change.
+- Duration can be corrected because with "Ya la hice" the measured duration is the time spent logging, not training.
+- Editing does not re-evaluate progression rules: what was suggested at the end stays (you accept or ignore it in the summary).
+- Deleting a set has **Deshacer**.
+
+### Deleting or discarding a session
+
+- In progress or paused: **No la hice: descartar**. Finished: **Borrar** in the summary or in edit mode. Confirmation stating what is deleted and how many sets, and **Deshacer** in the toast (restores everything with the same ids).
+- The session, its sets and its **pending** suggestions are deleted. Suggestions you already accepted or ignored stay: they are your decisions and are undone in the Plan.
+- A logged cycle 1 session is deleted and the estimated version from the history stays as it was (not counted); you can log it again.
+- **Only what was logged in the app can be edited or deleted**. Data imported from cycle 1 (estimated or reported) is not touched, as before.
+- **If you delete the workout that started cycle 2**: from now on, starting cycle 2 with a workout saves the previous start date (`prevStartDate`, new optional field). If you delete that session and no other cycle 2 session remains, returning to that date is offered (checked by default). If the cycle started before this version there is no saved date: the app says it still starts on the corresponding Monday and can be changed in Settings → Profile.
+
+### Tests
+
+- An end-to-end test sometimes failed on a loaded machine: "tap all sets" counted a pending set that disappeared before the click. The click now has a short timeout.
+
+### Data
+
+- Two new optional fields (`extra` on sets, `prevStartDate` in settings) and the `extra` column in the sets CSV. Nothing is deleted automatically: deleting is always your action, with confirmation and undo.
+
+## v0.12.0: a clean Today, with readiness for gym and kickboxing
+
+Request (December 8): "a cleaner home tab… with the recommendation of the day, like a readiness percentage for gym or kickboxing… a summary of the day's things like water and creatine… and a quick-start workout section… futuristic… super clean… not overstimulating".
+
+### Structure
+
+Today has three parts, in this order, and the details open with one tap:
+
+1. **Readiness** ("Hoy para ti"): two gauges, Gym and Kickboxing, with the % and the level in words (High, Medium, Low). Below, the day's recommendation in one line (verdict, title and first reason). "Por qué" (or tapping a gauge) opens **Tu día, explicado**: every reason with its source, what each % is made of and how it is computed.
+2. **Quick workout**: the week's card in compact mode (A/B/C, name, duration, focus and the start button; without the exercise list or the repeated recommendation) and a kickboxing row (log the class and the rounds clock).
+3. **Your day**: rows with a thin bar for water (with +600 ml in one tap), creatine (one tap), protein, calories, sleep and weight. Tapping a row opens its log.
+
+At the bottom, discreet shortcuts (Muscles, Review, Photos, Clock) and the backup notice in one line.
+
+### Readiness: how it is computed
+
+- **No check-in, no number.** It shows "Sin check-in" and a button to do it (30 s). No % is invented from partial data.
+- It starts from the **check-in score** (0-100, the same as always: sleep, soreness, stress, motivation, joints and yesterday's sparring).
+- **Gym** subtracts: main muscles of today's session still loaded −15 (or recovering −5), per the v0.9 recovery heuristic; and gym yesterday −15 (program rule: no two days in a row).
+- **Kickboxing** subtracts: knee or lower back > 3/10 −10 (kicks, spins and footwork load them) and legs loaded from the gym −10 (or −5 if recovering).
+- Levels use the check-in cut-offs: **high** from 75 %, **medium** from 55 %, **low** below. The gym advice uses the program's check-in messages; the kickboxing advice is conservative (normal class / technique and bag, light sparring or none / light technique only).
+- The points subtracted are my decision, deliberately simple and round, and are written in the app ("Cómo se calcula"). It is a self-regulation heuristic, not a measurement or a medical assessment, and the app says so.
+- The "rest" level was removed from the %: with a red check-in the program does not prescribe rest, it prescribes training lighter. Whether to rest is said by the recommendation (program rules), not by the %.
+
+### "Futuristic, but calm" design
+
+- Small, spaced, uppercase gray labels; large numbers with tabular figures; a very soft glow at the top of the main card; separators that fade out.
+- **Few colors**: green, amber or red only for the readiness level, always with the word next to it. The "Your day" bars all use the same tone (previously 4 rings in different colors). No animation except the fill, which respects "reduce motion".
+- Removed from Today: the stimulus map (it is in Progress → Muscles), the weight field with keyboard (now a row that opens the log), the session's exercise list (shown when opening it) and repeated tips.
+- Each gauge's accessible name is its visible text ("Gym 83 % Alta"), as WCAG 2.5.3 requires; the accessibility test checks it.
+
+### Data
+
+- No new fields: everything is computed from what you already have.
+
+## v0.13.0: describing food, and the Analysis
+
+Request: log meals by typing the name or description of the dish and get an estimate of what it provides; an "AI" that reviews the data and its trends, with an in-depth section and a forward training plan based on science; and knowing whether protein is met without weighing food, without dieting and without creating a toxic relationship with food.
+
+### Interpretations
+
+- **"I don't want to weigh"** was read as not weighing food on a scale. Weighing oneself remains optional: the Analysis accepts waist and arm as an alternative and says so.
+- **"Whatever you think matters most"**: minimum protein (1.6 g/kg) is the only thing the app tracks closely. After that, eating enough (weight trend, or arm and waist), creatine and fruit or vegetables. Calories are hidden by default.
+- **"Make an AI"**: a local analyst of rules and simple statistics, not a language model. Reasons: data never leaves the iPhone (no server or paid services, as the specification requires), it works offline and every tip is traceable to a rule and a reference. The app says so in "Cómo funciona" and in the Guide.
+
+### Estimating a dish
+
+- **No LLM or API**: a dictionary of ~90 foods and dishes with their Colombian Spanish aliases, a default home portion and a per-100 g value. Text is normalized (no accents), longer aliases are matched first ("arroz con pollo" before "arroz"), and quantities are read before ("2", "media", "un par de", "200 g de") and after ("x3", "(3)", "grande") each food. Unit words ("tajadas de queso") are not mistaken for foods ("tajadas" of plantain).
+- **Sources**: USDA (SR Legacy) for foods; ICBF 2017 (18 traditional dishes) for ajiaco, bandeja paisa, lechona, tamal, mazamorra, arroz atollado and viudo. What is not in those tables (almuerzo ejecutivo, calentado, sancocho, arroz con pollo...) is a **typical recipe** built from USDA ingredients; the app labels it so. ICBF's sancocho valluno (16.4 g per 100 g) was not used as the value: "sancocho" can be chicken, beef or trifásico, and the recipe by parts (1 piece of meat, cassava, plantain, potato and broth) shows which portion the estimate assumes.
+- **Always as an estimate**: "≈", a range (± 25 %, ± 35 % for mixed dishes, ± 10 % for your own meals), the source and assumed portion of each food, and the words it did not recognize. Corrected with − / + in half-portion steps, without typing grams.
+- **Your meals win**: a name matching one of your meals uses your value.
+- **Storage**: `FoodEntry` gains three optional fields: `estimated`, `items` (key and quantity, to reopen and correct) and `veg` (fruit or vegetable, for variety). Nothing is rewritten: earlier logs stay the same. A dish from yesterday is saved at 13:00 yesterday.
+- **The calorie model does not learn from days with estimated dishes**: at ± 25 % the intake error would exceed the target surplus (+250-300 kcal).
+
+### No toxic relationship with food
+
+- New setting `nutritionMode`: **"Solo proteína" by default** and "Proteína y calorías" optional (Settings → Food). Estimated kcal are still stored, so nothing is lost if they are ever enabled.
+- Language: never "you went over", no red, no limits. When the minimum is covered: "Mínimo cubierto. Lo demás, come tranquilo." If short, concrete ideas with ordinary food ("1 porción de pechuga ≈ 37 g").
+- Reason: studies of calorie-counting app users find an association with eating disorder symptoms (Levinson 2017; Simpson and Mazzeo 2017; Linardon and Messer 2019). They are correlations, but gaining muscle does not require counting calories.
+
+### The Analysis (/analisis)
+
+- Areas: consistency, strength, power and kickboxing, muscles, arms, body, food, recovery and patterns (the earlier associations).
+- Each finding: tone (going well, watch, adjust, info), confidence (high, medium, low), how much data it used and, where relevant, what to do and a link. "Lo más importante ahora" shows the 3 with the most weight (tone × confidence, with a small bonus for arms, muscles and food, the user's focus areas); "info" findings never go on top.
+- **Thresholds to speak**: consistency with 3 overdue sessions; strength trend with 3 sessions in 14 days (stalled: 4 sessions in 21 days); muscles with 1 complete week; protein with 4 logged days; sleep with 5 nights; readiness with 5 check-ins. Below that, "Lo que aún no puedo ver" says what is missing.
+- **Estimated data does not count**: only real sets (`isReal`), as everywhere else.
+- **8-week trends** with one line per metric (a single tone, no dual axis). Sums (sets, kickboxing load) compare complete weeks; the current week is shown separately ("esta semana va en N"), so a Monday does not read as a drop.
+- **Forward plan, without changing the program**: compares the sets the plan gives each muscle for the rest of cycle 2 with 10-20 per week (Pelland 2026). Covered from 12, borderline from 9.5, low below. For the low ones (calves and adductors, deliberately in the program; quads and chest hover around 9) it suggests "+ Serie extra" on a specific exercise and day, **only if recovery is going well** (sleep ≥ 7 h, readiness not dropping, no repeated pain > 3/10, reasonable acute load). Never in deloads or at the peak.
+- **Next cycle**: a list of changes with references (volume 10-16 prioritizing muscles with fewer real sets, variations for stalled lifts, arm angles, plyometrics twice a week, kickboxing separate from weights, deloads).
+- The Ojeda-Aravena 2023 finding was checked against the paper: improvement in maximal strength, jumping, change of direction and sport-specific performance (low to moderate certainty). Sprint speed was not meta-analyzed, so the app does not mention it.
+- **"Nuevo" badge**: findings already seen are remembered in `localStorage` (`loop.analisis.vistos`), not in the database: if cleared, they just show as new again.
+- On Today, a "Lo que veo" card with the main finding and an "Análisis" shortcut; in Progress, the patterns block becomes a link to the Analysis.
+
+## v0.14.0: a more accurate check-in and plates in pounds
+
+Request, after first use: make the check-in more accurate and sync it with the sleep already logged that day, and put the plate calculator in pounds because the gym uses pounds.
+
+### Sleep and check-in in sync
+
+- **Cause of the problem**: the check-in (and the sleep log) read the day's data only on the first render, before the database responded; the field stayed empty even when sleep had already been logged. Both forms now wait for the day's data before building.
+- **Both ways**: the check-in brings in the logged sleep hours and quality (and says where they come from); saving the check-in saves the day's sleep (it already did); and logging or correcting sleep after the check-in updates that check-in and recomputes its score, color and recommendation, in the same transaction. It is a change you ask for by correcting sleep; no other data is touched.
+- If sleep is logged in the check-in, the sleep log shows it when opened.
+
+### More accurate
+
+- **Scales anchored at every point** (1 Nada, 2 Leve, 3 Moderado, 4 Fuerte, 5 Mucho; and equivalents for sleep quality, stress and motivation), instead of only the extremes. Same 1 to 5 values: old check-ins stay comparable.
+- **Sleep against the program's target** (`targets.sleepH[0]` = 7.5 h) instead of a fixed 8 h: sleeping what the program asks no longer subtracts. Without a target, the function keeps the original formula's 8 h.
+- **Under 6 h of sleep caps the score at 74** (yellow). The number is capped, not just the color, so Today's readiness (which uses the number with the same cut-offs) agrees with the check-in. Reason: with the weighted formula (sleep 30 of 100), 5 h with everything else fine gave green.
+- **"Lo que más restó"**: the 2 parts that took the most off the score (3 points or more).
+- **Your normal**: with 7 or more check-ins in the last 4 weeks (excluding today's and demo ones), mean and deviation. Today is "far" when it is at least 8 points and at least one deviation away. It is informational: it does not change the number or the color (to avoid breaking the program's cut-offs), but the result says so.
+- Saved check-ins are not recomputed with the new formula (except the one for the day whose sleep you correct).
+
+### Plates in pounds
+
+- New setting `plateUnit` (**pounds by default**, because your gym uses pounds), with `barLb` (45) and `platesLb` (45, 35, 25, 10, 5 and 2.5; also 55, 15 and 1.25 to choose from). The kg settings (`barKg`, `plates`) remain and are used if you choose kilos.
+- **Loads stay in kg** (the program, progression rules and history are in kg and are not changed). The calculator converts the plan load to lb, builds **the closest load you can load** (on a tie, the lower one) and says how many kg it really is: "En la barra: 200 lb = 90,7 kg · el plan pide 90 kg ≈ 198,4 lb (+0,7 kg)".
+- **Warm-up sets** in lb with the program's same ramp, rounded to loads you can build.
+- **When logging a barbell set**, below the load: "En la barra: 200 lb = 90,7 kg" and a "Usar 90,7 kg" button to record what you actually lifted. For dumbbells, machines or cables it shows only the approximate lb equivalent.
+- Logging in pounds was not added: the request was the calculator, and logging in lb would change how your loads compare with the plan. It remains a possible next step.
+
+## v0.15.0: training without equipment in December and on vacation
+
+Request: analyze progress and add a no-equipment routine option "for this December and vacation, that can be done anywhere so I don't stop".
+
+### Design
+
+- **A separate program ("Sin equipo", `cycleId: 'sin-equipo'`)**, built in code (`src/data/sinEquipo.ts`), not a change to cycle 2: `programa_macrociclo2.json` is not touched. It reuses the full workout mode (timer, supersets, substitute, extra sets, edit and discard) by giving `ProgramScope` this program when the session is a no-equipment one.
+- **4 weeks, 3 days (A, B, C)**, because from December 21 to January 17 there are exactly 4 weeks before cycle 2. The week counts from the Monday of the first no-equipment session, capped at 4; if 21 or more days pass without one, the block returns to week 1.
+- **Content**: each day combines push, pull, legs, arms and some power (jumps and shadowboxing at the start or end, never to failure, for kickboxing). Weekly volume in week 2: chest 9, back 10, biceps 10.5, triceps 13.5, quads 6, hamstrings 7.5, glutes 10.5 (more in weeks 3 and 4). Legs are the hardest to load without weights: unilateral work, Nordic curls, a backpack and RIR 1-2 (not to failure, because of muscle soreness and the right knee).
+- **Progression through variations**: each exercise has a "(sin equipo)" pattern with 2 to 5 variations, so **Sustituir** (already existing) becomes the difficulty ladder.
+- **Backpack**: exercises with "mochila" as equipment ask for optional kg; shown as "mochila X kg" or "PC" (body weight).
+- **Supersets per row**: optional `superset` field in the prescription (the exercise-level one still works). This way the same exercise can be in a superset one day and alone another.
+- **Duration**: 50-60 min estimated with 9 min of warm-up and cool-down. The estimator is conservative (cycle 2's Day A estimates 70). An express version is offered (only 3a/3b and 4a/4b, about 20-25 min), supported by Spiering 2021.
+- **The minutes estimator** counts as work the maximum of 45 s and the prescribed duration (2 min of shadowboxing). In cycle 2 no row exceeds 45 s: its estimates do not change.
+
+### What counts
+
+- **Counts** for muscles, fatigue and stimulus (Progress → Muscles, recovery, Analysis), with the combined exercise dictionary (`withSinEquipo`; if an id exists in both, the cycle's wins).
+- **Does not count** toward cycle 2 adherence or progression (load suggestions only read cycle 2 sessions), nor toward records or 1RM: no-equipment sets store `e1rm: null` because the kg is the backpack.
+- **Analysis**: a "Sin equipo: N sesiones en 4 semanas" finding and, if 10 or more days pass without strength training (any real session done), "N días sin entrenar fuerza" with a shortcut to Today → Sin equipo.
+
+### Today
+
+- **"Dónde entrenas hoy" selector (Gimnasio / Sin equipo)**. It defaults to **Sin equipo** when the plan has no gym (preseason between cycles, paused week, finished cycle) and there is no cycle 1 session today; otherwise **Gimnasio**. The choice applies to that day only (`localStorage` `loop.donde`, with the date), so tomorrow the default returns.
+- With Gimnasio on a day without a plan session, a notice leads to Sin equipo. With Sin equipo on a gym day, "Pausa la semana en Plan" appears in case it is the whole week.
+- The transition, preseason and pause headlines mention the no-equipment option.
+- No-equipment session summary: "Repeticiones" instead of "Tonelaje" (tonnage with a backpack means nothing).
+- The exercise library (Guide → Exercises) includes the no-equipment ones, and their page links to Guide → Sin equipo.
+
+### Fix found along the way
+
+- **Editing a set removed its cycle and source** (`cycleId`, `source`): workout mode calls `saveSet` with an `id` and without `cycleId`, and `put` replaced the whole record. It predates this version, but with cycle 1 imported and now no-equipment sessions it matters. `saveSet` keeps the cycle and source of the previous set or, if there is none, uses the session's. Already affected sets are fixed **on read** (`useAllData` takes the cycle from its session), without writing to the database.
+
+### Accessibility
+
+- Each set's buttons had an `aria-label` that did not include the visible text (axe: `label-content-name-mismatch`). The accessible name is now screen-reader-only text followed by the visible text, and the visible set number is hidden from screen readers.
+
+### Progress analysis
+
+- The app cannot read the iPhone's data from here: the analysis in the delivery message uses what is in the repository (cycle 1 history and reported marks). The detail with your real logs is in Analysis and Progress on the iPhone.

@@ -6,7 +6,7 @@
  * Sistema visual "glass" inspirado en los materiales de Apple:
  * fondo con luz de color difusa + superficies translúcidas con desenfoque,
  * borde fino con brillo superior y sombras suaves.
- * Contrastes verificados (texto ≥ 4.5:1 sobre el vidrio): ver DECISIONES.md.
+ * Contrastes verificados (texto ≥ 4.5:1 sobre el vidrio): ver DECISIONS.md.
  */
 
 :root {
