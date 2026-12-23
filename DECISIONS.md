@@ -435,3 +435,22 @@ Request: analyze progress and add a no-equipment routine option "for this Decemb
 ### Progress analysis
 
 - The app cannot read the iPhone's data from here: the analysis in the delivery message uses what is in the repository (cycle 1 history and reported marks). The detail with your real logs is in Analysis and Progress on the iPhone.
+
+## v0.16.0: Loop for other people
+
+### No personal data on the site
+
+- The repository and the site are public, so they only ship a template. The cycle 2 program held profile, injuries, gym and marks, and the cycle 1 history held weight, body fat and reported loads: both left `public/`. They remain in the git history before this version.
+- The user's own program and history are stored in the `files` table (IndexedDB) and travel in the JSON export. Tests use a made-up history (`src/data/fixtures/historial_ejemplo.json`).
+
+### Scaling the template
+
+- e1RM ratio (Epley) between the person's mark and the template's reference, per exercise; if they did not give that exercise, the average of the ones they gave. Rounded to the program's increment (2.5 kg), and the `raw` text is rewritten so the session table shows the new load.
+- With no marks at all, loads become `auto` (by RIR): the app already proposes the previous session's load.
+- The weighted pull-up's added load scales with the average; with no marks, bodyweight.
+- Goals and starting marks only for the exercises the person gave. Weight checkpoints on a straight line between their weight and their goal; protein per kg of their weight.
+
+### Second sport
+
+- `settings.sportName`: no value = "Kickboxing" (existing users see no change); empty = strength only, and its calendar days become rest. Internally the log is still called `kickboxing`, so no data migration.
+- The check-in still asks about knee and lower back: they are common complaints and the readiness formula does not change.
