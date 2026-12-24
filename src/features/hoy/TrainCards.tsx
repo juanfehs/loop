@@ -162,7 +162,7 @@ function CoachHeader({ coach }: { coach: CoachResult }) {
       <ul className="space-y-1.5 text-sm">
         {shown.map((a) => (
           <li key={a.id} className="flex gap-2">
-            <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+            <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-xs font-semibold text-muted">
               {SOURCE[a.source]}
             </span>
             <span>{a.text}</span>

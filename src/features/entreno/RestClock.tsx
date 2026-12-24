@@ -59,11 +59,7 @@ export function RestBar({ timer, onExpand }: { timer: RestTimer; onExpand: () =>
     >
       <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden radius-device-12">
         <div className="flex items-center gap-2 px-3 py-3">
-          <button
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
-            onClick={onExpand}
-            aria-label="Ampliar el reloj de descanso"
-          >
+          <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={onExpand}>
             <ClockRing
               fraction={done ? 1 : timer.remaining / (timer.timer.total * 1000)}
               size={52}
@@ -78,6 +74,7 @@ export function RestBar({ timer, onExpand }: { timer: RestTimer; onExpand: () =>
               </span>
               <span className="block truncate text-sm text-muted">{timer.timer.label}</span>
             </span>
+            <span className="sr-only">Ampliar el reloj de descanso</span>
           </button>
           <button
             className="btn-ghost btn-sm num"
@@ -123,7 +120,7 @@ export function BigClock({
   // En un portal: dentro de una tarjeta de vidrio (backdrop-filter) "fixed" no cubriría la pantalla.
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-ink/95 backdrop-blur-xl"
+      className="fixed inset-0 z-[70] flex flex-col bg-ink"
       role="dialog"
       aria-modal="true"
       aria-label="Reloj"

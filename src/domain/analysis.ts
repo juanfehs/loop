@@ -115,6 +115,8 @@ export interface AnalysisInput {
     date: DayKey;
     score: number;
     answers: { sleepH: number; knee: number; lowBack: number; hardSparringYesterday: boolean };
+    /** Horas supuestas por el check-in de un toque: no son sueño registrado. */
+    sleepAssumed?: boolean;
   }[];
   kick: { date: DayKey; minutes: number; rpe: number; hardSparring?: boolean }[];
   loads: LoadEntry[];
@@ -744,7 +746,8 @@ export function analyzeFood(i: AnalysisInput, gaps: Gap[]): Finding[] {
 export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Finding[]; recoveryOk: boolean } {
   const out: Finding[] = [];
   const day = (d: DayKey) =>
-    i.daily.find((x) => x.date === d)?.sleepH ?? i.checkins.find((c) => c.date === d)?.answers.sleepH;
+    i.daily.find((x) => x.date === d)?.sleepH ??
+    i.checkins.find((c) => c.date === d && !c.sleepAssumed)?.answers.sleepH;
   const last14 = Array.from({ length: 14 }, (_, k) => addDays(i.today, -k));
   const sleep = last14.map(day).filter((x): x is number => x !== undefined && x > 0);
   let recoveryOk = true;
@@ -1047,7 +1050,7 @@ export function trends(i: AnalysisInput, weeks = 8): { mondays: DayKey[]; rows: 
           .map(
             (d) =>
               i.daily.find((x) => x.date === d)?.sleepH ??
-              i.checkins.find((c) => c.date === d)?.answers.sleepH,
+              i.checkins.find((c) => c.date === d && !c.sleepAssumed)?.answers.sleepH,
           )
           .filter((x): x is number => !!x),
       ),

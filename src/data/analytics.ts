@@ -129,7 +129,7 @@ export function computeInsights(program: Program, data: AllData, adjs: LoadAdjus
     const perf = ratios.reduce((a, b) => a + b, 0) / ratios.length;
     const day = data.daily.find((d) => d.date === s.date);
     const ck = data.checkins.find((c) => c.date === s.date);
-    const sleep = day?.sleepH ?? ck?.answers.sleepH;
+    const sleep = day?.sleepH ?? (ck?.sleepAssumed ? undefined : ck?.answers.sleepH);
     if (sleep !== undefined) sleepPairs.push({ x: sleep, y: perf });
     if (ck) readyPairs.push({ x: ck.score, y: perf });
     const hard =

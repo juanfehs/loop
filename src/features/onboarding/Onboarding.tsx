@@ -86,7 +86,7 @@ export function Onboarding() {
         <img
           src={`${import.meta.env.BASE_URL}icons/icon.svg`}
           alt=""
-          className="mb-5 h-20 w-20 rounded-[22px] shadow-[0_18px_40px_-12px_rgba(196,98,45,0.7)]"
+          className="mb-5 h-20 w-20 rounded-[22px]"
         />
         <p className="eyebrow text-accent-text">{own ? 'Tu programa' : 'Programa de 16 semanas'}</p>
         <h1 className="h1 mt-1">Bienvenido a Loop</h1>

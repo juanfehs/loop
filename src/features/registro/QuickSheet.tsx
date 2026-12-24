@@ -19,12 +19,13 @@ import { CHECKIN_ANCHORS } from '../../domain/readiness';
 import { sRPE } from '../../domain/training';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
+import type { FormKind } from '../../domain/command';
+import { CommandInput } from './CommandInput';
 import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
 const Scanner = lazy(() => import('./Scanner'));
 
-export type QuickKind =
-  'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'brazo' | 'sueño' | 'creatina' | 'kickboxing';
+export type QuickKind = FormKind;
 
 const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: string }[] = [
   { k: 'agua', icon: 'drop', label: 'Agua' },
@@ -57,20 +58,25 @@ export function QuickSheet({
   open,
   initial,
   ml,
+  typing = false,
   onClose,
 }: {
   open: boolean;
   initial?: QuickKind;
   ml?: number;
+  /** Se abrió desde el campo de texto: el teclado sale de una vez. */
+  typing?: boolean;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
+  const [foodText, setFoodText] = useState('');
   const sport = useSport();
   const nav = useNavigate();
   const today = useToday();
   const handled = useRef<number | undefined>();
   useEffect(() => {
     if (open) setKind(initial);
+    else setFoodText('');
   }, [open, initial]);
   useEffect(() => {
     if (open && initial === 'agua' && ml && handled.current !== ml) {
@@ -89,11 +95,21 @@ export function QuickSheet({
       title={kind === 'kickboxing' ? `Clase de ${sport.lower}` : kind ? TITLES[kind] : 'Registrar'}
     >
       {!kind && (
-        <div className="grid grid-cols-3 gap-3">
+        <CommandInput
+          autoFocus={typing}
+          onOpen={(k, text) => {
+            setFoodText(text ?? '');
+            setKind(k);
+          }}
+          onDone={onClose}
+        />
+      )}
+      {!kind && (
+        <div className="mt-3 grid grid-cols-3 gap-1">
           {MENU.filter((m) => m.k !== 'kickboxing' || sport.on).map((m) => (
             <button
               key={m.k}
-              className="flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface text-sm font-semibold"
+              className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"
               onClick={() => {
                 if (m.k === 'checkin') {
                   onClose();
@@ -104,7 +120,7 @@ export function QuickSheet({
                 } else setKind(m.k);
               }}
             >
-              <Icon name={m.icon} size={26} className="text-accent-text" />
+              <Icon name={m.icon} size={22} className="text-muted" />
               {m.k === 'kickboxing' ? sport.name : m.label}
             </button>
           ))}
@@ -118,7 +134,7 @@ export function QuickSheet({
             </button>
           )}
           {kind === 'agua' && <Water />}
-          {kind === 'comida' && <FoodPanel />}
+          {kind === 'comida' && <FoodPanel text={foodText} />}
           {kind === 'peso' && (
             <SimpleNumber field="weightKg" label="Peso" suffix="kg" min={30} max={250} onDone={onClose} />
           )}
@@ -451,7 +467,7 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
 
 /* ---------- Comida ---------- */
 
-function FoodPanel() {
+function FoodPanel({ text }: { text?: string }) {
   const today = useToday();
   const yesterday = addDays(today, -1);
   const [date, setDate] = useState<DayKey>(today);
@@ -556,7 +572,7 @@ function FoodPanel() {
           </div>
           {tab === 'describir' && (
             <div className="space-y-4">
-              <DescribeFood date={date} />
+              <DescribeFood date={date} initialText={text} />
               <RepeatMeals date={date} />
               <FoodList title="Mis comidas" foods={templates} onAdd={add} />
               {favs.length > 0 && <FoodList title="Favoritos" foods={favs} onAdd={add} />}
@@ -612,7 +628,7 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
   const showKcal = useShowKcal();
   return (
     <section>
-      <h3 className="mb-1 text-sm font-bold uppercase text-muted">{title}</h3>
+      <h3 className="mb-1 text-sm font-bold text-muted">{title}</h3>
       <ul className="space-y-2">
         {foods.map((f) => (
           <li key={f.id}>

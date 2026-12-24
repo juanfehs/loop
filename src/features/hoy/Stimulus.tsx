@@ -75,7 +75,7 @@ export function StimulusCard({
   return (
     <section className="card space-y-3" aria-label={title}>
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted">{title}</h2>
+        <h2 className="text-sm font-bold text-muted">{title}</h2>
         <Info>
           <p>
             <b>Estímulo:</b> series efectivas (RIR 4 o menos) por el peso del músculo en cada ejercicio: 1 si

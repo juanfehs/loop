@@ -37,8 +37,21 @@ export async function waitForServiceWorker(page: Page) {
   });
 }
 
-/** En Hoy, entre ciclos se abre "Sin equipo": cambia a Gimnasio. */
+/** Hoy → "Otro entreno": la hoja con todas las sesiones posibles. */
+export async function openTrainSheet(page: Page) {
+  await page.getByRole('button', { name: 'Otro entreno' }).click();
+  await expect(page.getByRole('dialog', { name: 'Elige tu entreno' })).toBeVisible();
+}
+
+/** El entreno abre una serie a la vez; "Lista" muestra todas. La elección se recuerda. */
+export async function showList(page: Page) {
+  await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
+}
+
+/** En la hoja de entrenos, entre ciclos se abre "Sin equipo": cambia a Gimnasio. */
 export async function trainAtGym(page: Page) {
+  await openTrainSheet(page);
   await page
     .getByRole('radiogroup', { name: 'Dónde entrenas hoy' })
     .getByRole('radio', { name: 'Gimnasio' })

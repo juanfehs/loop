@@ -310,3 +310,57 @@ describe('sueño y check-in sincronizados', () => {
     expect(await db.dailyLogs.get('2026-12-11')).toMatchObject({ weightKg: 82.5, sleepH: 7.2 });
   });
 });
+
+describe('check-in de un toque', () => {
+  const day = '2026-12-14';
+  beforeEach(async () => {
+    await db.checkins.clear();
+    await db.dailyLogs.clear();
+    await db.kickboxing.clear();
+  });
+
+  it('guarda un día normal sin inventar un registro de sueño', async () => {
+    const { saveQuickCheckin } = await import('./repo');
+    const row = await saveQuickCheckin(day, 7.5);
+    expect(row).toMatchObject({ quick: true, sleepAssumed: true, score: 85, color: 'verde' });
+    expect(await db.dailyLogs.get(day)).toBeUndefined();
+  });
+
+  it('usa el sueño y el sparring que ya registraste', async () => {
+    const { saveQuickCheckin } = await import('./repo');
+    await db.dailyLogs.put({ date: day, sleepH: 5 });
+    await db.kickboxing.add({
+      date: '2026-12-13',
+      minutes: 60,
+      rpe: 9,
+      sparring: true,
+      hardSparring: true,
+      srpe: 540,
+    });
+    const row = await saveQuickCheckin(day, 7.5);
+    expect(row?.answers).toMatchObject({ sleepH: 5, hardSparringYesterday: true });
+    expect(row?.sleepAssumed).toBeUndefined();
+    expect(row?.color).toBe('amarillo');
+  });
+
+  it('no pisa un check-in que ya hiciste, y deshacer solo borra el suyo', async () => {
+    const { saveQuickCheckin, undoQuickCheckin } = await import('./repo');
+    const row = (await saveQuickCheckin(day, 7.5))!;
+    expect(await saveQuickCheckin(day, 7.5)).toBeUndefined();
+    await db.checkins.put({ ...row, quick: undefined, score: 60, ts: row.ts + 1 });
+    await undoQuickCheckin(row);
+    expect((await db.checkins.get(day))?.score).toBe(60);
+    await db.checkins.put(row);
+    await undoQuickCheckin(row);
+    expect(await db.checkins.get(day)).toBeUndefined();
+  });
+
+  it('registrar el sueño después lo vuelve real', async () => {
+    const { saveQuickCheckin, saveSleep } = await import('./repo');
+    await saveQuickCheckin(day, 7.5);
+    await saveSleep(day, { sleepH: 6.5 }, 7.5);
+    const row = await db.checkins.get(day);
+    expect(row?.answers.sleepH).toBe(6.5);
+    expect(row?.sleepAssumed).toBeUndefined();
+  });
+});
