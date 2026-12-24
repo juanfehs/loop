@@ -317,6 +317,15 @@ export function toast(text: string, action?: ToastMsg['action']) {
   listeners.forEach((l) => l(t));
 }
 
+/** Runs an action and, if it fails, says why instead of failing in silence. */
+export async function attempt(action: () => Promise<unknown>) {
+  try {
+    await action();
+  } catch (e) {
+    toast((e as Error).message);
+  }
+}
+
 export function Toaster() {
   const [items, setItems] = useState<ToastMsg[]>([]);
   useEffect(() => {

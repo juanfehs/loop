@@ -6,7 +6,10 @@ import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings } from '../../app/context';
 import { db, type Settings } from '../../data/db';
-import { patchSettings } from '../../data/repo';
+import { activeSession, patchSettings } from '../../data/repo';
+import { copiesDb } from '../../data/safety';
+import { Copias } from './Copias';
+import { nOf, tallyLines } from './tableNames';
 import { encryptText } from '../../data/crypto';
 import { backupToGitHub, decryptExport, fetchBackup, importAll, repoFrom } from '../../data/backup';
 import { checkRepo, listBackups, type RemoteBackup } from '../../data/github';
@@ -15,6 +18,8 @@ import {
   CSV_TABLES,
   csvFor,
   exportAll,
+  previewMerge,
+  saveExportFile,
   shareOrDownload,
   stamp,
   type CsvTable,
@@ -26,25 +31,9 @@ import { gymSessions, planFor, buildTimeline } from '../../domain/calendar';
 import { addDays, isoWeekday, isValidKey, mondayOf, parseNum } from '../../domain/dates';
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
-import { NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
+import { attempt, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
-const TABLE_NAMES: Record<string, string> = {
-  settings: 'ajustes',
-  calendarAdjustments: 'ajustes de calendario',
-  loadAdjustments: 'ajustes de carga',
-  suggestions: 'sugerencias',
-  sessions: 'sesiones',
-  sets: 'series',
-  dailyLogs: 'días',
-  foods: 'alimentos',
-  foodEntries: 'comidas',
-  checkins: 'check-ins',
-  kickboxing: 'kickboxing',
-  photos: 'fotos',
-  cycles: 'ciclos',
-  files: 'tu programa e historial',
-};
 
 export default function Ajustes() {
   const s = useSettings();
@@ -71,6 +60,7 @@ export default function Ajustes() {
         <div id="exportar" className="scroll-mt-28">
           <ExportImport s={s} />
         </div>
+        <Copias />
         <Almacenamiento />
         <Demo s={s} />
         <Borrar />
@@ -673,6 +663,19 @@ function Respaldo({ s }: { s: Settings }) {
 function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: () => void }) {
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState<[string, string][] | null>(null);
+  useEffect(() => {
+    setPlan(null);
+    if (!file) return;
+    let live = true;
+    void attempt(async () => {
+      const lines = tallyLines(await previewMerge(file));
+      if (live) setPlan(lines);
+    });
+    return () => {
+      live = false;
+    };
+  }, [file]);
   if (!file) return null;
   return (
     <Sheet open={!!file} onClose={onClose} title="Importar datos">
@@ -682,7 +685,7 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
       <ul className="mb-4 grid grid-cols-2 gap-1 text-sm">
         {counts(file).map(([t, n]) => (
           <li key={t} className="rounded bg-surface px-2 py-1">
-            {n} {TABLE_NAMES[t] ?? t}
+            {nOf(t, n)}
           </li>
         ))}
       </ul>
@@ -690,7 +693,6 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
         <button
           role="radio"
           aria-checked={mode === 'merge'}
-
           className="chip flex-1"
           onClick={() => setMode('merge')}
         >
@@ -699,22 +701,45 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
         <button
           role="radio"
           aria-checked={mode === 'replace'}
-
           className="chip flex-1"
           onClick={() => setMode('replace')}
         >
           Reemplazar
         </button>
       </div>
-      <p className="mb-4 text-sm text-muted">
-        {mode === 'merge'
-          ? 'Fusionar agrega lo del archivo y actualiza los registros con la misma clave; no borra nada.'
-          : 'Reemplazar borra TODO lo de este dispositivo y deja solo lo del archivo (la conexión con GitHub se conserva).'}
-      </p>
+      {mode === 'merge' ? (
+        <div className="mb-4 space-y-2 text-sm">
+          <p className="text-muted">
+            Agrega lo que falta, sin borrar ni repetir. Si algo cambió en los dos lados, queda la edición más
+            reciente y, si no se sabe cuál es, la de aquí. Lo que borraste aquí y sigue en el archivo vuelve.
+          </p>
+          {plan ? (
+            <ul aria-label="Qué va a pasar" className="space-y-1">
+              {plan.map(([label, text]) => (
+                <li key={label}>
+                  <b>{label}:</b> {text}.
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p role="status" className="text-muted">
+              Comparando con lo que tienes…
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mb-4 text-sm text-muted">
+          Deja en este dispositivo solo lo del archivo. Se conservan la conexión con GitHub
+          {file.includesPhotos ? '' : ' y tus fotos, porque el archivo no las trae'}. Lo que tienes ahora
+          queda en Copias de seguridad.
+        </p>
+      )}
       <button
         className={mode === 'replace' ? 'btn w-full bg-bad text-white' : 'btn-primary w-full'}
-        disabled={busy}
+        disabled={busy || (mode === 'merge' && !plan)}
         onClick={async () => {
+          if (mode === 'replace' && (await activeSession()))
+            return toast('Termina el entreno en curso antes de reemplazar tus datos.');
           setBusy(true);
           try {
             await importAll(file, mode);
@@ -733,21 +758,25 @@ function ImportConfirm({ file, onClose }: { file: ExportFile | null; onClose: ()
   );
 }
 
+/** Saves everything to a file and notes when. If the person closes the share sheet, it does not count. */
+async function saveBackupFile(photos: boolean) {
+  const f = await exportAll({ includePhotos: photos });
+  if (!(await saveExportFile(f))) return false;
+  await patchSettings({ lastExportAt: Date.now() });
+  await db.backups.add({
+    ts: Date.now(),
+    target: 'archivo',
+    bytes: JSON.stringify(f).length,
+    result: 'ok',
+  });
+  return true;
+}
+
 function ExportImport({ s }: { s: Settings }) {
   const [photos, setPhotos] = useState(false);
   const [raw, setRaw] = useState<string | null>(null);
   const [pending, setPending] = useState<ExportFile | null>(null);
-  const exportJson = async () => {
-    const f = await exportAll({ includePhotos: photos });
-    await shareOrDownload(`loop-export-${stamp()}.json`, JSON.stringify(f), 'application/json');
-    await patchSettings({ lastExportAt: Date.now() });
-    await db.backups.add({
-      ts: Date.now(),
-      target: 'archivo',
-      bytes: JSON.stringify(f).length,
-      result: 'ok',
-    });
-  };
+  const exportJson = () => attempt(() => saveBackupFile(photos));
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     const text = await file.text();
@@ -852,13 +881,12 @@ function Demo({ s }: { s: Settings }) {
   const [busy, setBusy] = useState(false);
   const load = async () => {
     setBusy(true);
-    try {
+    await attempt(async () => {
       await loadDemo(program);
       toast('Datos de demostración cargados.');
-    } finally {
-      setBusy(false);
-      setAsk(false);
-    }
+    });
+    setBusy(false);
+    setAsk(false);
   };
   return (
     <Section title="Datos de demostración">
@@ -869,10 +897,12 @@ function Demo({ s }: { s: Settings }) {
       {s.demoLoaded ? (
         <button
           className="btn-ghost w-full"
-          onClick={async () => {
-            await clearDemo();
-            toast('Datos de demostración borrados.');
-          }}
+          onClick={() =>
+            attempt(async () => {
+              await clearDemo();
+              toast('Datos de demostración borrados.');
+            })
+          }
         >
           Borrar datos de demostración
         </button>
@@ -910,9 +940,20 @@ function Borrar() {
         {step === 1 ? (
           <>
             <p className="mb-4">
-              Se borrarán sesiones, series, registros, comidas, fotos, ajustes y la conexión con GitHub de
-              este dispositivo. Tus respaldos en GitHub no se tocan. No se puede deshacer.
+              Se borrarán sesiones, series, registros, comidas, fotos, ajustes, las copias de seguridad y la
+              conexión con GitHub de este dispositivo. Tus respaldos en GitHub y en Archivos no se tocan. No
+              se puede deshacer.
             </p>
+            <button
+              className="btn-ghost mb-2 w-full"
+              onClick={() =>
+                attempt(async () => {
+                  if (await saveBackupFile(true)) toast('Respaldo guardado.');
+                })
+              }
+            >
+              Guardar un respaldo primero
+            </button>
             <button className="btn w-full bg-bad text-white" onClick={() => setStep(2)}>
               Entiendo, continuar
             </button>
@@ -934,6 +975,7 @@ function Borrar() {
               disabled={text.trim().toUpperCase() !== 'BORRAR'}
               onClick={async () => {
                 await db.delete();
+                await copiesDb.delete();
                 Object.keys(localStorage)
                   .filter((k) => k.startsWith('loop'))
                   .forEach((k) => localStorage.removeItem(k));

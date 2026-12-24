@@ -37,4 +37,10 @@ En un iPhone nuevo: instala Loop, ve a **Ajustes** → **Respaldo en GitHub**, c
 
 ### Alternativa sin GitHub
 
-**Ajustes** → **Exportar JSON** guarda un archivo con todos tus datos (sin cifrar). Guárdalo en Archivos o iCloud. Para volver, **Importar JSON**.
+**Ajustes** → **Guardar respaldo en Archivos (JSON)** guarda un archivo con todos tus datos, sin cifrar. Elige una carpeta de iCloud Drive. Para volver, usa **Importar archivo**: antes de fusionar, Loop te muestra qué se agrega y qué se queda como está.
+
+### Copias automáticas en el teléfono
+
+Antes de actualizar su base de datos, importar un archivo o cambiar muchos registros a la vez, Loop guarda una copia completa. Si no puede, no cambia nada y te avisa. Las encuentras en **Ajustes** → **Copias de seguridad en este dispositivo**, donde puedes recuperar una o guardarla en Archivos.
+
+Viven en el mismo teléfono: si borras la app o lo pierdes, se van con él. No reemplazan tu respaldo.

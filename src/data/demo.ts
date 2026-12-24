@@ -1,3 +1,4 @@
+import { takeCopy } from './safety';
 import {
   db,
   TABLES,
@@ -44,6 +45,7 @@ export async function hasRealData() {
  * Todo queda marcado con demo: 1. No pisa días que ya tengan registros reales.
  */
 export async function loadDemo(program: Program, today = dayKey()) {
+  await takeCopy('demo', { photos: false });
   const rnd = mulberry32(42);
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
   const start = addDays(mondayOf(today), -42);
@@ -210,6 +212,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
 const NO_DEMO = new Set(['settings', 'backups', 'cycles', 'files']);
 
 export async function clearDemo() {
+  await takeCopy('demo');
   const tables = TABLES.filter((t) => !NO_DEMO.has(t));
   await db.transaction(
     'rw',

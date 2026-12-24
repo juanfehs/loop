@@ -13,6 +13,7 @@ playwright-report
 test-results
 .DS_Store
 *.tsbuildinfo
+*.log
 tests/screens
 
 # Personal data and keys: this repository is public (see CLAUDE.md).

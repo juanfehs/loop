@@ -7,6 +7,8 @@ import {
   type Settings,
   type Suggestion,
 } from './db';
+import { writeVerbatim } from './changes';
+import { templateUid } from './identity';
 import { C2, cycleOf, isReal, SE, sourceOf } from './sources';
 import type { DayId, Program } from './programSchema';
 import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../domain/calendar';
@@ -117,6 +119,8 @@ async function seedTemplates(program: Program) {
       templateId: m.id,
       favorite: true,
       createdAt: Date.now(),
+      // Every device sows these on its own: the same identity on all of them.
+      uid: templateUid(m.id),
     }));
   if (toAdd.length) await db.foods.bulkAdd(toAdd);
 }
@@ -296,7 +300,8 @@ export async function deleteSession(id: number): Promise<SessionSnapshot | undef
 
 /** Deshace deleteSession: vuelve a poner todo con los mismos ids. */
 export async function restoreSession(snap: SessionSnapshot) {
-  await db.transaction('rw', [db.sessions, db.sets, db.suggestions], async () => {
+  await db.transaction('rw', [db.sessions, db.sets, db.suggestions], async (tx) => {
+    writeVerbatim(tx);
     await db.sessions.put(snap.session);
     if (snap.sets.length) await db.sets.bulkPut(snap.sets);
     if (snap.suggestions.length) await db.suggestions.bulkPut(snap.suggestions);
