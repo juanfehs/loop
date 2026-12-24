@@ -469,7 +469,7 @@ Request: analyze progress and add a no-equipment routine option "for this Decemb
 The full design is in [docs/phase-1-design.md](docs/phase-1-design.md).
 
 - **Copies in a separate database.** `loop-copias` is written before the new version opens `loop`, so an update that goes wrong cannot reach the copy. Photos are copied as bytes, not as references.
-- **No copy, no change.** The person can free space and retry, or save a file and go on. Photos are the exception when updating: if they do not fit, the rest is copied and the list says so, because the update does not touch them.
+- **No copy, no change.** The person can free space and retry, or save a file and go on. Photos are the exception when updating: if they do not fit, the rest is copied and the list says so, because the update does not touch them. The same happens if reading them takes more than 30 seconds, so Loop never waits forever when it opens.
 - **The copy from an update stays; of the others, five.** They live on the phone, so they do not replace a backup outside it.
 - **Identity.** Random for new rows. Computed for older rows and for what every device creates by itself (cycle 1, meal templates), so the same history imported on two phones is not repeated.
 - **When both sides changed, the latest edit wins.** Without a date, the device's stays: the person can see it. Nothing is deleted when combining, so what was deleted here and is still in the file comes back, and the screen says so.

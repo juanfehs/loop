@@ -1,7 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, DB_VERSION, TABLES } from './db';
 import { createV3Device, exampleRows, readRows } from './fixtures/device';
-import { copiesDb, KEEP, listCopies, openAsIs, prepareDatabase, SafetyCopyError, takeCopy } from './safety';
+import {
+  copiesDb,
+  KEEP,
+  listCopies,
+  openAsIs,
+  PHOTOS_TIMEOUT_MS,
+  prepareDatabase,
+  SafetyCopyError,
+  takeCopy,
+} from './safety';
 import { exportAsIs, exportCopy, importAll, parseExport, restoreCopy } from './dataio';
 
 const ALL = Object.keys(exampleRows());
@@ -67,6 +76,19 @@ describe('updating the database from Loop 0.16', () => {
     }) as never);
     await expect(prepareDatabase()).rejects.toThrow(/incompleta en sets: 2 de 3/);
     expect(await copiesDb.copies.count()).toBe(0);
+  });
+
+  it('if reading the photos never ends, it does not wait forever: it copies the rest', async () => {
+    await createV3Device(exampleRows());
+    vi.spyOn(Blob.prototype, 'arrayBuffer').mockReturnValue(new Promise(() => undefined));
+    const wait = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) =>
+      wait(fn, ms === PHOTOS_TIMEOUT_MS ? 1 : ms)) as never);
+    expect(await prepareDatabase()).toBe('copied');
+    expect((await listCopies())[0]).toMatchObject({ photosLeftOut: 1, counts: { sets: 3, photos: 0 } });
+    // Replacing does touch the photos, so without them there is no copy and no change.
+    await db.open();
+    await expect(takeCopy('reemplazar')).rejects.toThrow(/tardaron demasiado/);
   });
 
   it('without room for the photos, it copies the rest and says so', async () => {

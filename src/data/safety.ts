@@ -70,6 +70,17 @@ async function readAll(source: Dexie): Promise<Record<string, Row[]>> {
   return out;
 }
 
+/** A photo that cannot be read must not leave Loop waiting forever when it opens. */
+export const PHOTOS_TIMEOUT_MS = 30_000;
+
+function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, no) => {
+    timer = setTimeout(() => no(new Error('las fotos tardaron demasiado en leerse')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 async function copyPhotos(rows: Row[]): Promise<Row[]> {
   return Promise.all(
     rows.map(async (r) => {
@@ -155,7 +166,7 @@ export async function takeCopy(
       id = await store(done, light);
     } else {
       try {
-        const full = { ...tables, photos: await copyPhotos(photos) };
+        const full = { ...tables, photos: await inTime(copyPhotos(photos), PHOTOS_TIMEOUT_MS) };
         done = info(full);
         id = await store(done, full);
       } catch (e) {

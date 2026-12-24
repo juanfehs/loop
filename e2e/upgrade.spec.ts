@@ -1,11 +1,27 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { exampleRows, V3 } from '../src/data/fixtures/device';
 
 /**
  * Opening Loop on a phone that already has data from 0.16: first a copy, then the update, and every row
  * stays the same. Runs on WebKit in CI, the engine of the iPhone.
+ *
+ * It needs a profile on disk: WebKit cannot store photos (blobs) in the temporary contexts Playwright
+ * uses by default, and the write never ends. An empty path makes Playwright create and delete the folder.
  */
+const test = base.extend({
+  context: async ({ playwright, browserName, contextOptions, launchOptions, baseURL }, run, info) => {
+    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId } =
+      info.project.use;
+    const context = await playwright[browserName].launchPersistentContext('', {
+      ...launchOptions,
+      ...contextOptions,
+      ...{ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, baseURL },
+    });
+    await run(context);
+    await context.close();
+  },
+});
 
 const rows = exampleRows();
 rows.photos = rows.photos.map(({ blob: _, ...p }) => p);
