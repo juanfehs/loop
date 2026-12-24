@@ -1,6 +1,6 @@
 # Phase 1 design: cloud and accounts
 
-Status: **approved on 2026-12-24, with changes.** Part 1 of 3 (the device) is in this pull request; parts 2 and 3 have no code yet.
+Status: **approved on 2026-12-24, with changes.** Part 1 of 3 (the device) was published in 0.17.0. Part 2 (the server) is built: see [server.md](server.md). Part 3 has no code yet.
 
 What the owner decided:
 
@@ -62,14 +62,15 @@ Every table has RLS on. A person reaches only rows with their own `user_id`, and
 
 **One `records` table instead of 14.** The device schema already changes with each version. With a generic table, a new optional field needs no server migration, and there is a single permission rule to get right. Phases 3 and 4 can read it through SQL views. The cost is that the server checks only size and kind; the Zod schemas on the device check the content before saving it.
 
-| Function            | What it does                                                                     |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `sync_push`         | Applies a batch of changes in one transaction; sending it twice has no effect    |
-| `sync_pull`         | Returns changes after a given `seq`, in pages                                    |
-| `sync_digest`       | Counts per kind, to compare the device with the server                           |
-| `set_consent`       | Records a decision; withdrawing health consent deletes that data from the server |
-| `export_my_data`    | Everything stored about the person, as JSON                                      |
-| `delete_my_account` | Deletes the account and, in cascade, every row above                             |
+| Function                           | What it does                                                                     |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| `sync_push`                        | Applies a batch of changes in one transaction; sending it twice has no effect    |
+| `sync_pull`                        | Returns changes after a given `seq`, in pages                                    |
+| `sync_digest`                      | Counts per kind, to compare the device with the server                           |
+| `register_device`, `remove_device` | Added while building: a removed device stops syncing and its session is closed   |
+| `set_consent`                      | Records a decision; withdrawing health consent deletes that data from the server |
+| `export_my_data`                   | Everything stored about the person, as JSON                                      |
+| `delete_my_account`                | Deletes the account and, in cascade, every row above                             |
 
 ## Changes on the device (Dexie v4, only additions)
 

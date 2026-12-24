@@ -476,3 +476,19 @@ The full design is in [docs/phase-1-design.md](docs/phase-1-design.md).
 - **A real weight always beats an approximate one**, and an imported program beats the template a new phone adjusts on the welcome screen.
 - **Change capture in a Dexie middleware**, not in each screen: writes come from fourteen files, and one that was forgotten would be a silent loss. It uses Dexie promises because a native `await` leaves the transaction.
 - **Going back to 0.16 works.** Dexie opens a newer database with an older version of the app; tested with data.
+
+## Phase 1, part 2: the accounts server
+
+How it works and how to run it is in [docs/server.md](docs/server.md). The app does not use it yet.
+
+- **Permissions are closed twice.** Row-level security shows each person only their rows, and no role can write to a table: writes go through eight functions that work out who is asking. Not even the server's secret key can read a row, because Loop does not use it.
+- **Health fields are separate items** (`sessions.health`, `sets.health`…). The design put whole tables on one side or the other, but notes, body weight in a set, or the profile inside a program are health data in ordinary rows. This way they can be refused, authorized and erased on their own, and the server rejects them in the wrong place.
+- **Withdrawing the health authorization erases without deletion marks.** A mark would also delete the data on the person's devices.
+- **Each person's writes run one at a time**, by locking their profile. Change numbers are then always visible in order, and no device can skip one.
+- **A batch has an id, and repeating it returns the saved answer.** Comparing dates is not enough: a clock in the future is corrected to the time of arrival, so a repeated batch would look newer than another device's edit.
+- **Deleted items keep only their mark**, without content. An item that comes back must be sent whole; a partial edit gets `need_full` instead of creating a row with holes.
+- **Strangers are kept out twice:** by the sign-up hook, which is switched on by hand in the dashboard, and by a trigger, in case someone forgets.
+- **Removing a device closes its session.** Otherwise it could register again with another id.
+- **One secret instead of three.** Migrations and backups use only the database address. A personal access token would open the owner's whole Supabase account.
+- **A migration stops if people have data and there is no backup from the last day.**
+- **The tests run on two databases.** PGlite makes them part of `npm run check` anywhere, with no Docker or account; a real Supabase in GitHub Actions adds the real roles, sign-in and API.

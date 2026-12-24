@@ -57,6 +57,7 @@ Open http://localhost:5173/loop/.
 Everything runs in GitHub Actions, so no personal computer is needed:
 
 - [`ci.yml`](.github/workflows/ci.yml): on every pull request, `npm run check`, WebKit e2e and the clean build. It uses made-up data and no secrets.
+- [`server.yml`](.github/workflows/server.yml): tests the accounts server (`supabase/`) and, on `main`, applies its migrations after the owner approves. The app does not use it yet. See [docs/server.md](docs/server.md).
 - [`deploy.yml`](.github/workflows/deploy.yml): every push to `main` repeats CI and publishes to GitHub Pages. If anything fails, nothing is published.
 - [`cloud-session.yml`](.github/workflows/cloud-session.yml): rehearses a Claude Code cloud session from a clean clone.
 
