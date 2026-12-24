@@ -38,8 +38,6 @@ jobs:
       - run: npm ci
       - name: Start a local Supabase with the migrations
         run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-      - name: Check the functions
-        run: supabase db lint --schema public,private --level warning --fail-on warning
       - name: Same tests as `npm run check`, on the real thing, and through the API
         run: |
           supabase status -o env > "$RUNNER_TEMP/local.env"
@@ -55,8 +53,14 @@ jobs:
           bash supabase/backup/dump.sh "$RUNNER_TEMP/copy"
           cat "$RUNNER_TEMP/copy/counts.tsv"
           ! bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+          bash supabase/backup/mark.sh "$RUNNER_TEMP/copy"
+          bash supabase/backup/recent.sh
           supabase db reset
           bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+          ! bash supabase/backup/recent.sh
+      - name: Check the functions
+        if: ${{ !cancelled() }}
+        run: supabase db lint --schema public,private --level warning --fail-on warning
 
   migrate:
     needs: test

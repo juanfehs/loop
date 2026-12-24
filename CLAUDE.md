@@ -24,6 +24,14 @@ Training PWA for iPhone (React 18, TypeScript, Vite, Dexie, Tailwind), offline f
 
 `gh pr` does not work in cloud sessions (no GraphQL): use the built-in GitHub tools or `gh api`.
 
+## Accounts server
+
+In `supabase/`; read [docs/server.md](docs/server.md) first. Its tests run inside `npm run check`, without Docker or an account.
+
+- Migrations only add files. Never edit a published one, never run one by hand on the real project, never `supabase config push`.
+- A new table on the device needs its row in `private.kinds`. Health data goes in a health kind; if a field is health data in an ordinary table, add it to `blocked`.
+- A new table or function grants only what it needs, and `permissions.test.ts` lists it.
+
 ## Personal data
 
 This repository is public.

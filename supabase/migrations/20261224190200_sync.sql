@@ -36,7 +36,7 @@ declare
   v_seq     bigint;
   v_bytes   bigint;
   v_grown   bigint := 0;
-  v_issues  jsonb := '[]';
+  v_issues  jsonb := '[]'::jsonb;
   v_result  jsonb;
   v_kind    private.kinds;
   v_old     public.records;
@@ -99,8 +99,8 @@ begin
         if v_exists and v_old.deleted_at is null and v_at < private.last_edit(v_old.field_ts) then
           v_status := 'stale';
         elsif not v_exists or v_old.deleted_at is null or v_at > v_old.deleted_at then
-          v_data := '{}';
-          v_ts := '{}';
+          v_data := '{}'::jsonb;
+          v_ts := '{}'::jsonb;
           v_deleted := v_at;
         end if;
 

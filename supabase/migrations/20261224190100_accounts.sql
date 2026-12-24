@@ -36,12 +36,12 @@ create function public.hook_before_user_created(event jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
   if event #>> '{user,app_metadata,provider}' is distinct from 'google' then
-    return '{"error": {"http_code": 403, "message": "google_only"}}';
+    return '{"error": {"http_code": 403, "message": "google_only"}}'::jsonb;
   end if;
   if not exists (select 1 from public.invites where email = lower(btrim(event #>> '{user,email}'))) then
-    return '{"error": {"http_code": 403, "message": "not_invited"}}';
+    return '{"error": {"http_code": 403, "message": "not_invited"}}'::jsonb;
   end if;
-  return '{}';
+  return '{}'::jsonb;
 end $$;
 revoke all on function public.hook_before_user_created(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin;

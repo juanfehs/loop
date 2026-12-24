@@ -2,6 +2,21 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/). UI strings are quoted in Spanish, as they appear in the app.
 
+## [Unreleased]
+
+Phase 1, part 2 of 3: the server for accounts. The app does not use it yet, so nothing changes on the phone.
+
+### Added
+
+- **Accounts server** (`supabase/`): tables and permissions, sync with conflicts resolved field by field, authorizations, devices, export and account deletion. By invitation only.
+- **Server** workflow: tests on a local Supabase in every pull request; on `main`, migrations wait for the owner's approval and for a recent backup.
+- [docs/server.md](docs/server.md): setup, daily use and what the app can rely on.
+
+### Tests
+
+- Permissions of every table and function, invitations, authorizations, conflicts, and three devices that edit at random and lose answers, 25 times.
+- The check for secrets in this repository also looks for Supabase keys and database addresses.
+
 ## [0.17.1] - 2026-12-24
 
 ### Fixed

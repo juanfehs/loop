@@ -16,7 +16,7 @@ enable_anonymous_sign_ins = false
 
 # Lets a test sign in without Google. In the real project email is off.
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false
 
 [auth.hook.before_user_created]
