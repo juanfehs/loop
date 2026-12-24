@@ -16,11 +16,11 @@ After the first load it works in airplane mode. When a new version is available,
 
 ## Features
 
-- **Today:** the day's card from the real calendar (Colombian holidays, pauses, repeated weeks, moved sessions), a one-tap or full readiness check-in, one button for what comes next, water, protein and creatine at hand, and progression suggestions.
+- **Today:** the day's card from the real calendar (Colombian holidays, pauses, repeated weeks, moved sessions), a one-tap or full readiness check-in, your week, the workout itself (at the gym or without equipment), water, protein and creatine at hand, and progression suggestions.
 - **Guided workout:** one set at a time or the full list, warm-up checklist, one-tap sets, quick editor, timestamp-based rest timer (survives backgrounding), Wake Lock, warm-up sets, plate calculator, substitutions, and a summary with records and a shareable card.
-- **Quick log (+), or write it at the bottom of any screen:** water, food (templates, recents, favorites, library, custom, barcode lookup with Open Food Facts), weight, waist, body fat, sleep, creatine, kickboxing.
+- **Quick log (+), by tapping or writing:** water, food (templates, recents, favorites, library, custom, barcode lookup with Open Food Facts), weight, waist, body fat, sleep, creatine, kickboxing.
 - **Plan:** blocks, a 16-week calendar, goals, session tables identical to the manual, and reversible calendar and load adjustments.
-- **Progress:** real vs planned vs target e1RM, records, weight with trend and projection, body composition and FFMI, protein, water, sleep, readiness, sRPE and ACWR, volume per muscle, and findings with n ≥ 6.
+- **Progress:** three rings for the last 7 days, a body map with sets and recovery per muscle, trends for 7 days, 28 days or 6 months, real vs planned vs target e1RM, records, weight with trend and projection, body composition and FFMI, protein, water, sleep, readiness, sRPE and ACWR, volume per muscle, and findings with n ≥ 6.
 - **Weekly review** with a "Copy summary for Claude" button.
 - **Offline guide:** manual chapters, exercise library, installation, iOS shortcuts and backup.
 - **Your data:** JSON and CSV export/import, encrypted backup to GitHub, `.ics` calendar, photos with ghost overlay and comparison, demo data, and erase everything.

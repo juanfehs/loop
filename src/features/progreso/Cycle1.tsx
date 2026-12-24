@@ -42,7 +42,7 @@ export const COLORS = {
   estimado: '#94A3B8',
   reportado: '#D4A72C',
   confirmado: '#2BB07F',
-  registrado: '#E07A45',
+  registrado: 'rgb(var(--c-data))',
 };
 
 export function SourceLegend() {

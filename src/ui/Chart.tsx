@@ -17,7 +17,6 @@ export function LineChart({
   x,
   series,
   height = 220,
-  yLabel,
   dates = true,
   legend = true,
   band,
@@ -26,7 +25,6 @@ export function LineChart({
   x: number[];
   series: ChartSeries[];
   height?: number;
-  yLabel?: string;
   dates?: boolean;
   /** Con una sola línea y su título encima, la leyenda sobra. */
   legend?: boolean;
@@ -39,6 +37,9 @@ export function LineChart({
     const el = ref.current;
     if (!el || !x.length) return;
     const css = getComputedStyle(document.documentElement);
+    // El lienzo no entiende variables de CSS: se resuelven aquí.
+    const ink = (c: string) =>
+      c.replace(/var\((--[\w-]+)\)/g, (_m, v: string) => css.getPropertyValue(v).trim().split(' ').join(','));
     const fg = `rgb(${css.getPropertyValue('--c-muted').trim().split(' ').join(',')})`;
     const grid = `rgba(${css.getPropertyValue('--c-line').trim().split(' ').join(',')},0.6)`;
     const opts: uPlot.Options = {
@@ -50,8 +51,8 @@ export function LineChart({
       axes: [
         {
           stroke: fg,
-          grid: { stroke: grid },
-          ticks: { stroke: grid },
+          grid: { show: false },
+          ticks: { show: false },
           values: dates
             ? (_u, vals) =>
                 vals.map((v) => {
@@ -60,17 +61,17 @@ export function LineChart({
                 })
             : undefined,
         },
-        { stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid }, label: yLabel, size: 48 },
+        { stroke: fg, grid: { stroke: grid }, ticks: { show: false }, size: 40, side: 1 },
       ],
       series: [
         {},
         ...series.map((s) => ({
           label: s.label,
-          stroke: s.color,
+          stroke: ink(s.color),
           width: s.width ?? 2,
           dash: s.dash,
           spanGaps: true,
-          points: { show: s.points ?? false, size: 6, fill: s.color, stroke: s.color },
+          points: { show: s.points ?? false, size: 7, fill: ink(s.color), stroke: ink(s.color) },
           paths: s.line === false ? () => null : undefined,
         })),
       ],
@@ -84,7 +85,7 @@ export function LineChart({
                   if (band) {
                     const y0 = u.valToPos(band[1], 'y', true);
                     const y1 = u.valToPos(band[0], 'y', true);
-                    ctx.fillStyle = 'rgba(47,143,131,0.15)';
+                    ctx.fillStyle = ink('rgba(var(--c-data),0.1)');
                     ctx.fillRect(u.bbox.left, y0, u.bbox.width, y1 - y0);
                   }
                   if (xBand) {
@@ -106,7 +107,7 @@ export function LineChart({
       ro.disconnect();
       u.destroy();
     };
-  }, [x, series, height, yLabel, dates, band, xBand, legend]);
+  }, [x, series, height, dates, band, xBand, legend]);
   return (
     <div
       ref={ref}

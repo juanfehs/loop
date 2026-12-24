@@ -11,6 +11,7 @@ export default {
       colors: {
         navy: '#13233F',
         ink: 'rgb(var(--c-bg) / <alpha-value>)',
+        card: 'var(--card)',
         surface: 'var(--surface)',
         raised: 'var(--raised)',
         line: 'var(--line)',
@@ -24,6 +25,7 @@ export default {
         b2: '#C4622D',
         b3: '#2F8F83',
         b4: '#D4A72C',
+        data: 'rgb(var(--c-data) / <alpha-value>)',
         ok: 'rgb(var(--c-ok) / <alpha-value>)',
         warn: 'rgb(var(--c-warn) / <alpha-value>)',
         bad: 'rgb(var(--c-bad) / <alpha-value>)',

@@ -585,6 +585,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       {focus ? (
         <FocusView
           title={`Día ${session.day} · ${fmtClock(elapsed)}`}
+          sessionId={session.id!}
           warm={warm}
           warmupDone={session.warmupDone ?? []}
           onWarm={toggleWarm}

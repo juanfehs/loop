@@ -1,23 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCycle1, useCycle1Record, useProgram, useSettings, useToday } from '../../app/context';
+import { useCycle1, useCycle1Record, useSettings, useToday } from '../../app/context';
 import { db } from '../../data/db';
 import { cycle1Days, cycle1End, type C1Day } from '../../data/history';
 import { importCycle1, previewCycle1 } from '../../data/cycles';
-import { C1, cycleOf, isReal, sourceOf } from '../../data/sources';
+import { C1, cycleOf, sourceOf } from '../../data/sources';
 import { startSession } from '../../data/repo';
 import type { DayId } from '../../data/programSchema';
 import type { WeekSlot } from '../../domain/calendar';
-import {
-  diffDays,
-  formatDateLong,
-  fmtKg,
-  isValidKey,
-  isoWeekday,
-  WEEKDAYS,
-  type DayKey,
-} from '../../domain/dates';
+import { diffDays, formatDateLong, isValidKey, isoWeekday, WEEKDAYS, type DayKey } from '../../domain/dates';
 import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
 import { Icon, Sheet, toast } from '../../ui/ui';
 import { GymCard, StartCycle2Sheet, usePreCycleSlots } from './TrainCards';
@@ -120,10 +112,10 @@ export function Cycle1TodayCard({ day }: { day: C1Day }) {
   );
   return (
     <section className="card space-y-3" aria-label="Sesión de hoy del ciclo 1">
-      <p className="eyebrow text-accent-text">Ciclo 1 · Semana {day.week} · última sesión</p>
+      <p className="eyebrow">Ciclo 1 · Semana {day.week} · última sesión</p>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="h2">
-          <span className="text-accent-text">Día {day.day}</span> – {dayName(c1.program, day.week, day.day)}
+          Día {day.day} – {dayName(c1.program, day.week, day.day)}
         </h2>
         <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows)} min</span>
       </div>
@@ -136,64 +128,19 @@ export function Cycle1TodayCard({ day }: { day: C1Day }) {
         ))}
       </ul>
       {open ? (
-        <Link to={`/entreno/${done.id}`} className="btn-primary w-full text-lg">
-          <Icon name="play" /> Continuar entreno
+        <Link to={`/entreno/${done.id}`} className="btn-main">
+          Continuar Día {day.day}
         </Link>
       ) : done ? (
-        <Link to={`/entreno/${done.id}`} className="btn-ghost w-full">
-          <Icon name="check" /> Sesión completada · ver resumen
+        <Link to={`/entreno/${done.id}`} className="btn-line">
+          <Icon name="check" className="text-data" /> Hecha · ver resumen
         </Link>
       ) : (
-        <Link to="/entreno/hoy" className="btn-primary w-full text-lg">
-          <Icon name="play" /> Empezar entreno
+        <Link to="/entreno/hoy" className="btn-main">
+          Empezar Día {day.day}
         </Link>
       )}
     </section>
-  );
-}
-
-/** Lo mejor del ciclo 1 (solo datos reales: reportados, confirmados o registrados). */
-export function useCycle1Best(): string | null {
-  const program = useProgram();
-  const sets = useLiveQuery(() => db.sets.where('cycleId').equals(C1).toArray(), []) ?? [];
-  const best = new Map<string, { kg: number; reps: number | null | undefined }>();
-  for (const s of sets) {
-    if (!isReal(s) || s.kg === null || s.kg === undefined) continue;
-    if (!['back_squat', 'bench_press', 'deadlift', 'hip_thrust', 'weighted_pullup'].includes(s.exerciseId))
-      continue;
-    const cur = best.get(s.exerciseId);
-    if (!cur || s.kg > cur.kg) best.set(s.exerciseId, { kg: s.kg, reps: s.reps });
-  }
-  if (!best.size) return null;
-  return [...best]
-    .map(([id, b]) => {
-      const plus = program.exercises[id]?.bodyweightLoad ? '+' : '';
-      return `${program.exercises[id]?.name.toLowerCase()} ${plus}${fmtKg(b.kg)} kg${b.reps ? ` × ${b.reps}` : ''}`;
-    })
-    .join(' · ');
-}
-
-export function TransitionCard({ daysToC2, today }: { daysToC2: number; today: DayKey }) {
-  const settings = useSettings();
-  const best = useCycle1Best();
-  return (
-    <>
-      <TransitionTrain today={today} />
-      <section className="card space-y-2" aria-label="Transición">
-        <h2 className="h2">
-          Ciclo 1 terminado · faltan <span className="num text-accent-text">{daysToC2}</span> días para el
-          Ciclo 2
-        </h2>
-        {best && <p className="text-sm">Lo mejor del ciclo 1: {best}.</p>}
-        <p className="text-sm text-muted">
-          El Macrociclo 2 empieza el {settings ? formatDateLong(settings.startDate) : ''}, o esta semana si
-          empiezas un entreno arriba. Sigue registrando peso, cintura, sueño y comida.
-        </p>
-        <Link to="/ajustes" className="btn-ghost btn-sm">
-          Cambiar fecha de inicio
-        </Link>
-      </section>
-    </>
   );
 }
 
@@ -377,7 +324,7 @@ export function TransitionTrain({ today }: { today: DayKey }) {
             <div className="space-y-3">
               {switcher}
               <div>
-                <p className="eyebrow text-accent-text">
+                <p className="eyebrow">
                   Ciclo 1 · Semana {lastWeek?.week} · {lastWeek?.name}
                 </p>
                 <p className="text-sm text-muted">
@@ -402,7 +349,7 @@ export function TransitionTrain({ today }: { today: DayKey }) {
           <div className="space-y-3">
             {switcher}
             <div>
-              <p className="eyebrow text-accent-text">Ciclo 2 · Semana 1</p>
+              <p className="eyebrow">Ciclo 2 · Semana 1</p>
               <p className="text-sm text-muted">
                 ¿Vas al gym? Elige la sesión y empieza. Al empezar, el Ciclo 2 arranca esta semana.
               </p>

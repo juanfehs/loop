@@ -44,6 +44,9 @@ const paths: Record<string, string> = {
   upload: 'M12 21V8M7 13l5-5 5 5M4 3h16',
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  trend: 'M3 17l6-6 4 4 8-9M15 6h6v6',
+  body: 'M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 9h12M12 9v6M12 15l-3 7M12 15l3 7',
   weights: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
 };
 
@@ -213,6 +216,49 @@ export function Ring({
   );
 }
 
+/** Anillo fino de progreso con algo en el centro. Decorativo: el dato va siempre escrito al lado. */
+export function MiniRing({
+  pct,
+  size,
+  stroke = 5,
+  color = 'rgb(var(--c-data))',
+  children,
+}: {
+  pct: number;
+  size: number;
+  stroke?: number;
+  color?: string;
+  children?: ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, pct));
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--raised)" strokeWidth={stroke} />
+        {p > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${c * p} ${c}`}
+            style={{ transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)' }}
+          />
+        )}
+      </svg>
+      <span className="relative flex flex-col items-center">{children}</span>
+    </span>
+  );
+}
+
 /* ---------- Escala de chips ---------- */
 
 export function ChipScale({
@@ -339,7 +385,7 @@ export function Toaster() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
-      style={{ bottom: 'calc(var(--sab) + 128px)' }}
+      style={{ bottom: 'calc(var(--sab) + 88px)' }}
       aria-live="polite"
     >
       {items.map((t) => (
@@ -371,10 +417,10 @@ export function Toaster() {
 export function Fold({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="border-b border-line">
+    <section>
       <h2>
         <button
-          className="flex min-h-[56px] w-full items-center gap-3 text-left text-[17px]"
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-[17px]"
           aria-expanded={open}
           onClick={() => setOpen((x) => !x)}
         >
@@ -387,7 +433,7 @@ export function Fold({ title, note, children }: { title: string; note?: string; 
           />
         </button>
       </h2>
-      {open && <div className="pb-5">{children}</div>}
+      {open && <div className="px-4 pb-5">{children}</div>}
     </section>
   );
 }
@@ -410,7 +456,7 @@ export function Section({
   return (
     <section className="space-y-2">
       <div className="flex min-h-[28px] items-center justify-between">
-        <h2 className="eyebrow px-1 text-muted">{title}</h2>
+        <h2 className="metric-label px-1">{title}</h2>
         {right}
       </div>
       {plain ? children : <div className="card space-y-3">{children}</div>}
@@ -423,7 +469,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** true cuando el título grande ya pasó por debajo de la barra compacta. */
-function useCompactTitle() {
+function useCompactTitle(barHeight: number) {
   const ref = useRef<HTMLHeadingElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -434,7 +480,7 @@ function useCompactTitle() {
       if (!el) return;
       const chrome =
         parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')) || 0;
-      setOn(el.getBoundingClientRect().bottom < chrome + 60);
+      setOn(el.getBoundingClientRect().bottom < chrome + barHeight);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(check);
@@ -445,7 +491,7 @@ function useCompactTitle() {
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [barHeight]);
   return { ref, on };
 }
 
@@ -460,14 +506,14 @@ export function Page({
   back?: () => void;
   right?: ReactNode;
 }) {
-  const compact = useCompactTitle();
   const hasButtons = !!back || !!right;
+  const compact = useCompactTitle(hasButtons ? 60 : 44);
   return (
     <div className="pt-chrome pb-nav mx-auto max-w-xl px-4">
       {/* Barra compacta (título pequeño centrado) que aparece al hacer scroll, como en iOS. */}
       <header
         className={`top-chrome sticky z-20 -mx-4 flex items-center gap-2 px-4 transition-colors duration-200 ${
-          hasButtons ? 'h-[60px]' : 'h-11'
+          hasButtons ? 'h-[60px]' : '-mb-6 h-11'
         } ${compact.on ? 'glass-bar border-b border-line' : ''}`}
       >
         {back ? (

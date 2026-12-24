@@ -71,3 +71,28 @@ export type Slot = { rowIndex: number; setIndex: number };
 export function pendingFrom(slots: Slot[], done: (s: Slot) => boolean, from: number): Slot | undefined {
   return [...slots.slice(from), ...slots.slice(0, from)].find((s) => !done(s));
 }
+
+/** La mejor serie del último día en que hiciste un ejercicio: más carga y, a igual carga, más repeticiones. */
+export function bestOfLast<T extends SetNumbers & { date: string }>(sets: T[]): T | undefined {
+  const last = sets.reduce((d, s) => (s.date > d ? s.date : d), '');
+  const amount = (s: T) => s.reps ?? s.seconds ?? s.meters ?? 0;
+  return sets
+    .filter((s) => s.date === last)
+    .sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0) || amount(b) - amount(a))[0];
+}
+
+interface SetNumbers {
+  kg?: number | null;
+  reps?: number | null;
+  seconds?: number | null;
+  meters?: number | null;
+}
+
+/** "47.5 kg × 5", "30 s" o "8 repeticiones". */
+export function setText(s: SetNumbers): string {
+  const kg = s.kg ? `${s.kg} kg` : '';
+  if (s.seconds) return [kg, `${s.seconds} s`].filter(Boolean).join(' · ');
+  if (s.meters) return [kg, `${s.meters} m`].filter(Boolean).join(' · ');
+  if (!s.reps) return kg || 'sin números';
+  return kg ? `${kg} × ${s.reps}` : `${s.reps} ${s.reps === 1 ? 'repetición' : 'repeticiones'}`;
+}

@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { usePlateSetup } from '../../app/context';
-import type { SetLog } from '../../data/db';
+import { db, type SetLog } from '../../data/db';
+import { isReal } from '../../data/sources';
+import { formatDayMonth } from '../../domain/dates';
 import { takesBackpack } from '../../data/sinEquipo';
 import type { Exercise, Program } from '../../data/programSchema';
 import { noteText, rirText, supersetOf, type EffectiveRow } from '../../domain/program';
 import { ChipScale, Icon, Sheet, range } from '../../ui/ui';
-import { loadLabel, pendingFrom, takesKg, type Planned, type Slot } from './planned';
+import { bestOfLast, loadLabel, pendingFrom, setText, takesKg, type Planned, type Slot } from './planned';
 import { LbHint, Ramp } from './SetParts';
 import { fmtClock, type useRestTimer } from './timer';
 
@@ -17,7 +20,7 @@ type LogFn = (
   o?: { existing?: SetLog; keepExisting?: boolean },
 ) => Promise<void>;
 
-const SIZE = 248;
+const SIZE = 228;
 const STROKE = 7;
 const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
@@ -28,6 +31,7 @@ const C = 2 * Math.PI * R;
  */
 export function FocusView(props: {
   title: string;
+  sessionId: number;
   warm: Program['warmups']['A'];
   warmupDone: string[];
   onWarm: (step: string) => void;
@@ -78,15 +82,23 @@ export function FocusView(props: {
   if (!props.loaded) return null;
 
   const resting = !!timer.timer && timer.remaining > 0;
+  const nDone = slots.filter(done).length;
   const header = (
-    <header className="flex items-center justify-between px-4 pt-2">
-      <button className="btn-icon" onClick={props.onPause} aria-label="Pausar sesión">
-        <Icon name="pause" size={18} />
-      </button>
-      <p className="num text-muted">{props.title}</p>
-      <button className="btn-ghost btn-sm" onClick={props.onList}>
-        Lista
-      </button>
+    <header className="mx-auto max-w-xl px-4 pt-2">
+      <div className="flex items-center justify-between">
+        <button className="btn-icon" onClick={props.onPause} aria-label="Pausar sesión">
+          <Icon name="pause" size={18} />
+        </button>
+        <p className="num text-muted">
+          {props.title} · {nDone}/{slots.length} series
+        </p>
+        <button className="btn-ghost btn-sm" onClick={props.onList}>
+          Lista
+        </button>
+      </div>
+      <span className="meter mt-2" aria-hidden>
+        <span style={{ width: `${slots.length ? (nDone / slots.length) * 100 : 0}%` }} />
+      </span>
     </header>
   );
 
@@ -192,6 +204,7 @@ export function FocusView(props: {
       <SetView
         // Con otra serie (o una sustitución) los números empiezan de nuevo.
         key={`${cur.rowIndex}-${cur.setIndex}-${ex.id}`}
+        sessionId={props.sessionId}
         row={row}
         ex={ex}
         slot={cur}
@@ -240,10 +253,13 @@ function Body({ children, foot }: { children: ReactNode; foot: ReactNode }) {
   return (
     <main
       className="mx-auto flex max-w-xl flex-col px-4 pt-5"
-      style={{ minHeight: 'calc(100dvh - var(--chrome-h) - 52px)' }}
+      style={{ minHeight: 'calc(100dvh - var(--chrome-h) - 64px)' }}
     >
       <div className="flex-1">{children}</div>
-      <div className="pb-safe-3">{foot}</div>
+      <div className="pb-safe-3">
+        <div className="h-4" />
+        {foot}
+      </div>
     </main>
   );
 }
@@ -263,7 +279,7 @@ function SetRing({ flags, at, children }: { flags: boolean[]; at: number; childr
             cy={SIZE / 2}
             r={R}
             fill="none"
-            stroke={d ? 'rgb(var(--c-fg))' : i === at ? 'rgb(var(--c-accent))' : 'var(--line)'}
+            stroke={d ? 'rgb(var(--c-data))' : i === at ? 'rgb(var(--c-accent))' : 'var(--line)'}
             strokeWidth={STROKE}
             strokeLinecap="round"
             strokeDasharray={`${arc} ${C}`}
@@ -277,6 +293,7 @@ function SetRing({ flags, at, children }: { flags: boolean[]; at: number; childr
 }
 
 function SetView({
+  sessionId,
   row,
   ex,
   slot,
@@ -291,6 +308,7 @@ function SetView({
   onMore,
   onDone,
 }: {
+  sessionId: number;
   row: EffectiveRow;
   ex: Exercise;
   slot: Slot;
@@ -382,6 +400,7 @@ function SetView({
       </div>
       <h1 className="text-center text-[26px] font-semibold leading-tight tracking-tight">{ex.name}</h1>
       <p className="mt-1 text-center text-muted">{target}</p>
+      <LastTime exerciseId={ex.id} sessionId={sessionId} />
 
       <div className="mt-4">
         <SetRing flags={doneFlags} at={currentAt}>
@@ -400,7 +419,7 @@ function SetView({
         <LbHint kg={v.kg!} barbell={row.exercise.equipment === 'barra'} onUse={(kg) => set({ kg })} />
       )}
 
-      <div className="mt-3 divide-y divide-line">
+      <div className="mt-4 divide-y divide-line rounded-[24px] bg-card px-4">
         {hasKg && (
           <Adjust
             label={backpack ? 'Mochila' : row.load.type === 'bw_plus' ? 'Lastre' : 'Carga'}
@@ -442,6 +461,20 @@ function SetView({
         <p className="text-muted">{noteText(row, ex)}</p>
       </div>
     </Body>
+  );
+}
+
+/** Lo que hiciste la última vez en este ejercicio: tu mejor serie de ese día. */
+function LastTime({ exerciseId, sessionId }: { exerciseId: string; sessionId: number }) {
+  const best = useLiveQuery(async () => {
+    const all = await db.sets.where('exerciseId').equals(exerciseId).toArray();
+    return bestOfLast(all.filter((s) => isReal(s) && s.sessionId !== sessionId));
+  }, [exerciseId, sessionId]);
+  if (!best) return null;
+  return (
+    <p className="num mt-1 text-center text-[16px] text-data">
+      La última vez, el {formatDayMonth(best.date)}: {setText(best)}
+    </p>
   );
 }
 
@@ -533,7 +566,7 @@ function Rest({
             cy={SIZE / 2}
             r={R}
             fill="none"
-            stroke="rgb(var(--c-accent))"
+            stroke="rgb(var(--c-data))"
             strokeWidth={STROKE}
             strokeLinecap="round"
             strokeDasharray={C}
@@ -543,7 +576,9 @@ function Rest({
         </svg>
         <span className="big-num !text-[72px]">{fmtClock(timer.remaining)}</span>
       </div>
-      <p className="mt-5 text-center text-[17px]">{timer.timer?.label.replace(/^Ahora:/, 'Sigue:')}</p>
+      <p className="mt-5 text-center text-[17px] [text-wrap:balance]">
+        {timer.timer?.label.replace(/^Ahora:/, 'Sigue:')}
+      </p>
       {last && (
         <div className="mt-6 border-t border-line pt-4">
           <p className="mb-2 text-muted">¿Cuántas más podías en {lastName}?</p>

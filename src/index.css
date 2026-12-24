@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /*
- * Sistema visual plano: fondo liso, líneas finas y un solo color de acento, que marca lo siguiente por
- * hacer. Sin vidrio, sin brillos y sin tarjetas dentro de tarjetas.
+ * Sistema visual: tarjetas lisas sobre un fondo un poco más oscuro, sin vidrio ni brillos.
+ * Dos colores con un trabajo cada uno: naranja = lo que puedes hacer ahora; azul hielo = tus datos.
  * Contrastes verificados (texto ≥ 4.5:1): ver DECISIONS.md.
  */
 
@@ -23,8 +23,8 @@
   --device-radius: 55px;
 
   /* Claro */
-  --c-bg: 255 255 255;
-  --c-line: 217 221 221;
+  --c-bg: 242 244 245;
+  --c-line: 220 225 226;
   --c-fg: 11 13 14;
   --c-muted: 86 93 96;
   --c-accent: 194 55 13;
@@ -33,31 +33,36 @@
   --c-ok: 22 112 52;
   --c-warn: 146 78 0;
   --c-bad: 190 36 24;
+  --c-data: 10 108 128;
 
-  --surface: #f3f5f5;
-  --raised: #edf0f0;
-  --line: #d9dddd;
+  --card: #ffffff;
+  --card-top: #ffffff;
+  --surface: #f0f3f4;
+  --raised: #e8ecee;
+  --thumb: #ffffff;
+  --line: #dce1e2;
   --outline: #aeb6b7;
   --field: #ffffff;
   --sheet: #ffffff;
 
   /* Mapa del cuerpo: un solo tono por escala; en claro, más estímulo = más oscuro. */
-  --body-neutral: rgba(60, 60, 67, 0.1);
-  --body-gap: rgb(255 255 255);
-  --heat-0: rgba(60, 60, 67, 0.2);
-  --heat-1: #ffe0c2;
-  --heat-2: #ffb97a;
-  --heat-3: #f2843a;
-  --heat-4: #b84d10;
-  --rec-0: rgba(60, 60, 67, 0.2);
-  --rec-1: #ffb0a6;
+  --body-neutral: #dfe5e7;
+  --body-fill: #f3f6f7;
+  --body-line: #cdd5d8;
+  --heat-0: #cfd7da;
+  --heat-1: #82bccb;
+  --heat-2: #4d9fb2;
+  --heat-3: #1b7a91;
+  --heat-4: #08485a;
+  --rec-0: #3a9a63;
+  --rec-1: #bd7a06;
   --rec-2: #c9302a;
   color-scheme: light;
 }
 
 .dark {
-  --c-bg: 7 8 9;
-  --c-line: 36 41 43;
+  --c-bg: 8 10 11;
+  --c-line: 42 49 52;
   --c-fg: 241 246 246;
   --c-muted: 152 162 165;
   --c-accent: 255 106 61;
@@ -66,24 +71,29 @@
   --c-ok: 48 209 88;
   --c-warn: 255 179 64;
   --c-bad: 255 105 97;
+  --c-data: 116 214 232;
 
-  --surface: #121516;
-  --raised: #1d2224;
-  --line: #24292b;
+  --card: #14181a;
+  --card-top: #1a2023;
+  --surface: #1c2225;
+  --raised: #252c30;
+  --thumb: #3d474c;
+  --line: #2a3134;
   --outline: #394043;
   --field: #0c0e0f;
-  --sheet: #0f1213;
+  --sheet: #14181a;
 
   /* En oscuro la escala se invierte: más estímulo = más brillante. */
-  --body-neutral: rgba(255, 255, 255, 0.06);
-  --body-gap: rgb(7 8 9);
-  --heat-0: rgba(255, 255, 255, 0.13);
-  --heat-1: #5a3418;
-  --heat-2: #8c4a1c;
-  --heat-3: #d06a24;
-  --heat-4: #ffa060;
-  --rec-0: rgba(255, 255, 255, 0.13);
-  --rec-1: #7d2c24;
+  --body-neutral: #22292c;
+  --body-fill: #191e21;
+  --body-line: #343d41;
+  --heat-0: #333c40;
+  --heat-1: #2b6270;
+  --heat-2: #3e8ea1;
+  --heat-3: #6bc4d8;
+  --heat-4: #c3f3fc;
+  --rec-0: #2f9458;
+  --rec-1: #ffb340;
   --rec-2: #ff6b5e;
   color-scheme: dark;
 }
@@ -162,9 +172,9 @@ textarea {
 .top-chrome {
   top: var(--chrome-h);
 }
-/* Fin de cada pantalla: libra la barra de abajo (registro + pestañas). */
+/* Fin de cada pantalla: libra la barra de abajo. */
 .pb-nav {
-  padding-bottom: calc(var(--sab) + 9rem);
+  padding-bottom: calc(var(--sab) + 6.5rem);
 }
 /* Barras flotantes de abajo: al menos 10 px, o la zona segura. */
 .pb-float {
@@ -188,10 +198,9 @@ html.sim-iphone17pro {
 
 /* ---------- Superficies ---------- */
 
-/* Panel plano: solo una línea. */
+/* Tarjeta: se separa del fondo por el tono, no por un borde. */
 .glass {
-  background: rgb(var(--c-bg));
-  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card-top), var(--card) 140px);
 }
 /* Lo que flota (hojas, avisos): sólido, para que no se lea lo de atrás. */
 .glass-strong {
@@ -208,7 +217,7 @@ html.sim-iphone17pro {
 }
 
 .card {
-  @apply glass rounded-[20px] p-4;
+  @apply glass rounded-[24px] p-4;
 }
 
 /* ---------- Botones ---------- */
@@ -258,9 +267,7 @@ html.sim-iphone17pro {
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'],
 .chip[aria-selected='true'] {
-  @apply text-accent-text;
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgb(var(--c-accent-text));
+  @apply bg-fg text-ink;
 }
 
 .segmented {
@@ -268,14 +275,14 @@ html.sim-iphone17pro {
   background: var(--raised);
 }
 .segmented > * {
-  @apply min-h-[38px] flex-1 rounded-full px-3 text-sm font-semibold text-muted transition;
+  @apply min-h-[38px] flex-1 whitespace-nowrap rounded-full px-1.5 text-sm font-semibold text-muted transition;
 }
 .segmented > [aria-selected='true'],
 .segmented > [aria-checked='true'],
 .segmented > [aria-pressed='true'] {
   @apply text-fg;
-  background: rgb(var(--c-bg));
-  box-shadow: inset 0 0 0 1px var(--outline);
+  background: var(--thumb);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
 }
 
 /* ---------- Campos ---------- */
@@ -319,11 +326,21 @@ html.sim-iphone17pro {
 .hud-label {
   @apply text-[15px] font-medium text-muted;
 }
+/* Nombre de una medida, encima de su número. */
+.metric-label {
+  @apply text-xs font-semibold uppercase text-muted;
+  letter-spacing: 0.05em;
+}
 .text-link {
   @apply inline-flex min-h-[44px] items-center text-[16px] text-muted transition hover:text-fg;
 }
 .hud-link {
   @apply inline-flex min-h-[44px] items-center gap-0.5 text-sm font-semibold text-accent-text;
+}
+/* Al pie de una tarjeta: una línea que lleva a otra parte. */
+.foot-link {
+  @apply mt-4 flex min-h-[44px] w-full items-center gap-2 pt-3 text-left text-sm;
+  border-top: 1px solid var(--line);
 }
 /* Barra fina de progreso: un solo tono. */
 .meter {
@@ -337,7 +354,7 @@ html.sim-iphone17pro {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(var(--c-fg));
+  background: rgb(var(--c-data));
   transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .group-rows > * + * {

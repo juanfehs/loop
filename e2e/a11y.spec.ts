@@ -7,6 +7,9 @@ const PAGES = [
   '#/plan',
   '#/progreso',
   '#/progreso?tab=musculos',
+  '#/progreso?tab=fuerza',
+  '#/progreso?tab=cuerpo',
+  '#/progreso?tab=recuperacion',
   '#/reloj',
   '#/guia',
   '#/guia/protocolos',
@@ -50,14 +53,21 @@ test('axe: sin violaciones graves ni críticas en las pantallas principales', as
   await page.getByRole('button', { name: 'Lista', exact: true }).click();
   await audit('lista');
   // Las hojas de Hoy, y todo otra vez en claro.
-  for (const name of ['Otro entreno', 'Todo tu día', 'Registra o busca algo']) {
+  for (const name of ['Ver todo', 'Registro rápido']) {
     await page.goto('./#/');
     await page.getByRole('button', { name }).click();
     await audit(name);
     await page.keyboard.press('Escape');
   }
   await page.evaluate(() => document.documentElement.classList.remove('dark'));
-  for (const p of ['#/', '#/plan', '#/progreso', '#/analisis', '#/entreno/sin-equipo/C']) {
+  for (const p of [
+    '#/',
+    '#/plan',
+    '#/progreso',
+    '#/progreso?tab=musculos',
+    '#/analisis',
+    '#/entreno/sin-equipo/C',
+  ]) {
     await page.goto(`./${p}`);
     await audit(`${p} (claro)`);
   }
@@ -72,11 +82,11 @@ test('el termo de 600 ml en 1 toque desde Hoy', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Agua 0\.6 \// })).toBeVisible();
 });
 
-test('agua a la medida desde "Todo tu día"', async ({ page }) => {
+test('agua a la medida desde "Ver todo"', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
-  await page.getByRole('button', { name: 'Todo tu día' }).click();
+  await page.getByRole('button', { name: 'Ver todo' }).click();
   await page.getByRole('button', { name: /^Registrar agua/ }).click();
   await page.getByRole('button', { name: '+500', exact: true }).click();
   await page.keyboard.press('Escape');

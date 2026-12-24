@@ -501,7 +501,7 @@ How it works and how to run it is in [docs/server.md](docs/server.md). The app d
 
 Request (December 24): easy to use, visually attractive, futuristic and "above all minimalist".
 
-- **One main button per screen.** On Today it is chosen by `nextStep.ts`: an open workout first, then what the plan or the recommendation says. On a rest day it does not push: it becomes an outlined "Entrenar de todas formas".
+- **One main button per screen.** On a rest day it does not push: it becomes an outlined button. (Until 0.18.0 `nextStep.ts` chose it; now it is the one in the workout card.)
 - **Flat instead of glass.** Black or white background, 1 px lines, numbers at 88 px. The accent color (`#ff6a3d` dark, `#c2370d` light) marks only what to do next or what is selected. Without blur there is less to draw, and contrast no longer depends on what is behind.
 - **Nothing was removed.** What left the first screen is one tap away. The set list stays, because editing a past workout and jumping around are easier there.
 - **"Bien" does not invent data.** It stores a fixed normal day (`NORMAL_DAY`), marked `quick`. If there is no sleep record it uses the target for the score and marks it `sleepAssumed`, which every sleep average leaves out. It never writes a sleep record.
@@ -509,3 +509,19 @@ Request (December 24): easy to use, visually attractive, futuristic and "above a
 - **"Empezar ya" ignores the first 0.7 s**, because it appears where "Hecho" was and a double tap would skip the rest.
 - **The bottom field uses rules, not a language model.** It is free, works without a connection and sends nothing. That is why it says "Registra o busca algo" and not "Pregunta": it cannot answer questions.
 - **No change to the database version.** The two new fields are optional, and going back to 0.17.1 ignores them.
+
+## v0.18.0: training and data in plain view
+
+Requests (December 24), after using the first redesign: a better design, "Sin equipo" back, and muscle groups and data shown in a more sophisticated way, inspired by WHOOP.
+
+- **What people train with is never behind a text link.** The first redesign moved "Sin equipo", the A/B/C days and kickboxing into a sheet called "Otro entreno", and it felt as if they had been deleted. They are on Today again, and an end-to-end test requires it. The start button comes before the exercise list so that it fits on the first screen.
+- **Two colors, one job each.** Orange is only for actions. Data is ice blue (`--c-data`), so a chart never looks like a button. Selected options are black or white.
+- **Cards again, without borders or glass.** The flat version was hard to scan: nothing showed what belonged together or what could be tapped.
+- **What was taken from WHOOP is the way of reading data**, not its brand: a few rings first, each number against your own usual value, reference ranges behind the data and the detail one tap away. No logo, name, text or graphic of theirs is used.
+- **The rings do not invent a score.** Readiness is the average of your check-ins, sleep is against the target of your program, and load is the last 7 days against your 28-day average. Without records they show a dash.
+- **Two periods are compared only with 3 or more records in each.** Weight and strength compare the latest value with the first of the period, and say its date.
+- **The arrow is green or amber only when there is a better direction** (sleep, readiness, strength). In weight, water or protein it is neutral, so that eating less or weighing less never looks like a prize.
+- **The anatomy drawings come from `react-native-body-highlighter`** (MIT). Only the paths were copied, into `src/ui/anatomy.ts` with the license, so there is no new dependency.
+- **The map scale is one hue from dark to light**, checked for contrast and color blindness. Recovery uses green, amber and red, always with its name next to it.
+- **The charts are SVG written here** (`src/ui/Trend.tsx`), with a table for screen readers. uPlot stays for the charts with several lines.
+- **No change to the database.**
