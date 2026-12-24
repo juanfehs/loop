@@ -4,10 +4,12 @@ import '@fontsource-variable/inter';
 import './index.css';
 import { App } from './app/App';
 import { initSim } from './app/sim';
+import { start } from './app/start';
 
 initSim();
 
-createRoot(document.getElementById('root')!).render(
+void start(
+  createRoot(document.getElementById('root')!),
   <StrictMode>
     <App />
   </StrictMode>,

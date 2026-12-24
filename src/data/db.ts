@@ -5,8 +5,12 @@ import type { SuggestionKind } from '../domain/progression';
 import type { DayKey } from '../domain/dates';
 import type { DayId } from './programSchema';
 import type { CheckinAnswers, ReadinessColor } from '../domain/readiness';
+import { changeTracking } from './changes';
 
-export interface Settings {
+/** Version of the database this app needs. Raising it makes a safety copy first (`safety.ts`). */
+export const DB_VERSION = 4;
+
+export interface Settings extends Pick<Stamped, 'updatedAt'> {
   id: 'main';
   onboarded: boolean;
   name?: string;
@@ -59,6 +63,14 @@ export interface Demo {
   demo?: 1;
 }
 
+/** Written by the change-tracking layer (`changes.ts`), never by the screens. */
+export interface Stamped {
+  /** Same value on every device; the numeric `id` only means something on this one. */
+  uid?: string;
+  /** Last real change (ms). Missing on rows not edited since database v4. */
+  updatedAt?: number;
+}
+
 /** De dónde sale un dato de entreno. Solo `plan_importado` es una estimación. */
 export type DataSource = 'registrado' | 'plan_importado' | 'reportado' | 'confirmado';
 
@@ -74,7 +86,7 @@ export interface UserFile {
   updatedAt: number;
 }
 
-export interface Cycle {
+export interface Cycle extends Pick<Stamped, 'updatedAt'> {
   id: string;
   title: string;
   startDate: DayKey;
@@ -86,7 +98,7 @@ export interface Cycle {
   reviewedWeeks?: number[];
 }
 
-export interface Session extends Demo {
+export interface Session extends Demo, Stamped {
   id?: number;
   /** Ciclo al que pertenece (sin valor = macrociclo-2, datos anteriores a la v0.7). */
   cycleId?: string;
@@ -107,7 +119,7 @@ export interface Session extends Demo {
   durationMin?: number;
 }
 
-export interface SetLog extends Demo {
+export interface SetLog extends Demo, Stamped {
   id?: number;
   sessionId: number;
   cycleId?: string;
@@ -140,7 +152,7 @@ export interface SetLog extends Demo {
   e1rm?: number | null;
 }
 
-export interface DailyLog extends Demo {
+export interface DailyLog extends Demo, Pick<Stamped, 'updatedAt'> {
   date: DayKey;
   weightKg?: number;
   fatPct?: number;
@@ -161,7 +173,7 @@ export interface DailyLog extends Demo {
   importedFrom?: string;
 }
 
-export interface Food extends Demo {
+export interface Food extends Demo, Stamped {
   id?: number;
   name: string;
   portion: string;
@@ -176,7 +188,7 @@ export interface Food extends Demo {
   createdAt: number;
 }
 
-export interface FoodEntry extends Demo {
+export interface FoodEntry extends Demo, Stamped {
   id?: number;
   date: DayKey;
   ts: number;
@@ -194,7 +206,7 @@ export interface FoodEntry extends Demo {
   veg?: boolean;
 }
 
-export interface Checkin extends Demo {
+export interface Checkin extends Demo, Pick<Stamped, 'updatedAt'> {
   date: DayKey;
   answers: CheckinAnswers;
   score: number;
@@ -203,7 +215,7 @@ export interface Checkin extends Demo {
   ts: number;
 }
 
-export interface KickboxingLog extends Demo {
+export interface KickboxingLog extends Demo, Stamped {
   id?: number;
   date: DayKey;
   minutes: number;
@@ -223,7 +235,7 @@ export interface Photo extends Demo {
   weightKg?: number;
 }
 
-export interface Suggestion extends Demo {
+export interface Suggestion extends Demo, Stamped {
   id?: number;
   kind: SuggestionKind;
   status: 'pendiente' | 'aceptada' | 'ignorada';
@@ -250,8 +262,26 @@ export interface BackupLog {
   path?: string;
 }
 
-export type CalAdj = CalendarAdjustment & Demo;
-export type LoadAdj = LoadAdjustment & Demo;
+export type CalAdj = CalendarAdjustment & Demo & Stamped;
+export type LoadAdj = LoadAdjustment & Demo & Stamped;
+
+/** A change waiting to be sent to the account. Only written once there is one. */
+export interface OutboxEntry {
+  n?: number;
+  table: string;
+  uid: string;
+  op: 'put' | 'del';
+  /** Fields that changed, so two devices can edit different fields of the same row. */
+  fields?: string[];
+  at: number;
+}
+
+/** Sync state of this device. No row = no account: nothing goes to the outbox. */
+export interface SyncState {
+  id: 'main';
+  on: boolean;
+  deviceId?: string;
+}
 
 export class LoopDB extends Dexie {
   settings!: Table<Settings, 'main'>;
@@ -269,6 +299,8 @@ export class LoopDB extends Dexie {
   backups!: Table<BackupLog, number>;
   cycles!: Table<Cycle, string>;
   files!: Table<UserFile, UserFile['id']>;
+  outbox!: Table<OutboxEntry, number>;
+  syncState!: Table<SyncState, 'main'>;
 
   constructor(name = 'loop') {
     super(name);
@@ -313,6 +345,20 @@ export class LoopDB extends Dexie {
       });
     // v3 (Loop 0.16): SOLO agrega la tabla de archivos propios (programa e historial del usuario).
     this.version(3).stores({ files: 'id' });
+    // v4 (Loop 0.17): SOLO agrega. Índice `uid` y tablas para sincronizar; ninguna fila se reescribe.
+    this.version(DB_VERSION).stores({
+      sessions: '++id, date, status, [week+day], demo, cycleId, uid',
+      sets: '++id, sessionId, exerciseId, date, ts, demo, cycleId, source, uid',
+      foods: '++id, name, barcode, favorite, source, demo, uid',
+      foodEntries: '++id, date, foodId, ts, demo, uid',
+      kickboxing: '++id, date, demo, uid',
+      calendarAdjustments: '++id, kind, demo, uid',
+      loadAdjustments: '++id, exerciseId, demo, uid',
+      suggestions: '++id, status, sessionId, createdAt, demo, uid',
+      outbox: '++n, table',
+      syncState: 'id',
+    });
+    this.use(changeTracking);
   }
 }
 

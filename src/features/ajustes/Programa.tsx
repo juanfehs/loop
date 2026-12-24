@@ -4,7 +4,7 @@ import { useOwnProgram, useProgram } from '../../app/context';
 import { db } from '../../data/db';
 import { shareOrDownload, stamp } from '../../data/dataio';
 import { clearUserFile, readOwnFile } from '../../data/userProgram';
-import { Section, Sheet, toast } from '../../ui/ui';
+import { attempt, Section, Sheet, toast } from '../../ui/ui';
 
 /** Qué programa usa este dispositivo: la plantilla ajustada en la bienvenida o un archivo propio. */
 export function TuPrograma() {
@@ -74,10 +74,12 @@ export function TuPrograma() {
       {hist && (
         <button
           className="btn-ghost w-full"
-          onClick={async () => {
-            await clearUserFile('history');
-            toast('Historial quitado de este dispositivo');
-          }}
+          onClick={() =>
+            attempt(async () => {
+              await clearUserFile('history');
+              toast('Historial quitado de este dispositivo');
+            })
+          }
         >
           Quitar el historial del ciclo 1
         </button>
@@ -89,11 +91,13 @@ export function TuPrograma() {
         </p>
         <button
           className="btn-primary w-full"
-          onClick={async () => {
-            await clearUserFile('program');
-            setAsk(false);
-            toast('Usando la plantilla');
-          }}
+          onClick={() =>
+            attempt(async () => {
+              await clearUserFile('program');
+              setAsk(false);
+              toast('Usando la plantilla');
+            })
+          }
         >
           Volver a la plantilla
         </button>

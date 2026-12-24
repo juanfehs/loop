@@ -2,7 +2,35 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/). UI strings are quoted in Spanish, as they appear in the app.
 
-## [0.16.0] - Unreleased
+## [0.17.0] - Unreleased
+
+Phase 1, part 1 of 3: the device gets ready for accounts. No network, and nothing changes for people without an account.
+
+### Added
+
+- **Safety copies**: before updating its database, importing, replacing, changing the program, or loading or deleting demo data, Loop saves a full copy on the device. If it cannot, it changes nothing and says so. **Copias de seguridad en este dispositivo** in Settings lists them, saves them to a file and goes back to one.
+- **Preview before "Fusionar"**: how many workouts, sets and days are added, updated, already there or left as they are.
+- "Guardar un respaldo primero" inside "Borrar todos mis datos".
+
+### Fixed
+
+- **"Fusionar" could overwrite workouts.** It matched rows by their internal number, so workout 12 of another phone replaced workout 12 here, even if they were different days. It now matches them by what they are, keeps the latest edit and repeats nothing.
+- Accepting the same suggestion on two phones and combining them no longer raises the load twice.
+- "Reemplazar" with a file without photos no longer deletes the photos.
+- Closing the share sheet without saving no longer counts as an export.
+
+### Changed
+
+- Database v4: only adds an index and two empty tables. No existing row is rewritten.
+- New and edited rows carry an identity that is the same on every device (`uid`) and the date of their last change (`updatedAt`).
+- "Reemplazar" and "Recuperar" wait until the workout in progress is finished.
+
+### Tests
+
+- Unit: updating a 0.16 database, a failed or incomplete copy, going back to a copy, change capture in the same transaction, and 25 pairs of phones that drift apart at random and are combined.
+- E2E: opening the app over a 0.16 database, and what the person sees when the copy fails.
+
+## [0.16.0] - 2026-12-24
 
 First version for other people to use Loop.
 

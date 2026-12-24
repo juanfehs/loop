@@ -1,6 +1,7 @@
 import { programSchema, type Program } from './programSchema';
 import { historySchema, type History } from './history';
 import { db, type UserFile } from './db';
+import { takeCopy } from './safety';
 
 /**
  * Programa e historial de cada persona.
@@ -38,10 +39,12 @@ export function parseHistory(json: unknown): History {
 }
 
 export async function saveUserFile(id: UserFile['id'], json: unknown, origin: UserFile['origin']) {
+  if (await db.files.get(id)) await takeCopy('programa', { photos: false });
   await db.files.put({ id, json, origin, updatedAt: Date.now() });
 }
 
 export async function clearUserFile(id: UserFile['id']) {
+  await takeCopy('programa', { photos: false });
   await db.files.delete(id);
 }
 

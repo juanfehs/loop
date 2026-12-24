@@ -4,7 +4,7 @@ import { isStandalone } from '../../app/InstallGuide';
 import { cycle1End } from '../../data/history';
 import { importCycle1, moveCycle1Start, undoCycle1Import } from '../../data/cycles';
 import { formatDateLong, isValidKey, isoWeekday } from '../../domain/dates';
-import { Section, Sheet, toast } from '../../ui/ui';
+import { attempt, Section, Sheet, toast } from '../../ui/ui';
 
 /** Lee un valor de longitud CSS tal como lo resuelve el navegador (env(), var()…). */
 function measure(css: string): number {
@@ -116,9 +116,11 @@ export function Ciclo1Ajustes() {
             disabled={!date || date === start}
             onClick={async () => {
               if (!isValidKey(date) || isoWeekday(date) !== 1) return toast('Elige un lunes');
-              await moveCycle1Start(c1.history, date);
-              setDate('');
-              toast('Fechas del ciclo 1 movidas');
+              await attempt(async () => {
+                await moveCycle1Start(c1.history, date);
+                setDate('');
+                toast('Fechas del ciclo 1 movidas');
+              });
             }}
           >
             Mover
@@ -132,10 +134,12 @@ export function Ciclo1Ajustes() {
       ) : (
         <button
           className="btn-primary w-full"
-          onClick={async () => {
-            const r = await importCycle1(c1.history, c1.program, today);
-            toast(`Ciclo 1 importado: ${r.sessions} sesiones`);
-          }}
+          onClick={() =>
+            attempt(async () => {
+              const r = await importCycle1(c1.history, c1.program, today);
+              toast(`Ciclo 1 importado: ${r.sessions} sesiones`);
+            })
+          }
         >
           Importar ciclo 1
         </button>
@@ -147,11 +151,13 @@ export function Ciclo1Ajustes() {
         </p>
         <button
           className="btn-primary w-full"
-          onClick={async () => {
-            await undoCycle1Import();
-            setConfirm(false);
-            toast('Importación deshecha');
-          }}
+          onClick={() =>
+            attempt(async () => {
+              await undoCycle1Import();
+              setConfirm(false);
+              toast('Importación deshecha');
+            })
+          }
         >
           Deshacer
         </button>

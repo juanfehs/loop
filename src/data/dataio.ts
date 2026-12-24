@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { db, type Photo, type Settings } from './db';
 import { fromB64, toB64 } from './crypto';
+import { writeVerbatim } from './changes';
+import { planMerge, type MergePlan, type Tables } from './merge';
+import { copyTables, openAsIs, takeCopy, type CopyInfo } from './safety';
 
 /** Tablas que viajan en una exportación (el registro de respaldos es del dispositivo y no viaja). */
 export const EXPORT_TABLES = [
@@ -75,26 +78,28 @@ async function photoOut(p: Photo) {
   return { ...rest, type: blob.type || 'image/jpeg', data: toB64(new Uint8Array(await blob.arrayBuffer())) };
 }
 
-export async function exportAll(opts: { includePhotos: boolean }): Promise<ExportFile> {
+async function exportFrom(rows: Tables, app: string, at: Date, photos: boolean): Promise<ExportFile> {
   const tables: Record<string, unknown[]> = {};
   for (const t of EXPORT_TABLES) {
-    if (t === 'photos') {
-      tables.photos = opts.includePhotos ? await Promise.all((await db.photos.toArray()).map(photoOut)) : [];
-      continue;
-    }
-    if (t === 'settings') {
-      tables.settings = (await db.settings.toArray()).map(stripSecrets);
-      continue;
-    }
-    tables[t] = await db.table(t).toArray();
+    const r = rows[t];
+    // A table the database did not have yet is left out, so importing the file does not empty it.
+    if (!r) continue;
+    if (t === 'photos')
+      tables.photos = photos ? await Promise.all((r as unknown as Photo[]).map(photoOut)) : [];
+    else if (t === 'settings') tables.settings = (r as unknown as Settings[]).map(stripSecrets);
+    else tables[t] = r;
   }
   return {
     schema: EXPORT_SCHEMA,
-    exportedAt: new Date().toString(),
-    app: __APP_VERSION__,
-    includesPhotos: opts.includePhotos,
+    exportedAt: at.toString(),
+    app,
+    includesPhotos: photos,
     tables: tables as ExportFile['tables'],
   };
+}
+
+export async function exportAll(opts: { includePhotos: boolean }): Promise<ExportFile> {
+  return exportFrom(await readDevice(), __APP_VERSION__, new Date(), opts.includePhotos);
 }
 
 export function parseExport(json: unknown): ExportFile {
@@ -108,30 +113,168 @@ export function parseExport(json: unknown): ExportFile {
   return r.data;
 }
 
-export async function importAll(file: ExportFile, mode: 'merge' | 'replace') {
-  const current = await db.settings.get('main');
-  const tables = EXPORT_TABLES.filter((t) => t !== 'settings');
-  await db.transaction('rw', [...EXPORT_TABLES.map((t) => db.table(t))], async () => {
-    // Una exportación de antes de 0.16 no trae "files": reemplazar no borra el programa que ya tienes.
-    if (mode === 'replace')
-      for (const t of tables) if (t !== 'files' || file.tables.files) await db.table(t).clear();
-    for (const t of tables) {
-      const rows = (file.tables[t] ?? []) as Record<string, unknown>[];
-      if (!rows.length) continue;
-      if (t === 'photos') {
-        const photos = rows.map(({ data, type, ...rest }) => ({
-          ...rest,
-          blob: new Blob([fromB64(String(data))], { type: String(type) }),
-        }));
-        await db.photos.bulkPut(photos as unknown as Photo[]);
-      } else await db.table(t).bulkPut(rows);
-    }
-    const s = file.tables.settings?.[0] as Settings | undefined;
-    if (s && (mode === 'replace' || !current)) {
-      // La conexión con GitHub es del dispositivo: se conserva la actual.
-      await db.settings.put({ ...s, backup: { ...s.backup, ...(current?.backup ?? {}) } });
-    }
+type Row = Record<string, unknown>;
+
+/** Rows of the file as they are stored: photos go back from text to image. */
+function rowsOf(file: ExportFile): Tables {
+  const tables = { ...file.tables } as Tables;
+  if (tables.photos)
+    tables.photos = tables.photos.map(({ data, type, ...rest }) => ({
+      ...rest,
+      blob: new Blob([fromB64(String(data))], { type: String(type) }),
+    }));
+  return tables;
+}
+
+async function readDevice(): Promise<Tables> {
+  const out: Tables = {};
+  for (const t of EXPORT_TABLES) out[t] = (await db.table(t).toArray()) as Row[];
+  return out;
+}
+
+/** What "Fusionar" would do with this file, without doing it. */
+export async function previewMerge(file: ExportFile): Promise<MergePlan['tally']> {
+  const rows = rowsOf(file);
+  return db
+    .transaction(
+      'r',
+      EXPORT_TABLES.map((t) => db.table(t)),
+      async () => planMerge(await readDevice(), rows),
+    )
+    .then((p) => p.tally);
+}
+
+/**
+ * Brings a file in. First it saves a safety copy; if it cannot, nothing changes.
+ * - `merge`: adds what is missing and never repeats or deletes anything (see `merge.ts`).
+ * - `replace`: the device ends up with what the file has.
+ */
+export async function importAll(
+  file: ExportFile,
+  mode: 'merge' | 'replace',
+): Promise<MergePlan['tally'] | undefined> {
+  const rows = rowsOf(file);
+  // Photos are only in the copy when they can change: merging never touches the ones already here.
+  await takeCopy(mode === 'merge' ? 'importar' : 'reemplazar', {
+    photos: mode === 'replace' && file.includesPhotos,
   });
+  if (mode === 'merge') return mergeInto(rows);
+  await replaceWith(rows, file.includesPhotos);
+  return undefined;
+}
+
+async function replaceWith(rows: Tables, withPhotos: boolean) {
+  await db.transaction('rw', [...EXPORT_TABLES.map((t) => db.table(t))], async (tx) => {
+    writeVerbatim(tx);
+    const current = await db.settings.get('main');
+    for (const t of EXPORT_TABLES) {
+      if (t === 'settings') continue;
+      // What the file does not carry stays: the program (exports before 0.16) and the photos.
+      if (t === 'files' && !rows.files) continue;
+      if (t === 'photos' && !withPhotos) continue;
+      await db.table(t).clear();
+      if (rows[t]?.length) await db.table(t).bulkPut(rows[t]!);
+    }
+    const s = rows.settings?.[0] as unknown as Settings | undefined;
+    // La conexión con GitHub es del dispositivo: se conserva la actual.
+    if (s) await db.settings.put({ ...s, backup: { ...s.backup, ...(current?.backup ?? {}) } });
+  });
+}
+
+async function mergeInto(rows: Tables): Promise<MergePlan['tally']> {
+  return db.transaction('rw', [...EXPORT_TABLES.map((t) => db.table(t))], async (tx) => {
+    writeVerbatim(tx);
+    const plan = planMerge(await readDevice(), rows);
+    const ref = (t: string, v: unknown) =>
+      v === undefined || v === null ? undefined : plan.ids[t]?.get(v as number);
+    /** Points a row of the file at this device's rows. A reference that did not come in is dropped. */
+    const here = (row: Row): Row => {
+      const out = { ...row };
+      for (const [k, t] of Object.entries(REF_TABLES)) {
+        if (!(k in out)) continue;
+        const v = ref(t, out[k]);
+        if (v === undefined) delete out[k];
+        else out[k] = v;
+      }
+      return out;
+    };
+    // In this order, each row finds the ones it points to already written.
+    for (const t of MERGE_ORDER) {
+      const table = db.table(t);
+      const adds = plan.adds[t] ?? [];
+      if (table.schema.primKey.auto) {
+        const ids = (await table.bulkAdd(
+          adds.map((r) => {
+            const { id: _, ...rest } = here(r);
+            return rest;
+          }),
+          { allKeys: true },
+        )) as number[];
+        const map = (plan.ids[t] ??= new Map());
+        adds.forEach((r, i) => map.set(r.id as number, ids[i]));
+      } else if (adds.length) await table.bulkAdd(adds);
+      for (const { id: key, row } of plan.puts[t] ?? [])
+        await table.put(table.schema.primKey.auto ? { ...here(row), id: key } : row);
+    }
+    // An adjustment and its suggestion point at each other: this closes the loop.
+    for (const r of plan.adds.loadAdjustments ?? []) {
+      const suggestionId = ref('suggestions', r.suggestionId);
+      if (suggestionId !== undefined)
+        await db.loadAdjustments.update(plan.ids.loadAdjustments.get(r.id as number)!, { suggestionId });
+    }
+    return plan.tally;
+  });
+}
+
+const REF_TABLES = {
+  sessionId: 'sessions',
+  foodId: 'foods',
+  loadAdjustmentId: 'loadAdjustments',
+  calendarAdjustmentId: 'calendarAdjustments',
+  suggestionId: 'suggestions',
+} as const;
+const MERGE_ORDER: ExportTable[] = [
+  'settings',
+  'cycles',
+  'files',
+  'sessions',
+  'sets',
+  'foods',
+  'foodEntries',
+  'kickboxing',
+  'calendarAdjustments',
+  'loadAdjustments',
+  'suggestions',
+  'dailyLogs',
+  'checkins',
+  'photos',
+];
+
+/* ---------------- Copias de seguridad ---------------- */
+
+/** A safety copy as a normal export file, to save it outside the app. */
+export async function exportCopy(info: CopyInfo): Promise<ExportFile> {
+  return exportFrom(await copyTables(info.id!), info.app, new Date(info.at), !info.photosLeftOut);
+}
+
+/** The data of a database as it is, without updating it (for when the copy before an update fails). */
+export async function exportAsIs(): Promise<ExportFile | null> {
+  const raw = await openAsIs();
+  if (!raw) return null;
+  try {
+    const tables: Tables = {};
+    for (const t of raw.tables) tables[t.name] = await t.toArray();
+    return await exportFrom(tables, __APP_VERSION__, new Date(), true);
+  } finally {
+    raw.close();
+  }
+}
+
+/** Goes back to a copy. Takes another one first, so going back can be undone. */
+export async function restoreCopy(info: CopyInfo) {
+  const rows = await copyTables(info.id!);
+  await takeCopy('recuperar', { photos: !info.photosLeftOut });
+  await replaceWith(rows, !info.photosLeftOut);
 }
 
 export function counts(file: ExportFile) {
@@ -231,20 +374,27 @@ export function download(name: string, content: string | Blob, type = 'applicati
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Intenta compartir el archivo (hoja de iOS: "Guardar en Archivos"); si no se puede, descarga. */
-export async function shareOrDownload(name: string, content: string, type: string) {
+/**
+ * Intenta compartir el archivo (hoja de iOS: "Guardar en Archivos"); si no se puede, descarga.
+ * Devuelve false si la persona cerró la hoja sin guardarlo.
+ */
+export async function shareOrDownload(name: string, content: string, type: string): Promise<boolean> {
   const file = new File([content], name, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare?.({ files: [file] })) {
     try {
       await nav.share({ files: [file], title: name });
-      return;
+      return true;
     } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
+      if ((e as Error).name === 'AbortError') return false;
     }
   }
   download(name, file, type);
+  return true;
 }
+
+export const saveExportFile = (file: ExportFile, name = 'loop-export') =>
+  shareOrDownload(`${name}-${stamp()}.json`, JSON.stringify(file), 'application/json');
 
 export function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');

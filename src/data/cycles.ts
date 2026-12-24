@@ -3,6 +3,8 @@ import type { DayId, Program } from './programSchema';
 import { cycle1Days, cycle1End, type History } from './history';
 import { C1, C2, cycleOf, isReal, isUnverifiedC1, sourceOf } from './sources';
 import { setE1rm } from './repo';
+import { cycle1SessionUid, setUid } from './identity';
+import { takeCopy } from './safety';
 import { effectiveRows } from '../domain/program';
 import { addDays, diffDays, type DayKey } from '../domain/dates';
 
@@ -54,6 +56,7 @@ export async function importCycle1(
   fallbackBw = 81,
 ): Promise<{ sessions: number; sets: number; bodyMetrics: number; lifts: number }> {
   const res = { sessions: 0, sets: 0, bodyMetrics: 0, lifts: 0 };
+  await takeCopy('ciclo1', { photos: false });
   await db.transaction('rw', [db.cycles, db.sessions, db.sets, db.dailyLogs], async () => {
     const existingCycle = await db.cycles.get(C1);
     const start = existingCycle?.startDate ?? h.cycle.startDate;
@@ -98,6 +101,8 @@ export async function importCycle1(
         endedAt: noon(d.date),
         cycleId: C1,
         source: 'plan_importado',
+        // Importing the same history on two devices must give the same sessions, not copies of them.
+        uid: cycle1SessionUid(d.week, d.day),
       });
       res.sessions++;
       const bw = bodyweightNear(daily, d.date, fallbackBw);
@@ -116,6 +121,7 @@ export async function importCycle1(
           }
       }
       for (const s of sets) s.e1rm = s.kg !== null && s.kg !== undefined && s.reps ? setE1rm(s) : null;
+      for (const s of sets) s.uid = setUid(cycle1SessionUid(d.week, d.day), s);
       await db.sets.bulkAdd(sets);
       res.sets += sets.length;
     }
@@ -151,6 +157,7 @@ export async function importCycle1(
         source: 'reportado',
       };
       set.e1rm = l.reps ? setE1rm(set) : null;
+      set.uid = setUid(s.uid ?? cycle1SessionUid(s.week, s.day), set);
       await db.sets.add(set);
       res.lifts++;
     }
@@ -200,6 +207,7 @@ export function planSets(
 
 /** Deshace la importación: borra solo lo importado (nunca lo registrado en la app). */
 export async function undoCycle1Import() {
+  await takeCopy('ciclo1', { photos: false });
   await db.transaction('rw', [db.cycles, db.sessions, db.sets, db.dailyLogs], async () => {
     const sessions = await db.sessions.where('cycleId').equals(C1).toArray();
     const imported = sessions.filter((s) => s.source !== 'registrado');
@@ -213,7 +221,8 @@ export async function undoCycle1Import() {
     // Si el usuario agregó algo a ese día, se conserva y solo se quita la marca de importado.
     for (const d of logs) {
       const own = Object.keys(d).filter(
-        (k) => !['date', 'weightKg', 'fatPct', 'fatMethod', 'approx', 'importedFrom'].includes(k),
+        (k) =>
+          !['date', 'weightKg', 'fatPct', 'fatMethod', 'approx', 'importedFrom', 'updatedAt'].includes(k),
       );
       if (own.length) await db.dailyLogs.put({ ...d, approx: undefined, importedFrom: undefined });
       else await db.dailyLogs.delete(d.date);
@@ -226,6 +235,7 @@ export async function undoCycle1Import() {
 
 /** Mueve la fecha de inicio del ciclo 1: desplaza todas sus sesiones y series. */
 export async function moveCycle1Start(h: History, newStart: DayKey) {
+  await takeCopy('ciclo1', { photos: false });
   await db.transaction('rw', [db.cycles, db.sessions, db.sets], async () => {
     const c = await db.cycles.get(C1);
     const cur = c?.startDate ?? h.cycle.startDate;

@@ -42,6 +42,8 @@ This repository is public.
 ## Rules that protect people's data and trust
 
 - Dexie changes only add. Never delete, overwrite or reset what is on a device; deleting is always a user action with confirmation and undo.
+- Anything that touches many rows calls `takeCopy` (`src/data/safety.ts`) first and stops if it fails. Raising `DB_VERSION` makes a copy on its own.
+- Match rows from another device by identity (`src/data/identity.ts`), never by numeric id. Restores and imports use `writeVerbatim`.
 - Estimated data (`plan_importado`) never counts for records, findings or adherence: use `isReal`.
 - Safe areas come from `env()` through `--sat` and `--sab`, never fixed pixels.
 - Local dates never go through `toISOString()`. Timers use timestamps, not `setInterval` counts. Never reload the app during a workout.

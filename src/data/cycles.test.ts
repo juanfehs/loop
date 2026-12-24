@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import Dexie from 'dexie';
 import { programSchema } from './programSchema';
-import { db, LoopDB, TABLES } from './db';
+import { db, DB_VERSION, LoopDB, TABLES } from './db';
 import { buildCycle1Program, cycle1Days, historySchema, untranslatedNotes } from './history';
 import { confirmRow, correctRow, importCycle1, moveCycle1Start, undoCycle1Import } from './cycles';
 import { C1, isReal } from './sources';
@@ -102,7 +102,12 @@ describe('importación del ciclo 1', () => {
     const m = history.reported.bodyMetrics[0];
     await db.dailyLogs.put({ date: m.date, weightKg: 90, sleepH: 8 });
     await importCycle1(history, p1, AFTER);
-    expect(await db.dailyLogs.get(m.date)).toEqual({ date: m.date, weightKg: 90, sleepH: 8 });
+    expect(await db.dailyLogs.get(m.date)).toEqual({
+      date: m.date,
+      weightKg: 90,
+      sleepH: 8,
+      updatedAt: expect.any(Number),
+    });
   });
 
   it('confirmar y corregir pasan las series a confirmadas', async () => {
@@ -145,7 +150,9 @@ describe('importación del ciclo 1', () => {
     await undoCycle1Import();
     expect(await db.sessions.count()).toBe(1);
     expect(await db.sets.count()).toBe(1);
-    expect(await db.dailyLogs.toArray()).toEqual([{ date: '2026-11-03', weightKg: 82 }]);
+    expect(await db.dailyLogs.toArray()).toEqual([
+      { date: '2026-11-03', weightKg: 82, updatedAt: expect.any(Number) },
+    ]);
     expect(await db.cycles.count()).toBe(0);
   });
 
@@ -211,7 +218,7 @@ describe('migración de v0.6.0 (Dexie v1) a v0.7.0', () => {
 
     const neu = new LoopDB(name);
     await neu.open();
-    expect(neu.verno).toBe(3);
+    expect(neu.verno).toBe(DB_VERSION);
     expect(await neu.settings.toArray()).toEqual(fixture.settings);
     expect(await neu.sessions.toArray()).toEqual([
       { ...fixture.sessions[0], cycleId: 'macrociclo-2', source: 'registrado' },
