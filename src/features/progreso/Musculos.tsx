@@ -175,7 +175,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
           ))}
         </div>
         {/* Sin elegir, lo que dice el mapa; con un músculo bajo el dedo o elegido, el suyo. Mide lo mismo. */}
-        <div className="flex min-h-[92px] items-start justify-between gap-3">
+        <div className="relative flex min-h-[92px] items-start justify-between gap-3">
           {seen ? (
             <div key={seen} className="fade-in min-w-0 flex-1" aria-live="polite">
               <p className="metric-label">{MUSCLE_NAMES[seen]}</p>
@@ -207,7 +207,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
           )}
           {pick && (
             <button
-              className="-mr-1 -mt-3 flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-accent-text"
+              className="absolute -right-1 -top-3 flex min-h-[44px] items-center gap-1 text-sm font-semibold text-accent-text"
               onClick={() => setSel(pick)}
             >
               Ver detalle <Icon name="next" size={16} />
