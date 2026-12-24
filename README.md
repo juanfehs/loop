@@ -52,13 +52,21 @@ Open http://localhost:5173/loop/.
 | `npm run e2e`   | E2E with Playwright on iPhone 13 (WebKit) + axe; on Windows use `$env:E2E_BROWSER='chromium'` |
 | `npm run icons` | Regenerates the PNG icons from the SVGs                                                       |
 
-## Deploy
+## Test and deploy
 
-Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm run check`, WebKit e2e, build and publish to GitHub Pages. If anything fails, nothing is published.
+Everything runs in GitHub Actions, so no personal computer is needed:
+
+- [`ci.yml`](.github/workflows/ci.yml): on every pull request, `npm run check`, WebKit e2e and the clean build. It uses made-up data and no secrets.
+- [`deploy.yml`](.github/workflows/deploy.yml): every push to `main` repeats CI and publishes to GitHub Pages. If anything fails, nothing is published.
+- [`cloud-session.yml`](.github/workflows/cloud-session.yml): rehearses a Claude Code cloud session from a clean clone.
+
+To work from the cloud, open the repository in [Claude Code on the web](https://claude.ai/code). [CLAUDE.md](CLAUDE.md) has the commands and the rules.
 
 The "Enviar comentarios" button in Settings appears only when the repository variable `FEEDBACK_EMAIL` is set; the address is then visible in the published app.
 
 ## Encrypted backup
+
+Own programs and histories never go in this repository. The owner's are in the private `loop-data` repository, encrypted with SOPS and age.
 
 Optional, to a **private** `loop-data` repository with a fine-grained token (only _Contents: Read and write_ on that repository). Data is encrypted on the device with AES-GCM 256 and PBKDF2-SHA-256 (600,000 iterations). Step-by-step instructions are in the app's Guide (chapter "Respaldo cifrado en GitHub").
 

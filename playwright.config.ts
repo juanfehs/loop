@@ -5,7 +5,9 @@ import { defineConfig, devices } from '@playwright/test';
  * El build de pruebas se hace con VITE_SIM=1 para poder simular el iPhone 17 Pro (?sim=iphone17pro);
  * el build que se publica se vuelve a generar sin esa variable (ver .github/workflows/deploy.yml).
  */
-const browserName = (process.env.E2E_BROWSER as 'webkit' | 'chromium' | undefined) ?? 'webkit';
+const cloudChrome = process.env.CLAUDE_CODE_REMOTE === 'true' ? process.env.CHROME_PATH : undefined;
+const browserName =
+  (process.env.E2E_BROWSER as 'webkit' | 'chromium' | undefined) ?? (cloudChrome ? 'chromium' : 'webkit');
 
 export default defineConfig({
   testDir: 'e2e',
@@ -19,6 +21,8 @@ export default defineConfig({
     locale: 'es-CO',
     serviceWorkers: 'allow',
     trace: 'retain-on-failure',
+    // En Claude Code en la nube se usa el Chrome ya instalado: allí no se descargan los de Playwright.
+    launchOptions: cloudChrome && browserName === 'chromium' ? { executablePath: cloudChrome } : {},
   },
   // WebKit en CI (Linux). En local se puede usar Chromium con E2E_BROWSER=chromium (WebKit en Windows es inestable).
   projects: [
