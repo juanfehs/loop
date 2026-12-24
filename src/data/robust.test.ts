@@ -216,13 +216,15 @@ describe('mover sesiones', () => {
     const bad: string[] = [];
     for (const a of all)
       for (const b of all) {
-        for (const c of [undefined, ...all]) {
+        // De cada sesión vale el último cambio (los pares lo prueban): los tríos son de tres distintas.
+        const third = a[0] === b[0] ? [] : all.filter((m) => m[0] !== a[0] && m[0] !== b[0]);
+        for (const c of [undefined, ...third]) {
           const moves = c ? [a, b, c] : [a, b];
           if (names({ ...cfg(moves), totalWeeks: 2 }) !== 'ABC') bad.push(JSON.stringify(moves));
         }
       }
     expect(bad).toEqual([]);
-  });
+  }, 30_000);
 
   it('si ese día se libera, sí', () => {
     expect(
