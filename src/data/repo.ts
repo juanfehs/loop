@@ -324,24 +324,43 @@ export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>)
   return e1rm(load, s.reps ?? 0, s.rir ?? 0);
 }
 
-export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }) {
-  if (!set.cycleId) {
-    // Al corregir una serie se conserva su ciclo y su origen (antes se perdían y pasaba al ciclo 2).
-    const prev = set.id ? await db.sets.get(set.id) : undefined;
-    const s = prev?.cycleId ? undefined : await db.sessions.get(set.sessionId);
-    set = {
-      ...set,
-      cycleId: prev?.cycleId ?? (s ? cycleOf(s) : C2),
-      source: set.source ?? prev?.source ?? 'registrado',
-    };
-  }
-  // Sin equipo: el kg es el de la mochila, no una carga de gimnasio; un 1RM estimado no tendría sentido.
-  const e = set.cycleId === SE ? null : setE1rm(set);
-  if (set.id) {
-    await db.sets.put({ ...set, id: set.id, e1rm: e });
-    return set.id;
-  }
-  return db.sets.add({ ...set, e1rm: e });
+/**
+ * Guarda una serie. Cada lugar de la sesión (ejercicio y número de serie) tiene una sola: dos toques
+ * seguidos llegan antes de que la pantalla se entere del primero, y sin esto la serie quedaba repetida.
+ * Con keepExisting (el toque de «como planeada») gana la que ya está: puede tener el peso real.
+ */
+export async function saveSet(
+  set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number },
+  { keepExisting = false }: { keepExisting?: boolean } = {},
+): Promise<number> {
+  return db.transaction('rw', [db.sets, db.sessions], async () => {
+    // toArray y no un filtro de Dexie: el filtro lee fila por fila y en WebKit más que duplicaba la espera.
+    const prev = set.id
+      ? await db.sets.get(set.id)
+      : (await db.sets.where('sessionId').equals(set.sessionId).toArray()).find(
+          (x) => x.rowIndex === set.rowIndex && x.setIndex === set.setIndex,
+        );
+    if (prev && !set.id) {
+      if (keepExisting) return prev.id!;
+      set = { ...set, id: prev.id, ts: prev.ts };
+    }
+    if (!set.cycleId) {
+      // Al corregir una serie se conserva su ciclo y su origen (antes se perdían y pasaba al ciclo 2).
+      const s = prev?.cycleId ? undefined : await db.sessions.get(set.sessionId);
+      set = {
+        ...set,
+        cycleId: prev?.cycleId ?? (s ? cycleOf(s) : C2),
+        source: set.source ?? prev?.source ?? 'registrado',
+      };
+    }
+    // Sin equipo: el kg es el de la mochila, no una carga de gimnasio; un 1RM estimado no tendría sentido.
+    const e = set.cycleId === SE ? null : setE1rm(set);
+    if (set.id) {
+      await db.sets.put({ ...set, id: set.id, e1rm: e });
+      return set.id;
+    }
+    return db.sets.add({ ...set, e1rm: e });
+  });
 }
 
 /** Última carga usada en un ejercicio (para pre-llenar accesorios). Respeta sugerencias aceptadas. */
