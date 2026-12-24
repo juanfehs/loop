@@ -33,7 +33,7 @@ export default defineConfig({
   build: { target: 'es2020', sourcemap: false },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts'],
     setupFiles: ['./vitest.setup.ts'],
     env: { TZ: 'America/Bogota' },
   },

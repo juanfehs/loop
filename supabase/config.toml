@@ -1,0 +1,24 @@
+# Local Supabase, only for the tests in GitHub Actions. The real project is set up in its dashboard:
+# see docs/server.md. Do not run `supabase config push`: the settings below are looser on purpose.
+project_id = "loop"
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173/loop/"
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+# Lets a test sign in without Google. In the real project email is off.
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/public/hook_before_user_created"

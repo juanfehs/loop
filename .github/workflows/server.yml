@@ -1,0 +1,77 @@
+name: Server
+
+# The database of the accounts (supabase/). Pull requests test it on a local Supabase, with no secrets.
+# On main, after the tests, new migrations wait for the owner's approval in the `supabase` environment.
+on:
+  pull_request:
+    paths: ['supabase/**', 'src/data/changes.ts', '.github/workflows/server.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+
+env:
+  SUPABASE_CLI: 3.8.0
+  SUPABASE_TELEMETRY_DISABLED: 1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SERVER_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI }}
+      - run: npm ci
+      - name: Start a local Supabase with the migrations
+        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Check the functions
+        run: supabase db lint --schema public,private --level warning --fail-on warning
+      - name: Same tests as `npm run check`, on the real thing, and through the API
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/local.env"
+          cut -d= -f1 "$RUNNER_TEMP/local.env"
+          set -a; . "$RUNNER_TEMP/local.env"; set +a
+          export SUPABASE_URL="$API_URL"
+          export SUPABASE_PUBLIC_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          export SUPABASE_SECRET_KEY="${SECRET_KEY:-$SERVICE_ROLE_KEY}"
+          npx vitest run supabase/tests --testTimeout=60000
+      - name: A backup can be restored
+        run: |
+          export SUPABASE_DB_URL="$SERVER_DB_URL"
+          bash supabase/backup/dump.sh "$RUNNER_TEMP/copy"
+          cat "$RUNNER_TEMP/copy/counts.tsv"
+          ! bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+          supabase db reset
+          bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+
+  migrate:
+    needs: test
+    # Without this variable there is no project yet: nothing to do.
+    if: github.ref == 'refs/heads/main' && vars.SUPABASE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment: supabase
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI }}
+      - name: There is a recent backup, or nothing to lose yet
+        run: bash supabase/backup/recent.sh
+      - run: supabase db push --yes --remote="$SUPABASE_DB_URL"
+      - run: supabase migration list --remote="$SUPABASE_DB_URL"
