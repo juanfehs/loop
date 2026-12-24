@@ -210,37 +210,40 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     row: EffectiveRow,
     setIndex: number,
     v: Planned & { broken?: boolean },
-    existing?: SetLog,
+    { existing, asPlanned = false }: { existing?: SetLog; asPlanned?: boolean } = {},
   ) => {
     unlockAudio();
     const exId = exIdOf(row);
     const ex = program.exercises[exId];
     const isBw = ex.bodyweightLoad || row.load.type === 'bw_plus';
-    await saveSet({
-      id: existing?.id,
-      sessionId: session.id!,
-      date: session.date,
-      week: session.week,
-      exerciseId: exId,
-      plannedExerciseId: exId !== row.exerciseId ? row.exerciseId : undefined,
-      rowIndex: row.index,
-      setIndex,
-      role: row.role,
-      targetReps: row.repsMin,
-      targetRepsMax: row.repsMax,
-      targetKg: row.plannedKg,
-      targetRir: row.rirTarget,
-      reps: v.reps ?? null,
-      kg: v.kg ?? null,
-      bodyweightKg: isBw ? Math.round(bw * 10) / 10 : undefined,
-      rir: v.rir ?? null,
-      seconds: v.seconds ?? null,
-      meters: v.meters ?? null,
-      broken: v.broken,
-      extra: setIndex >= row.sets || undefined,
-      // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
-      ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
-    });
+    await saveSet(
+      {
+        id: existing?.id,
+        sessionId: session.id!,
+        date: session.date,
+        week: session.week,
+        exerciseId: exId,
+        plannedExerciseId: exId !== row.exerciseId ? row.exerciseId : undefined,
+        rowIndex: row.index,
+        setIndex,
+        role: row.role,
+        targetReps: row.repsMin,
+        targetRepsMax: row.repsMax,
+        targetKg: row.plannedKg,
+        targetRir: row.rirTarget,
+        reps: v.reps ?? null,
+        kg: v.kg ?? null,
+        bodyweightKg: isBw ? Math.round(bw * 10) / 10 : undefined,
+        rir: v.rir ?? null,
+        seconds: v.seconds ?? null,
+        meters: v.meters ?? null,
+        broken: v.broken,
+        extra: setIndex >= row.sets || undefined,
+        // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
+        ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
+      },
+      { keepExisting: asPlanned },
+    );
     if (existing || edit) return;
     const idx = allSlots.findIndex((sl) => sl.rowIndex === row.index && sl.setIndex === setIndex);
     const next = [...allSlots.slice(idx + 1), ...allSlots.slice(0, idx)].find(
@@ -557,7 +560,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                                   : `Registrar serie ${pos + 1} como planeada`
                               }
                               aria-pressed={!!done}
-                              onClick={() => (done ? setEditing({ row: ri, set: si }) : log(row, si, p))}
+                              onClick={() =>
+                                done ? setEditing({ row: ri, set: si }) : log(row, si, p, { asPlanned: true })
+                              }
                             >
                               <Icon name="check" />
                             </button>
@@ -675,7 +680,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           existing={setAt(editing.row, editing.set)}
           onClose={() => setEditing(null)}
           onSave={async (v) => {
-            await log(rows[editing.row], editing.set, v, setAt(editing.row, editing.set));
+            await log(rows[editing.row], editing.set, v, {
+              existing: setAt(editing.row, editing.set),
+            });
             setEditing(null);
           }}
         />

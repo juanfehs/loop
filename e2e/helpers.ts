@@ -68,3 +68,14 @@ export async function dismissOverlays(page: Page) {
       await b.first().click();
   }
 }
+
+/** Registra las series que faltan, de a una y esperando a que la pantalla marque cada una. Devuelve cuántas. */
+export async function logPlannedSets(page: Page) {
+  const pending = page.getByRole('button', { name: /como planeada$/ });
+  const left = await pending.count();
+  for (let n = left; n > 0; n--) {
+    await pending.first().dispatchEvent('click');
+    await expect(pending).toHaveCount(n - 1);
+  }
+  return left;
+}

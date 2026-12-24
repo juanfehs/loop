@@ -2,7 +2,17 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/). UI strings are quoted in Spanish, as they appear in the app.
 
-## [0.17.0] - Unreleased
+## [0.17.1] - Unreleased
+
+### Fixed
+
+- **Two quick taps could save a set twice.** If the second tap arrived before the screen marked the set, Loop added another row, which counted twice in volume. Each set of a workout now has one row: tapping "como planeada" again changes nothing, and saving from the sheet corrects the set that is there. Sets that were already repeated are left as they are.
+
+### Tests
+
+- Unit and end-to-end tests for bursts of taps. The offline workout test now waits for each set and checks the exact number saved.
+
+## [0.17.0] - 2026-12-24
 
 Phase 1, part 1 of 3: the device gets ready for accounts. No network, and nothing changes for people without an account.
 

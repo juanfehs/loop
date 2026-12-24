@@ -6,6 +6,7 @@ import {
   W5_MONDAY,
   waitForServiceWorker,
   importExampleHistory,
+  logPlannedSets,
 } from './helpers';
 
 test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras recargar', async ({
@@ -31,14 +32,7 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
   await expect(page.getByRole('button', { name: 'Serie 1 registrada' }).first()).toBeVisible();
 
   // Todas las demás series con un toque cada una.
-  const pending = page.getByRole('button', { name: /como planeada$/ });
-  for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
-    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
-    await pending
-      .first()
-      .dispatchEvent('click', undefined, { timeout: 2000 })
-      .catch(() => {});
-  await expect(pending).toHaveCount(0);
+  const left = await logPlannedSets(page);
 
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
   await page
@@ -66,7 +60,37 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
     return { sessions, sets: sets.length };
   });
   expect(saved.sessions).toEqual([expect.objectContaining({ week: 5, day: 'A', status: 'done', rpe: 8 })]);
-  expect(saved.sets).toBeGreaterThan(15);
+  expect(left).toBeGreaterThan(15);
+  expect(saved.sets).toBe(left + 1);
+});
+
+test('dos toques seguidos en una serie la guardan una sola vez', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/entreno/hoy');
+  await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  const pending = page.getByRole('button', { name: /como planeada$/ });
+  await expect(pending.first()).toBeVisible();
+  const total = await pending.count();
+  // Los dos toques llegan antes de que la pantalla marque la serie, como en un teléfono trabado.
+  await pending.first().evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(pending).toHaveCount(total - 1);
+  await expect(page.getByText(new RegExp(`(^|\\D)1/${total} series`)).first()).toBeVisible();
+  const rows = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res) => {
+      const req = indexedDB.open('loop');
+      req.onsuccess = () => res(req.result);
+    });
+    return new Promise<number>((res) => {
+      const r = db.transaction('sets').objectStore('sets').count();
+      r.onsuccess = () => res(r.result);
+    });
+  });
+  expect(rows).toBe(1);
 });
 
 test('el temporizador marca bien tras 60 s en segundo plano', async ({ page }) => {
@@ -261,13 +285,7 @@ test('series extra durante el entreno y editar la sesión ya terminada', async (
   ).toBeVisible();
   await expect(page.getByText(/\+ 1 extra/).first()).toBeVisible();
 
-  const pending = page.getByRole('button', { name: /como planeada$/ });
-  for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
-    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
-    await pending
-      .first()
-      .dispatchEvent('click', undefined, { timeout: 2000 })
-      .catch(() => {});
+  await logPlannedSets(page);
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
   await page
     .getByRole('group', { name: 'RPE de la sesión' })
