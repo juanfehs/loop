@@ -119,7 +119,7 @@ Log of decisions and deviations from the specification, with the reason for each
 - Today (December 4) is Friday of week 17: sessions dated on or after the import are not created, and today's is logged for real (`registrado`). In preseason, if there is a cycle 1 session that day, Today shows it and says below how many days remain until cycle 2.
 - Cycle 1 uses the same Plan session view and the same workout mode; it uses **cycle 2 warm-ups** because the history has none. Its sessions do not generate load suggestions for cycle 2.
 - Ranges take the lower value; RIR = 10 − higher RPE; no RPE, no RIR. `auto`, `bodyweight` and `none` count toward volume but give no e1RM or records.
-- To be confirmed: incline press weeks 10-17 and military press every week (except week 14's incline, which uses the reported 82.5 kg × 5).
+- To be confirmed: incline press weeks 10-17 and military press every week (except week 14's incline, which uses the reported mark).
 - Marks without reps: shown as "kg (reps sin registrar)" with a button to complete them; once completed, the e1RM is computed with RIR 0. For the pull-up, the body weight closest to the date is used.
 - **Findings, weekly review and adherence use cycle 2 data only.** This is stricter than the specification (which allowed reported and confirmed cycle 1 data): cycle 1 sessions have no real RPE or duration, and mixing them would give misleading findings. Records and charts do use reported and confirmed cycle 1 data.
 - Found in the history (not changed): 3 of the 5 reported marks have no reps (squat 130 kg, pull-up +30 kg, hip thrust 150 kg, week 7); the December 3 measurement has no body fat; Day B of week 9 is optional and counts as one of the 51 sessions.
@@ -403,7 +403,7 @@ Request: analyze progress and add a no-equipment routine option "for this Decemb
 
 - **A separate program ("Sin equipo", `cycleId: 'sin-equipo'`)**, built in code (`src/data/sinEquipo.ts`), not a change to cycle 2: `programa_macrociclo2.json` is not touched. It reuses the full workout mode (timer, supersets, substitute, extra sets, edit and discard) by giving `ProgramScope` this program when the session is a no-equipment one.
 - **4 weeks, 3 days (A, B, C)**, because from December 21 to January 17 there are exactly 4 weeks before cycle 2. The week counts from the Monday of the first no-equipment session, capped at 4; if 21 or more days pass without one, the block returns to week 1.
-- **Content**: each day combines push, pull, legs, arms and some power (jumps and shadowboxing at the start or end, never to failure, for kickboxing). Weekly volume in week 2: chest 9, back 10, biceps 10.5, triceps 13.5, quads 6, hamstrings 7.5, glutes 10.5 (more in weeks 3 and 4). Legs are the hardest to load without weights: unilateral work, Nordic curls, a backpack and RIR 1-2 (not to failure, because of muscle soreness and the right knee).
+- **Content**: each day combines push, pull, legs, arms and some power (jumps and shadowboxing at the start or end, never to failure, for kickboxing). Weekly volume in week 2: chest 9, back 10, biceps 10.5, triceps 13.5, quads 6, hamstrings 7.5, glutes 10.5 (more in weeks 3 and 4). Legs are the hardest to load without weights: unilateral work, Nordic curls, a backpack and RIR 1-2 (not to failure, to limit muscle soreness).
 - **Progression through variations**: each exercise has a "(sin equipo)" pattern with 2 to 5 variations, so **Sustituir** (already existing) becomes the difficulty ladder.
 - **Backpack**: exercises with "mochila" as equipment ask for optional kg; shown as "mochila X kg" or "PC" (body weight).
 - **Supersets per row**: optional `superset` field in the prescription (the exercise-level one still works). This way the same exercise can be in a superset one day and alone another.
@@ -435,3 +435,31 @@ Request: analyze progress and add a no-equipment routine option "for this Decemb
 ### Progress analysis
 
 - The app cannot read the iPhone's data from here: the analysis in the delivery message uses what is in the repository (cycle 1 history and reported marks). The detail with your real logs is in Analysis and Progress on the iPhone.
+
+## v0.16.0: Loop for other people
+
+### No personal data on the site
+
+- The repository and the site are public, so they only ship a template. The cycle 2 program held profile, injuries, gym and marks, and the cycle 1 history held weight, body fat and reported loads: both left `public/`. They remain in the git history before this version.
+- The user's own program and history are stored in the `files` table (IndexedDB) and travel in the JSON export. Tests use a made-up history (`src/data/fixtures/historial_ejemplo.json`).
+
+### Scaling the template
+
+- e1RM ratio (Epley) between the person's mark and the template's reference, per exercise; if they did not give that exercise, the average of the ones they gave. Rounded to the program's increment (2.5 kg), and the `raw` text is rewritten so the session table shows the new load.
+- With no marks at all, loads become `auto` (by RIR): the app already proposes the previous session's load.
+- The weighted pull-up's added load scales with the average; with no marks, bodyweight.
+- Goals and starting marks only for the exercises the person gave. Weight checkpoints on a straight line between their weight and their goal; protein per kg of their weight.
+
+### Second sport
+
+- `settings.sportName`: no value = "Kickboxing" (existing users see no change); empty = strength only, and its calendar days become rest. Internally the log is still called `kickboxing`, so no data migration.
+- The check-in still asks about knee and lower back: they are common complaints and the readiness formula does not change.
+
+## Cloud workflow and personal data (0.16.0)
+
+- **Two repositories.** `loop` is public and holds code and made-up data. `loop-data` is private and holds the owner's program, history and app backups, always encrypted.
+- **SOPS + age for files, in binary mode.** The whole file is one encrypted block: SOPS's JSON mode would leave the key names readable (profile, injuries). Two age keys open it, the owner's (password manager) and one for GitHub Actions (secret), so losing one is not fatal.
+- **App backups keep their own encryption** (AES-GCM with a passphrase typed on the phone). SOPS does not run in the browser, and wrapping them again would break restoring from the app.
+- **CI needs no secrets.** Public pull requests must never reach a key, so decrypting happens only in `loop-data`.
+- **One CI definition** (`ci.yml`), called by `deploy.yml`: what is published passed the same checks as the pull request.
+- **Cloud sessions use the preinstalled Chrome**, because Playwright's download hosts are not in the default network list. WebKit, closer to the iPhone, runs in CI.

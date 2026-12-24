@@ -9,8 +9,10 @@ import { C1, isReal } from './sources';
 import { bestBy } from './repo';
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../../public/${f}`, import.meta.url), 'utf8'));
-const program = programSchema.parse(read('programa_macrociclo2.json'));
-const history = historySchema.parse(read('historial_macrociclo1.json'));
+const program = programSchema.parse(read('programa_plantilla.json'));
+const history = historySchema.parse(
+  JSON.parse(readFileSync(new URL('./fixtures/historial_ejemplo.json', import.meta.url), 'utf8')),
+);
 const p1 = buildCycle1Program(history, program);
 const AFTER = '2026-12-20'; // después del final del ciclo 1: se importa todo
 const TODAY = '2026-12-04'; // viernes de la semana 17
@@ -27,7 +29,7 @@ describe('historial del ciclo 1', () => {
   });
 
   it('el programa del ciclo 2 no cambia al construir el del ciclo 1', () => {
-    const fresh = programSchema.parse(read('programa_macrociclo2.json'));
+    const fresh = programSchema.parse(read('programa_plantilla.json'));
     expect(program).toEqual(fresh);
   });
 });
@@ -71,7 +73,7 @@ describe('importación del ciclo 1', () => {
     const sets = await db.sets.where('cycleId').equals(C1).toArray();
     const w14 = sets.filter((s) => s.week === 14 && s.exerciseId === 'incline_bench' && s.rowIndex >= 0);
     expect(w14.length).toBeGreaterThan(0);
-    for (const s of w14) expect([s.kg, s.reps, s.source]).toEqual([82.5, 5, 'reportado']);
+    for (const s of w14) expect([s.kg, s.reps, s.source]).toEqual([50, 5, 'reportado']);
     const later = sets.filter(
       (s) => s.week >= 10 && s.exerciseId === 'incline_bench' && s.source === 'plan_importado',
     );
@@ -209,7 +211,7 @@ describe('migración de v0.6.0 (Dexie v1) a v0.7.0', () => {
 
     const neu = new LoopDB(name);
     await neu.open();
-    expect(neu.verno).toBe(2);
+    expect(neu.verno).toBe(3);
     expect(await neu.settings.toArray()).toEqual(fixture.settings);
     expect(await neu.sessions.toArray()).toEqual([
       { ...fixture.sessions[0], cycleId: 'macrociclo-2', source: 'registrado' },

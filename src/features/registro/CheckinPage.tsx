@@ -148,7 +148,7 @@ function CheckinForm({
             row
           />
         </Q>
-        <Q label={`Dolor de rodilla derecha: ${a.knee ?? 0}/10`}>
+        <Q label={`Dolor de rodilla: ${a.knee ?? 0}/10`}>
           <input
             type="range"
             min={0}
@@ -157,7 +157,7 @@ function CheckinForm({
             value={a.knee ?? 0}
             onChange={(e) => set('knee')(Number(e.target.value))}
             className="h-11 w-full accent-[#C4622D]"
-            aria-label="Dolor de rodilla derecha de 0 a 10"
+            aria-label="Dolor de rodilla de 0 a 10"
           />
         </Q>
         <Q label={`Dolor lumbar: ${a.lowBack ?? 0}/10`}>

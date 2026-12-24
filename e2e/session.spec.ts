@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { dismissOverlays, onboard, trainAtGym, W5_MONDAY, waitForServiceWorker } from './helpers';
+import {
+  dismissOverlays,
+  onboard,
+  trainAtGym,
+  W5_MONDAY,
+  waitForServiceWorker,
+  importExampleHistory,
+} from './helpers';
 
 test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras recargar', async ({
   page,
@@ -188,6 +195,7 @@ test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la 
   await page.clock.install({ time: new Date('2026-12-08T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
+  await importExampleHistory(page);
   await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
   await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
   await trainAtGym(page);
@@ -298,6 +306,7 @@ test('una sesión que no hiciste se descarta, con deshacer', async ({ page }) =>
   await page.clock.install({ time: new Date('2026-12-08T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
+  await importExampleHistory(page);
   await page.getByRole('button', { name: 'Importar ciclo 1' }).click();
   await expect(page.getByText(/Ciclo 1 importado/)).toBeVisible();
   await trainAtGym(page);

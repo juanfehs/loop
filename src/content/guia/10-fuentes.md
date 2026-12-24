@@ -23,4 +23,4 @@ Cada título abre el resumen del artículo en Consensus (requiere internet).
 - Impellizzeri, F. M. et al., 2021. [Why methods matter in a meta-analysis: a reappraisal showed inconclusive injury preventive effect of Nordic hamstring exercise](https://consensus.app/papers/details/w:8b5fe4bf-420b-476b-bb44-dcd3a9128b78/?utm_source=claude_desktop). _Journal of Clinical Epidemiology_.
 
 > **Fin del Macrociclo 2**
-> La semana 16 cierra con ~85 kg de peso corporal y nuevas marcas en todos los básicos. El Macrociclo 3 reinicia la misma estructura usando los singles de la semana 16 como base del bloque 1.
+> La semana 16 cierra con {{pesoMeta}} de peso corporal y nuevas marcas en todos los básicos. El Macrociclo 3 reinicia la misma estructura usando los singles de la semana 16 como base del bloque 1.

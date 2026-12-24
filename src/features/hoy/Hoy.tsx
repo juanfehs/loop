@@ -7,6 +7,8 @@ import {
   useCycle1,
   useProgram,
   useSettings,
+  sportOf,
+  useSport,
   useShowKcal,
   useToday,
 } from '../../app/context';
@@ -97,6 +99,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       daysToC2: plan.kind === 'preseason' ? transition?.daysToC2 : undefined,
       kickHint: kick?.hint,
       waterBonus: program.targets.waterLKickboxingBonus,
+      sport: sportOf(settings).name,
     }),
   );
 
@@ -175,7 +178,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
                 : 'No hay sesión de gimnasio en el plan esta semana.'}
             </p>
           )}
-          <KickQuick today={today} kickDay={plan.kind === 'kickboxing'} onQuick={onQuick} />
+          {sportOf(settings).on && (
+            <KickQuick today={today} kickDay={plan.kind === 'kickboxing'} onQuick={onQuick} />
+          )}
         </section>
       </CompactTrain.Provider>
 
@@ -186,8 +191,10 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           <Info label="Cómo se calculan las metas">
             <p>
               <b>Agua:</b> {program.targets.waterLBase} L base + {program.targets.waterLGymBonus} L en día de
-              gimnasio + {program.targets.waterLKickboxingBonus} L en día de kickboxing, con tope de{' '}
-              {program.targets.waterLMax} L.
+              gimnasio
+              {sportOf(settings).on &&
+                ` + ${program.targets.waterLKickboxingBonus} L en día de ${sportOf(settings).lower}`}
+              , con tope de {program.targets.waterLMax} L.
             </p>
             <p>
               <b>Proteína:</b> {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g por kg
@@ -335,7 +342,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 /** Qué decir arriba cuando no hay recomendación del coach (fuera del ciclo o sin sesiones). */
 function fallbackHeadline(
   plan: DayPlan,
-  o: { c1Day?: string; daysToC2?: number; kickHint?: string; waterBonus: number },
+  o: { c1Day?: string; daysToC2?: number; kickHint?: string; waterBonus: number; sport: string },
 ): DayHeadline {
   if (o.c1Day)
     return {
@@ -360,9 +367,9 @@ function fallbackHeadline(
     case 'kickboxing':
       return {
         icon: 'glove',
-        chip: 'Kickboxing',
+        chip: o.sport,
         cls: VERDICT.entrena.cls,
-        title: 'Hoy toca kickboxing',
+        title: `Hoy toca ${o.sport.toLowerCase()}`,
         line: o.kickHint ?? `Tu meta de agua sube ${o.waterBonus} L.`,
       };
     case 'rest':
@@ -374,7 +381,7 @@ function fallbackHeadline(
           ? `Descanso · la sesión de hoy se movió al ${formatDateLong(plan.movedTo)}`
           : 'Día de descanso',
         line: plan.kickboxingFrom
-          ? `Kickboxing desde el ${formatDateLong(plan.kickboxingFrom)}.`
+          ? `${o.sport} desde el ${formatDateLong(plan.kickboxingFrom)}.`
           : 'Camina 20-40 min, come tu proteína y toma la creatina.',
       };
     case 'preseason':
@@ -417,12 +424,13 @@ function KickQuick({
   onQuick: (k: QuickKind) => void;
 }) {
   const kickToday = useLiveQuery(() => db.kickboxing.where('date').equals(today).first(), [today]);
+  const sport = useSport();
   return (
-    <section className="card flex flex-wrap items-center gap-2" aria-label="Kickboxing">
+    <section className="card flex flex-wrap items-center gap-2" aria-label={sport.name}>
       <span className="flex flex-1 items-center gap-2 font-semibold">
         <Icon name="glove" className="text-accent-text" />
         <span>
-          Kickboxing
+          {sport.name}
           <span className="block text-xs font-normal text-muted">
             {kickToday
               ? `Registrada: ${kickToday.minutes} min · RPE ${kickToday.rpe}${kickToday.sparring ? ' · sparring' : ''}`

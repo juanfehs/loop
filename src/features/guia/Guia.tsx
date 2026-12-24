@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { useProgram } from '../../app/context';
+import { sportOf, useProgram, useSettings } from '../../app/context';
+import type { Settings } from '../../data/db';
+import type { Program } from '../../data/programSchema';
 import type { Exercise } from '../../data/programSchema';
 import { SE_EXERCISES, withSinEquipo } from '../../data/sinEquipo';
 import { MUSCLE_NAMES } from '../../domain/training';
@@ -20,6 +22,71 @@ export const CHAPTERS = Object.entries(files)
     return { slug, title, text, order: path };
   })
   .sort((a, b) => (a.order < b.order ? -1 : 1));
+
+const kg = (n: number) => `~${Number(n.toFixed(1))} kg`;
+
+/** Perfil escrito a partir del programa de la persona (nada personal vive en el texto de la Guía). */
+function profileMarkdown(p: Program, s: Settings | undefined) {
+  const a = p.athlete;
+  const target = s?.targetWeightKg ?? a.targetWeightKg;
+  const sport = sportOf(s);
+  const rows = [
+    ['Estatura', `${s?.heightCm ?? a.heightCm} cm`],
+    ['Peso al empezar', kg(a.startWeightKg)],
+    ['Peso objetivo (fin del programa)', kg(target)],
+    ['Deporte', sport.on ? `${sport.name} + fuerza` : 'Fuerza'],
+    ...(a.gym ? [['Lugar', a.gym]] : []),
+  ];
+  const out = [
+    '### Perfil',
+    '',
+    '| Campo | Valor |',
+    '| --- | --- |',
+    ...rows.map(([k, v]) => `| ${k} | ${v} |`),
+    '',
+  ];
+  if (p.goals.length) {
+    out.push('### Metas', '', '| Ejercicio | Al empezar | Meta (semana 15) |', '| --- | --- | --- |');
+    for (const g of p.goals) {
+      const b = p.baselinePRs.find((x) => x.exerciseId === g.exerciseId);
+      const plus = g.loadType === 'bw_plus' ? '+' : '';
+      out.push(
+        `| ${p.exercises[g.exerciseId]?.name ?? g.exerciseId} | ${b ? `${plus}${b.kg} kg ×${b.reps}` : '—'} | ${plus}${g.kg} kg ×${g.reps} |`,
+      );
+    }
+    out.push('');
+  } else
+    out.push(
+      '### Metas',
+      '',
+      'Sin marcas iniciales: eliges cada carga por esfuerzo (RIR) y Loop te propone la de la vez anterior. Las metas aparecen cuando tengas registros.',
+      '',
+    );
+  if (a.history.length) out.push('### Historial relevante', '', ...a.history.map((h) => `- ${h}`), '');
+  out.push('_Esto sale de tu programa y tus ajustes, guardados solo en este dispositivo._');
+  return out.join('\n');
+}
+
+function weightTable(p: Program, s: Settings | undefined) {
+  const cps = p.bodyweightCheckpoints;
+  if (!cps.length) return 'Tu peso objetivo está en Ajustes → Perfil.';
+  return [
+    '| Punto de control | Semana | Peso |',
+    '| --- | --- | --- |',
+    ...cps.map(
+      (c, i) =>
+        `| ${i === 0 ? 'Inicio' : i === cps.length - 1 ? 'Fin del programa' : `Fin bloque ${i}`} | ${c.week} | ${kg(i === cps.length - 1 && s ? s.targetWeightKg : c.kg)} |`,
+    ),
+  ].join('\n');
+}
+
+export function chapterText(text: string, p: Program, s: Settings | undefined) {
+  return text
+    .replace('{{perfil}}', () => profileMarkdown(p, s))
+    .replace('{{tablaPeso}}', () => weightTable(p, s))
+    .replaceAll('{{pesoInicio}}', kg(p.athlete.startWeightKg))
+    .replaceAll('{{pesoMeta}}', kg(s?.targetWeightKg ?? p.athlete.targetWeightKg));
+}
 
 const CATEGORY: Record<Exercise['category'], string> = {
   potencia: 'Potencia',
@@ -43,7 +110,7 @@ export default function Guia() {
 function GuiaIndex() {
   return (
     <Page title="Guía">
-      <p className="mb-4 text-sm text-muted">El manual del Macrociclo 2, disponible sin internet.</p>
+      <p className="mb-4 text-sm text-muted">El manual de tu programa, disponible sin internet.</p>
       <Link to="ejercicios" className="card mb-4 flex items-center justify-between p-4">
         <span>
           <b className="block">Biblioteca de ejercicios</b>
@@ -77,6 +144,8 @@ function GuiaIndex() {
 function Chapter() {
   const { slug } = useParams();
   const nav = useNavigate();
+  const program = useProgram();
+  const settings = useSettings();
   const idx = CHAPTERS.findIndex((c) => c.slug === slug);
   const c = CHAPTERS[idx];
   if (!c)
@@ -89,7 +158,7 @@ function Chapter() {
   const next = CHAPTERS[idx + 1];
   return (
     <Page title="Guía" back={() => nav('/guia')}>
-      <Markdown source={c.text} />
+      <Markdown source={chapterText(c.text, program, settings)} />
       <nav className="mt-6 flex justify-between gap-2 text-sm" aria-label="Capítulos">
         {prev ? (
           <Link className="btn-ghost btn-sm" to={`/guia/${prev.slug}`}>

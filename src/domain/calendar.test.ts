@@ -14,7 +14,7 @@ import {
 import { dayKey, addDays, diffDays, isoWeekday } from './dates';
 import { colombianHolidays, easter } from './holidays';
 
-const program = JSON.parse(readFileSync('public/programa_macrociclo2.json', 'utf8'));
+const program = JSON.parse(readFileSync('public/programa_plantilla.json', 'utf8'));
 const base: CalendarConfig = {
   startDate: '2027-01-18',
   totalWeeks: 16,

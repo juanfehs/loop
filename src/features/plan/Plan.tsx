@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useLoadAdjustments, useProgram, useToday } from '../../app/context';
+import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
 import { db } from '../../data/db';
 import { undoSuggestion } from '../../data/repo';
 import { planFor, type CalendarAdjustment, type TimelineEntry } from '../../domain/calendar';
@@ -260,6 +260,7 @@ export function BlocksDiagram() {
 function WeekView() {
   const { monday } = useParams();
   const program = useProgram();
+  const sport = useSport();
   const cal = useCalendar();
   const nav = useNavigate();
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
@@ -336,7 +337,7 @@ function WeekView() {
                 <p className="text-sm text-muted">
                   {p.kind === 'gym' &&
                     `${program.dayTemplates[p.day].name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
-                  {p.kind === 'kickboxing' && 'Kickboxing'}
+                  {p.kind === 'kickboxing' && sport.name}
                   {p.kind === 'rest' &&
                     (p.movedTo ? `Sesión movida al ${formatDate(p.movedTo)}` : 'Descanso')}
                 </p>

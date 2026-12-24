@@ -13,7 +13,7 @@
 
 Barra vacía ×8 → 50 % del top ×5 → 70 % ×3 → 85 % ×1-2 → top.
 
-> **Rodilla derecha y zona lumbar**
+> **Rodillas y zona lumbar**
 > La sentadilla cossack, el step-down lateral, la caminata con banda y la plancha Copenhagen fortalecen aductores y el control de la rodilla. Antes de cada repetición pesada de sentadilla y peso muerto, toma aire y aprieta el abdomen en 360°.
 
 ### Menú pliométrico por bloque (volumen bajo, calidad máxima, descanso completo)

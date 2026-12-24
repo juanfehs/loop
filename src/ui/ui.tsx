@@ -472,6 +472,7 @@ export function NumberInput({
   suffix,
   placeholder,
   id,
+  hideLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -479,12 +480,14 @@ export function NumberInput({
   suffix?: string;
   placeholder?: string;
   id?: string;
+  /** La etiqueta solo para lectores de pantalla (cuando la fila ya dice qué es). */
+  hideLabel?: boolean;
 }) {
   const gen = useId();
   const iid = id ?? gen;
   return (
     <div>
-      <label htmlFor={iid} className="label">
+      <label htmlFor={iid} className={hideLabel ? 'sr-only' : 'label'}>
         {label}
       </label>
       <div className="relative">

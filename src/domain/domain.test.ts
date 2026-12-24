@@ -27,7 +27,7 @@ import { evaluateSession, shouldSuggestDeload, type LoggedSet } from './progress
 import { buildIcs } from './ics';
 import { addDays } from './dates';
 
-const json = JSON.parse(readFileSync('public/programa_macrociclo2.json', 'utf8'));
+const json = JSON.parse(readFileSync('public/programa_plantilla.json', 'utf8'));
 const program = programSchema.parse(json);
 const DAYS: DayId[] = ['A', 'B', 'C'];
 

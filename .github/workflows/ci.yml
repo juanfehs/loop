@@ -1,0 +1,79 @@
+name: CI
+
+# Runs on every pull request and, called by deploy.yml, before publishing.
+# It needs no secrets: every test uses made-up data.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      pages:
+        description: Upload the site so the caller can publish it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      # WebKit on iPhone 13 and on iPhone 17 Pro with simulated safe areas.
+      # This build carries VITE_SIM=1 (see playwright.config.ts) and is NOT the published one.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-iphone17pro
+          path: tests/screens/iphone17pro
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results
+          retention-days: 7
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Clean build, exactly what gets published: no simulator.
+      - run: npm run build
+        env:
+          VITE_SIM: ''
+          # Address for the "Enviar comentarios" button (repository variable; empty = no button).
+          VITE_FEEDBACK_EMAIL: ${{ vars.FEEDBACK_EMAIL }}
+      - name: The published build has no simulator and no personal files
+        run: |
+          ! grep -q 'loop.sim' dist/assets/*.js
+          test "$(cd dist && ls *.json)" = "programa_plantilla.json"
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.pages
+        with:
+          path: dist

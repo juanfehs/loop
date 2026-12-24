@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { dismissOverlays, onboard } from './helpers';
+import { dismissOverlays, onboard, importExampleHistory } from './helpers';
 
 /**
  * iPhone 17 Pro (402×874, DPR 3) con la zona segura simulada (?sim=iphone17pro → 62/34 px + isla).
@@ -120,6 +120,7 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
 
   await onboard(page);
   await dismissOverlays(page);
+  await importExampleHistory(page);
   problems.push(...(await check(page, 'hoy-importar-ciclo1')));
 
   // Importar el ciclo 1 desde Hoy (1 toque).

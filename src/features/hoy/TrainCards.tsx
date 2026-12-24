@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useLoadAdjustments, useProgram, useSettings } from '../../app/context';
+import { useCalendar, useLoadAdjustments, useProgram, useSettings, useSport } from '../../app/context';
 import { db } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { C2, cycleOf, isReal } from '../../data/sources';
@@ -406,18 +406,20 @@ export function PreCycleTrainCard({ today }: { today: DayKey }) {
 export function KickboxingNotYet({ today, quiet = false }: { today: DayKey; quiet?: boolean }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(addDays(mondayOf(today), 7));
+  const sport = useSport();
+  if (!sport.on) return null;
   return (
     <>
       <button
         className={quiet ? 'min-h-[44px] text-sm font-semibold text-muted' : 'btn-ghost btn-sm'}
         onClick={() => setOpen(true)}
       >
-        Aún no empiezo kickboxing
+        Aún no empiezo {sport.lower}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="¿Cuándo empiezas kickboxing?">
+      <Sheet open={open} onClose={() => setOpen(false)} title={`¿Cuándo empiezas ${sport.lower}?`}>
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Hasta esa fecha, los días de kickboxing cuentan como descanso (y la meta de agua no sube).
+            Hasta esa fecha, los días de {sport.lower} cuentan como descanso (y la meta de agua no sube).
           </p>
           <label className="block">
             <span className="label">Empiezo el</span>
@@ -429,7 +431,7 @@ export function KickboxingNotYet({ today, quiet = false }: { today: DayKey; quie
             onClick={async () => {
               await patchSettings({ kickboxingFrom: date });
               setOpen(false);
-              toast(`Kickboxing desde el ${formatDateLong(date)}`);
+              toast(`${sport.name} desde el ${formatDateLong(date)}`);
             }}
           >
             Guardar

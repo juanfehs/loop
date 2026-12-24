@@ -8,7 +8,7 @@ import { backupToGitHub, decryptExport } from './backup';
 import { clearDemo, hasRealData, loadDemo } from './demo';
 
 const program = programSchema.parse(
-  JSON.parse(readFileSync(new URL('../../public/programa_macrociclo2.json', import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL('../../public/programa_plantilla.json', import.meta.url), 'utf8')),
 );
 const FAST = 1000; // iteraciones reducidas solo para pruebas rápidas; la app usa 600 000
 

@@ -31,6 +31,11 @@ export interface Settings {
   demoLoaded?: boolean;
   /** Semana tipo propia (sin valor = la del programa). Solo cambia qué día se sugiere cada sesión. */
   schedule?: ScheduleEntry[];
+  /**
+   * Cómo se llama tu otro deporte (sin valor = "Kickboxing", para quien ya usaba Loop). Vacío ("") =
+   * solo fuerza: no se muestran sus días ni su registro.
+   */
+  sportName?: string;
   /** Fecha desde la que haces kickboxing (sin valor = desde el inicio). */
   kickboxingFrom?: DayKey;
   /** Dosis de creatina que tomas (sin valor = 3 g). */
@@ -56,6 +61,18 @@ export interface Demo {
 
 /** De dónde sale un dato de entreno. Solo `plan_importado` es una estimación. */
 export type DataSource = 'registrado' | 'plan_importado' | 'reportado' | 'confirmado';
+
+/**
+ * Archivos propios del usuario que viven solo en el dispositivo: su programa (cargas a su medida,
+ * perfil, lesiones) y, si lo tiene, el historial del ciclo 1. Nada de esto se publica con la app.
+ */
+export interface UserFile {
+  id: 'program' | 'history';
+  json: unknown;
+  /** De dónde salió: la plantilla ajustada en la bienvenida o un archivo importado. */
+  origin: 'plantilla' | 'importado';
+  updatedAt: number;
+}
 
 export interface Cycle {
   id: string;
@@ -251,6 +268,7 @@ export class LoopDB extends Dexie {
   photos!: Table<Photo, number>;
   backups!: Table<BackupLog, number>;
   cycles!: Table<Cycle, string>;
+  files!: Table<UserFile, UserFile['id']>;
 
   constructor(name = 'loop') {
     super(name);
@@ -293,6 +311,8 @@ export class LoopDB extends Dexie {
             if (!s.source) s.source = 'registrado';
           });
       });
+    // v3 (Loop 0.16): SOLO agrega la tabla de archivos propios (programa e historial del usuario).
+    this.version(3).stores({ files: 'id' });
   }
 }
 
@@ -313,10 +333,11 @@ export const TABLES = [
   'photos',
   'backups',
   'cycles',
+  'files',
 ] as const;
 export type TableName = (typeof TABLES)[number];
 
-export function defaultSettings(startDate: DayKey, heightCm = 186, targetWeightKg = 85): Settings {
+export function defaultSettings(startDate: DayKey, heightCm = 175, targetWeightKg = 75): Settings {
   return {
     id: 'main',
     onboarded: false,

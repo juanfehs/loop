@@ -1,7 +1,7 @@
 {
  "schema": "forja.program/1",
  "meta": {
-  "title": "Macrociclo 2 — Fuerza, Potencia y Masa",
+  "title": "Fuerza, potencia y masa (16 semanas)",
   "weeks": 16,
   "daysPerWeek": 3,
   "language": "es",
@@ -12,62 +12,58 @@
   "loadIncrementKg": 2.5
  },
  "athlete": {
-  "age": 22,
-  "heightCm": 186,
-  "startWeightKg": 82.5,
-  "startBodyFatPct": 12,
-  "targetWeightKg": 85,
-  "sport": "Kickboxing (2 clases/semana) + fuerza",
-  "gym": "Gimnasio Universidad de los Andes",
-  "history": [
-   "Molestia lumbar previa: bracing en cada rep pesada; si molesta, -20 % de carga.",
-   "Esguince grado 1 del colateral medial de la rodilla derecha: sin dolor al entrenar, sensible al tacto.",
-   "Press inclinado y militar se estancaron en el ciclo 1: arrancan con cargas reales."
-  ]
+  "age": 25,
+  "heightCm": 175,
+  "startWeightKg": 75,
+  "startBodyFatPct": 15,
+  "targetWeightKg": 77,
+  "sport": "Fuerza + otro deporte (opcional)",
+  "gym": "",
+  "history": []
  },
  "baselinePRs": [
   {
    "exerciseId": "back_squat",
    "kg": 122.5,
    "reps": "1-3",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "bench_press",
    "kg": 102.5,
    "reps": "1-3",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "weighted_pullup",
    "kg": 27.5,
    "reps": "1-3",
    "loadType": "bw_plus",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "deadlift",
    "kg": 125,
    "reps": "1-3",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "hip_thrust",
    "kg": 130,
    "reps": "1-3",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "incline_bench",
    "kg": 82.5,
    "reps": "5",
-   "source": "Ciclo 1, real"
+   "source": "Referencia de la plantilla"
   },
   {
    "exerciseId": "power_clean",
    "kg": 62.5,
    "reps": "2",
-   "source": "Ciclo 1, semana 16"
+   "source": "Referencia de la plantilla"
   }
  ],
  "goals": [
@@ -124,23 +120,23 @@
  "bodyweightCheckpoints": [
   {
    "week": 1,
-   "kg": 82.5
+   "kg": 75.1
   },
   {
    "week": 4,
-   "kg": 83
+   "kg": 75.5
   },
   {
    "week": 8,
-   "kg": 83.5
+   "kg": 76.0
   },
   {
    "week": 12,
-   "kg": 84
+   "kg": 76.5
   },
   {
    "week": 16,
-   "kg": 85
+   "kg": 77.0
   }
  ],
  "blocks": [

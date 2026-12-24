@@ -17,7 +17,7 @@ import {
 import { effectiveRows } from '../domain/program';
 
 const program = programSchema.parse(
-  JSON.parse(readFileSync(new URL('../../public/programa_macrociclo2.json', import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL('../../public/programa_plantilla.json', import.meta.url), 'utf8')),
 );
 
 beforeEach(async () => {

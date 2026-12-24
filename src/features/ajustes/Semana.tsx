@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useProgram } from '../../app/context';
+import { sportOf, useProgram } from '../../app/context';
 import type { Settings } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { buildSchedule, scheduleTypes, type DayType } from '../../domain/calendar';
@@ -15,6 +15,7 @@ const TYPES: [DayType, string][] = [
 /** Tu semana tipo, cuándo empiezas kickboxing y tu dosis de creatina. */
 export function TuSemana({ s }: { s: Settings }) {
   const program = useProgram();
+  const sport = sportOf(s);
   const [types, setTypes] = useState<DayType[]>(scheduleTypes(s.schedule ?? program.weeklySchedule));
   const [kb, setKb] = useState(s.kickboxingFrom ?? '');
   const [creatine, setCreatine] = useState(String(s.creatineG ?? 3));
@@ -30,8 +31,9 @@ export function TuSemana({ s }: { s: Settings }) {
   return (
     <Section title="Tu semana">
       <p className="text-sm text-muted">
-        Marca qué días sueles ir al gym (3), al kickboxing o ninguno. Solo sirve para sugerirte cuándo: si un
-        día no puedes, Hoy te muestra la sesión que falta y la haces otro día de la semana.
+        Marca qué días sueles ir al gym (3){sport.on ? `, a ${sport.lower}` : ''} o ninguno. Solo sirve para
+        sugerirte cuándo: si un día no puedes, Hoy te muestra la sesión que falta y la haces otro día de la
+        semana.
       </p>
       <ul className="space-y-2" aria-label="Semana tipo">
         {WEEKDAYS.map((name, k) => (
@@ -41,14 +43,18 @@ export function TuSemana({ s }: { s: Settings }) {
               {letters[k] && <b className="ml-1 text-accent-text">{letters[k]}</b>}
             </span>
             <div className="segmented flex-1" role="radiogroup" aria-label={name}>
-              {TYPES.map(([t, l]) => (
+              {TYPES.filter(([t]) => t !== 'kickboxing' || sport.on).map(([t, l]) => (
                 <button
                   key={t}
                   role="radio"
                   aria-checked={types[k] === t}
                   onClick={() => setTypes(types.map((x, i) => (i === k ? t : x)))}
                 >
-                  {l}
+                  {t === 'kickboxing'
+                    ? sport.name.length > 6
+                      ? sport.name.slice(0, 5) + '.'
+                      : sport.name
+                    : l}
                 </button>
               ))}
             </div>
@@ -81,9 +87,9 @@ export function TuSemana({ s }: { s: Settings }) {
         )}
       </div>
 
-      <div>
+      <div hidden={!sport.on}>
         <label htmlFor="aj-kbfrom" className="label">
-          Empiezo kickboxing el
+          Empiezo {sport.lower} el
         </label>
         <div className="flex gap-2">
           <input
@@ -99,14 +105,14 @@ export function TuSemana({ s }: { s: Settings }) {
             disabled={(kb || undefined) === s.kickboxingFrom || (!!kb && !isValidKey(kb))}
             onClick={async () => {
               await patchSettings({ kickboxingFrom: kb || undefined });
-              toast(kb ? `Kickboxing desde el ${formatDateLong(kb)}` : 'Kickboxing desde el inicio');
+              toast(kb ? `${sport.name} desde el ${formatDateLong(kb)}` : `${sport.name} desde el inicio`);
             }}
           >
             Guardar
           </button>
         </div>
         <p id="aj-kbfrom-help" className="mt-1 text-xs text-muted">
-          Vacío = ya entrenas. Antes de esa fecha los días de kickboxing cuentan como descanso.
+          Vacío = ya entrenas. Antes de esa fecha los días de {sport.lower} cuentan como descanso.
         </p>
       </div>
 

@@ -1,6 +1,6 @@
 # La ciencia aplicada a ti
 
-Revisión de la evidencia hecha el 8 de diciembre de 2026, con foco en tu objetivo: **brazos más grandes** sin perder fuerza ni rendimiento en kickboxing. Para cada punto: qué dice la evidencia, qué tan firme es, qué hace tu plan y qué hace la app.
+Revisión de la evidencia hecha el 8 de diciembre de 2026, con foco en un objetivo común: **ganar masa, sobre todo en brazos y piernas,** sin perder fuerza ni rendimiento en otro deporte. Para cada punto: qué dice la evidencia, qué tan firme es, qué hace tu plan y qué hace la app.
 
 > **Resumen**
 >

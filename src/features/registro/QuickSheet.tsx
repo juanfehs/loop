@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useBottleMl, useCreatineG, useProgram, useShowKcal, useToday } from '../../app/context';
+import { useBottleMl, useCreatineG, useProgram, useShowKcal, useSport, useToday } from '../../app/context';
 import { useDay, useEnergy, useTargets } from '../../app/hooks';
 import { db, type Checkin, type DailyLog, type Food, type FoodEntry } from '../../data/db';
 import {
@@ -65,6 +65,7 @@ export function QuickSheet({
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
+  const sport = useSport();
   const nav = useNavigate();
   const today = useToday();
   const handled = useRef<number | undefined>();
@@ -82,10 +83,14 @@ export function QuickSheet({
   }, [open, initial, ml, today]);
 
   return (
-    <Sheet open={open} onClose={onClose} title={kind ? TITLES[kind] : 'Registrar'}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={kind === 'kickboxing' ? `Clase de ${sport.lower}` : kind ? TITLES[kind] : 'Registrar'}
+    >
       {!kind && (
         <div className="grid grid-cols-3 gap-3">
-          {MENU.map((m) => (
+          {MENU.filter((m) => m.k !== 'kickboxing' || sport.on).map((m) => (
             <button
               key={m.k}
               className="flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface text-sm font-semibold"
@@ -100,7 +105,7 @@ export function QuickSheet({
               }}
             >
               <Icon name={m.icon} size={26} className="text-accent-text" />
-              {m.label}
+              {m.k === 'kickboxing' ? sport.name : m.label}
             </button>
           ))}
         </div>
