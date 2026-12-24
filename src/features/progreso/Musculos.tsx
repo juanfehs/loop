@@ -5,7 +5,7 @@ import type { AllData } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { isReal } from '../../data/sources';
 import { withSinEquipo } from '../../data/sinEquipo';
-import { diffDays, formatDate, fmtKg, isoWeekday, WEEKDAYS, type DayKey } from '../../domain/dates';
+import { diffDays, formatDate, formatDayMonth, fmtKg, type DayKey } from '../../domain/dates';
 import {
   muscleStats,
   plannedDirectRange,
@@ -17,8 +17,9 @@ import {
 } from '../../domain/muscles';
 import { muscleFatigue, recoveryLevel, recoveryOf, type RecoveryState } from '../../domain/stimulus';
 import { MUSCLE_NAMES, MUSCLES, plannedVolume } from '../../domain/training';
-import { BodyMap } from '../../ui/BodyMap';
-import { Icon, Info, Section, Sheet } from '../../ui/ui';
+import { BodyMap, MapScale } from '../../ui/BodyMap';
+import { TrendPlot } from '../../ui/Trend';
+import { Icon, Info, Sheet } from '../../ui/ui';
 import { ArmField } from '../registro/QuickSheet';
 
 type Mode = 'semana' | '4sem' | 'rec';
@@ -29,8 +30,10 @@ const REC_LABEL: Record<RecoveryState, string> = {
   cargado: 'Cargado',
 };
 
+/** Series por semana de referencia para crecer (Pelland et al., 2026). */
+const REF = [10, 20] as const;
+
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
 
 /** Lo que dice la evidencia, por músculo (con la fuente en la Guía → La ciencia aplicada a ti). */
 const TIPS: Record<string, string> = {
@@ -52,7 +55,8 @@ const TIPS: Record<string, string> = {
   aductores: 'Plancha Copenhagen y búlgara; importante para la rodilla.',
 };
 
-export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
+/** Series por músculo, recuperación y nombres de ejercicios, solo con tus series reales. */
+function useMuscles(data: AllData & { allSets: SetLog[] }) {
   const program = useProgram();
   const c1 = useCycle1();
   const today = useToday();
@@ -73,14 +77,74 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   );
   const stats = useMemo(() => muscleStats(real, exercises, today), [real, exercises, today]);
   const fatigue = useMemo(() => muscleFatigue(real, today, exercises), [real, today, exercises]);
+  return { program, today, exercises, stats, fatigue, hasAny: real.length > 0 };
+}
+
+const names = (ms: string[]) => ms.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ');
+
+/** Qué dice el mapa en una frase. */
+function headline(mode: Mode, stats: MuscleStats[], recOf: (m: string) => RecoveryState) {
+  const n = stats.length;
+  if (mode === 'rec') {
+    const loaded = stats.filter((m) => recOf(m.muscle) === 'cargado').map((m) => m.muscle);
+    const fresh = stats.filter((m) => recOf(m.muscle) === 'fresco').length;
+    return {
+      count: fresh,
+      of: `de ${n} frescos`,
+      line: loaded.length ? `Cargados: ${names(loaded)}` : 'Ninguno está cargado',
+    };
+  }
+  if (mode === 'semana') {
+    const on = stats.filter((m) => m.thisWeek > 0).length;
+    return { count: on, of: `de ${n} trabajados`, line: 'La semana sigue en curso' };
+  }
+  const low = stats.filter((m) => m.avg4 < REF[0]).map((m) => m.muscle);
+  return {
+    count: n - low.length,
+    of: `de ${n} con ${REF[0]} o más series`,
+    line: low.length ? `Con menos: ${names(low)}` : 'Todos llegan a la referencia',
+  };
+}
+
+/** En el resumen de Progreso: el mapa de 4 semanas y su frase. Lleva a Músculos. */
+export function MuscleGlance({ data }: { data: AllData & { allSets: SetLog[] } }) {
+  const { stats, fatigue, hasAny } = useMuscles(data);
+  if (!hasAny) return null;
+  const h = headline('4sem', stats, (m) => recoveryOf(fatigue[m] ?? 0));
+  return (
+    <Link to="/progreso?tab=musculos" className="card flex items-center gap-4">
+      <BodyMap
+        levels={Object.fromEntries(stats.map((m) => [m.muscle, setBand(m.avg4)]))}
+        palette="stim"
+        label=""
+        names={MUSCLE_NAMES}
+        className="h-[168px] w-[168px] shrink-0"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="metric-label block">Músculos</span>
+        <span className="num mt-1 block text-[40px] font-light leading-none tracking-tight">{h.count}</span>
+        <span className="mt-1 block text-sm">{h.of}</span>
+        <span className="mt-2 block text-sm text-muted">{h.line}</span>
+      </span>
+    </Link>
+  );
+}
+
+export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
+  const { program, today, exercises, stats, fatigue, hasAny } = useMuscles(data);
   const [mode, setMode] = useState<Mode>('4sem');
-  const [sel, setSel] = useState<string>('biceps');
+  const [sel, setSel] = useState<string | null>(null);
   const byMuscle = new Map(stats.map((m) => [m.muscle, m]));
   const recOf = (m: string) => recoveryOf(fatigue[m] ?? 0);
   const valueOf = (m: string) => (mode === 'semana' ? byMuscle.get(m)!.thisWeek : byMuscle.get(m)!.avg4);
   const levels: Record<string, number> = {};
   for (const m of MUSCLES) levels[m] = mode === 'rec' ? recoveryLevel(recOf(m)) : setBand(valueOf(m));
-  const hasAny = real.length > 0;
+  const h = headline(mode, stats, recOf);
+  // De más a menos: se ve de una vez qué va sobrado y qué va corto.
+  const order = [...MUSCLES].sort((a, b) =>
+    mode === 'rec' ? (fatigue[b] ?? 0) - (fatigue[a] ?? 0) : valueOf(b) - valueOf(a),
+  );
+  const top = Math.max(REF[1] + 4, ...MUSCLES.map((m) => valueOf(m)));
 
   const summary =
     mode === 'rec'
@@ -91,30 +155,12 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
 
   return (
     <>
-      <section className="card space-y-3" aria-label="Tus músculos">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-muted">Tus músculos</h2>
-          <Info>
-            <p>
-              <b>Series efectivas fraccionales</b>: cada serie con RIR ≤ 4 cuenta 1 en el músculo que trabaja
-              directo y 0.5 en el que ayuda (así las cuenta el meta-análisis más grande de volumen, Pelland et
-              al., 2026). Solo tus series reales: lo estimado del ciclo 1 no cuenta.
-            </p>
-            <p>
-              <b>Referencia</b>: 10-20 series fraccionales por semana es un rango razonable para crecer; tu
-              programa apunta a {program.targets.weeklyHardSetsPerMuscle.join('-')}. Más puede seguir sumando,
-              con rendimientos decrecientes.
-            </p>
-            <p>
-              <b>Recuperación</b>: estimación con tus series de los últimos 3 días, no una medición.
-            </p>
-          </Info>
-        </div>
+      <section className="card space-y-5" aria-label="Tus músculos">
         <div className="segmented [&>*]:min-h-[44px]" role="radiogroup" aria-label="Qué muestra el mapa">
           {(
             [
-              ['semana', 'Esta semana'],
               ['4sem', '4 semanas'],
+              ['semana', 'Semana'],
               ['rec', 'Recuperación'],
             ] as [Mode, string][]
           ).map(([k, l]) => (
@@ -123,94 +169,136 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
             </button>
           ))}
         </div>
+        <div className="flex items-start justify-between">
+          <div aria-live="polite">
+            <p className="num text-[40px] font-light leading-none tracking-tight">
+              {h.count} <span className="text-[17px] tracking-normal text-muted">{h.of}</span>
+            </p>
+            <p className="mt-1.5 text-sm text-muted">
+              {hasAny ? h.line : 'Aún no hay series registradas: el mapa se llena con lo que entrenes.'}
+            </p>
+          </div>
+          <span className="-mr-2 -mt-2">
+            <Info>
+              <p>
+                <b>Series efectivas fraccionales</b>: cada serie con RIR ≤ 4 cuenta 1 en el músculo que
+                trabaja directo y 0.5 en el que ayuda (así las cuenta el meta-análisis más grande de volumen,
+                Pelland et al., 2026). Solo tus series reales: lo estimado del ciclo 1 no cuenta.
+              </p>
+              <p>
+                <b>Referencia</b>: 10-20 series fraccionales por semana es un rango razonable para crecer; tu
+                programa apunta a {program.targets.weeklyHardSetsPerMuscle.join('-')}. Más puede seguir
+                sumando, con rendimientos decrecientes.
+              </p>
+              <p>
+                <b>Recuperación</b>: estimación con tus series de los últimos 3 días, no una medición.
+              </p>
+            </Info>
+          </span>
+        </div>
         <BodyMap
           levels={levels}
           palette={mode === 'rec' ? 'rec' : 'stim'}
-          selected={sel}
-          onSelect={(m) => setSel(m)}
+          onSelect={setSel}
           label={summary}
           names={MUSCLE_NAMES}
+          className="h-[320px]"
         />
-        <div
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted"
-          aria-hidden
-        >
-          {(mode === 'rec' ? Object.values(REC_LABEL) : SET_BANDS.map((b) => `${b}`)).map((t, i) => (
-            <span key={t} className="inline-flex items-center gap-1">
-              <span
-                className="inline-block h-3 w-3 rounded-[4px]"
-                style={{ background: `var(--${mode === 'rec' ? 'rec' : 'heat'}-${i})` }}
-              />
-              {t}
-            </span>
-          ))}
-          {mode !== 'rec' && <span>series/semana</span>}
+        <div>
+          <MapScale
+            palette={mode === 'rec' ? 'rec' : 'stim'}
+            labels={mode === 'rec' ? Object.values(REC_LABEL) : SET_BANDS}
+          />
+          {mode !== 'rec' && <p className="mt-1 text-center text-sm text-muted">Series por semana</p>}
         </div>
-        {!hasAny && (
-          <p className="text-center text-sm text-muted">
-            Aún no hay series registradas: el mapa se llena con lo que entrenes.
-          </p>
-        )}
-        <MuscleDetail
-          s={byMuscle.get(sel)!}
-          rec={recOf(sel)}
-          today={today}
-          exercises={exercises}
-          range={program.targets.weeklyHardSetsPerMuscle as [number, number]}
-        />
+      </section>
+
+      <section aria-label="Por músculo">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h2 className="metric-label">Por músculo</h2>
+          {mode !== 'rec' && (
+            <span className="flex items-center gap-2 text-sm text-muted">
+              <span className="h-3 w-5 rounded-[4px] bg-data/20" aria-hidden /> Referencia {REF.join('-')}
+            </span>
+          )}
+        </div>
+        <ul className="group-list">
+          {order.map((m) => {
+            const s = byMuscle.get(m)!;
+            const rec = recOf(m);
+            return (
+              <li key={m}>
+                <button className="block w-full px-4 py-3 text-left" onClick={() => setSel(m)}>
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="text-[17px]">{MUSCLE_NAMES[m]}</span>{' '}
+                    {mode === 'rec' ? (
+                      <span className="flex items-center gap-2 text-sm text-muted">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: `var(--rec-${recoveryLevel(rec)})` }}
+                          aria-hidden
+                        />
+                        {REC_LABEL[rec]}
+                        {s.lastDate && ` · ${agoText(diffDays(s.lastDate, today))}`}
+                      </span>
+                    ) : (
+                      <span className="num text-[20px] font-light">{fmt(valueOf(m))}</span>
+                    )}
+                  </span>
+                  {mode !== 'rec' && <RangeBar v={valueOf(m)} max={top} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <ArmsFocus data={data} stats={byMuscle} />
 
-      <Section title="Todos los músculos">
-        <div className="overflow-x-auto">
-          <table className="num w-full text-sm">
-            <caption className="sr-only">
-              Series efectivas por músculo: esta semana, promedio de 4 semanas, días por semana y RIR medio
-            </caption>
-            <thead>
-              <tr className="text-left text-xs text-muted">
-                <th className="py-1 font-semibold">Músculo</th>
-                <th className="py-1 text-right font-semibold">Semana</th>
-                <th className="py-1 text-right font-semibold">4 sem</th>
-                <th className="py-1 text-right font-semibold">Días</th>
-                <th className="py-1 text-right font-semibold">RIR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.map((m) => (
-                <tr
-                  key={m.muscle}
-                  className={`border-t border-line/60 ${sel === m.muscle ? 'bg-surface' : ''}`}
-                >
-                  <td className="py-1.5">
-                    <button
-                      className="min-h-[36px] text-left font-semibold"
-                      onClick={() => {
-                        setSel(m.muscle);
-                        document
-                          .querySelector('[aria-label="Tus músculos"]')
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                    >
-                      {MUSCLE_NAMES[m.muscle]}
-                    </button>
-                  </td>
-                  <td className="py-1.5 text-right">{fmt(m.thisWeek)}</td>
-                  <td className="py-1.5 text-right">{fmt(m.avg4)}</td>
-                  <td className="py-1.5 text-right">{fmt(m.freq4)}</td>
-                  <td className="py-1.5 text-right">{m.rirAvg === null ? '–' : fmt(m.rirAvg)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-xs text-muted">
-          Semana = la actual (en curso). 4 sem = promedio por semana de las 4 anteriores. Días = días por
-          semana con trabajo directo. RIR = qué tan lejos del fallo quedaron tus series directas.
-        </p>
-      </Section>
+      <Sheet open={sel !== null} onClose={() => setSel(null)} title={sel ? MUSCLE_NAMES[sel] : ''}>
+        {sel && (
+          <MuscleDetail
+            s={byMuscle.get(sel)!}
+            rec={recOf(sel)}
+            today={today}
+            exercises={exercises}
+            range={program.targets.weeklyHardSetsPerMuscle as [number, number]}
+          />
+        )}
+      </Sheet>
     </>
+  );
+}
+
+const agoText = (d: number) => (d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`);
+
+/** Dónde cae un valor frente a la franja de referencia. */
+export function RangeBar({
+  v,
+  max,
+  ref2 = REF,
+}: {
+  v: number;
+  max: number;
+  ref2?: readonly [number, number];
+}) {
+  const pct = (n: number) => `${Math.min(100, (n / max) * 100)}%`;
+  return (
+    <span className="relative mt-2 block h-2.5" aria-hidden>
+      <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-raised" />
+      <span
+        className="absolute inset-y-0 rounded-[4px] bg-data/20"
+        style={{ left: pct(ref2[0]), width: pct(ref2[1] - ref2[0]) }}
+      />
+      <span
+        className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-data transition-[width] duration-500"
+        style={{ width: pct(v) }}
+      />
+      <span
+        className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-data ring-2 ring-card transition-[left] duration-500"
+        style={{ left: `max(5px, ${pct(v)})` }}
+      />
+    </span>
   );
 }
 
@@ -227,80 +315,93 @@ function MuscleDetail({
   exercises: Record<string, { name: string }>;
   range: [number, number];
 }) {
-  const ago = s.lastDate ? diffDays(s.lastDate, today) : null;
+  const [week, setWeek] = useState<number | null>(null);
+  const last = s.weekly.length - 1;
+  const slots = s.weekly.map((v, i) => ({ from: s.mondays[i], v }));
   return (
-    <div className="space-y-3 rounded-2xl bg-surface p-3" aria-live="polite">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="h2">{MUSCLE_NAMES[s.muscle]}</h3>
-        <span
-          className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-            rec === 'cargado'
-              ? 'bg-bad/15 text-bad'
-              : rec === 'recuperando'
-                ? 'bg-warn/15 text-warn'
-                : 'bg-ok/15 text-ok'
-          }`}
-        >
-          {REC_LABEL[rec]}
-        </span>
-      </div>
-      <dl className="num grid grid-cols-2 gap-2 text-sm">
-        <Stat label="Esta semana" value={`${fmt(s.thisWeek)} series`} sub="en curso" />
-        <Stat
-          label="Promedio 4 semanas"
-          value={`${fmt(s.avg4)}/sem`}
-          sub={`${fmt(s.direct4)} directas + ${fmt(s.indirect4)} de apoyo`}
+    <div className="space-y-5">
+      <div className="flex items-center gap-4">
+        <BodyMap
+          levels={{ [s.muscle]: 4 }}
+          palette="stim"
+          label=""
+          names={MUSCLE_NAMES}
+          only={s.muscle}
+          className="h-[180px] w-[96px] shrink-0"
         />
-        <Stat label="Frecuencia" value={`${fmt(s.freq4)} días/sem`} sub="con trabajo directo" />
-        <Stat
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <p className="metric-label">Series por semana</p>
+          <p className="num mt-1 text-[52px] font-light leading-none tracking-tight">
+            {fmt(week === null ? s.avg4 : s.weekly[week])}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {week === null
+              ? 'Promedio de 4 semanas'
+              : week === last
+                ? 'Esta semana, en curso'
+                : `Semana del ${formatDayMonth(s.mondays[week])}`}
+          </p>
+          <p className="mt-3 text-sm">{volumeVerdict(s.avg4, range)}</p>
+        </div>
+      </div>
+      <TrendPlot
+        slots={slots}
+        kind="bar"
+        band={[REF[0], REF[1]]}
+        fmt={(v) => `${fmt(v)} series`}
+        name={`${MUSCLE_NAMES[s.muscle]}: series efectivas por semana`}
+        slotName={(x) => `Semana del ${formatDayMonth(x.from)}`}
+        axisName={(x, i) => (i === last ? 'esta' : (last - i) % 2 === 1 ? formatDayMonth(x.from) : null)}
+        selected={week}
+        onSelect={setWeek}
+      />
+      <dl>
+        <Line label="Esta semana" value={`${fmt(s.thisWeek)} series`} />
+        <Line label="Directas y de apoyo" value={`${fmt(s.direct4)} + ${fmt(s.indirect4)} por semana`} />
+        <Line label="Frecuencia" value={`${fmt(s.freq4)} días por semana`} />
+        <Line
           label="Cerca del fallo"
-          value={s.rirAvg === null ? '–' : `RIR ${fmt(s.rirAvg)}`}
-          sub={s.rirN ? `${s.rirN} series directas` : 'sin RIR anotado'}
+          value={s.rirAvg === null ? 'Sin RIR anotado' : `RIR ${fmt(s.rirAvg)}`}
+        />
+        <Line
+          label="Recuperación"
+          value={`${REC_LABEL[rec]}${s.lastDate ? ` · ${agoText(diffDays(s.lastDate, today))}` : ''}`}
         />
       </dl>
-      <p className="text-sm">{volumeVerdict(s.avg4, range)}</p>
-      <WeekBars s={s} />
-      {ago !== null && (
-        <p className="text-xs text-muted">
-          Último trabajo: {weekday(s.lastDate!)} {formatDate(s.lastDate!)}
-          {ago === 0 ? ' (hoy)' : ago === 1 ? ' (ayer)' : ` (hace ${ago} días)`}.
-        </p>
-      )}
       {s.exercises.length > 0 && (
         <div>
-          <p className="mb-1 text-xs font-semibold text-muted">Ejercicios (8 semanas)</p>
-          <ul className="space-y-1.5 text-sm">
+          <h3 className="metric-label">Ejercicios, 8 semanas</h3>
+          <ul className="mt-1 divide-y divide-line">
             {s.exercises.slice(0, 5).map((e) => (
-              <li key={e.exerciseId} className="flex items-baseline justify-between gap-2">
+              <li key={e.exerciseId} className="flex items-center justify-between gap-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block truncate">{exercises[e.exerciseId]?.name ?? e.exerciseId}</span>
-                  <span className="num block text-xs text-muted">
+                  <span className="num block text-sm text-muted">
                     {e.sets} series{e.last ? ` · última: ${setText(e.last)}` : ''}
                   </span>
                 </span>
-                {e.changePct !== undefined && (
+                {e.changePct !== undefined && e.changePct !== 0 && (
                   <span
-                    className={`num shrink-0 text-sm font-semibold ${e.changePct > 0 ? 'text-ok' : e.changePct < 0 ? 'text-warn' : 'text-muted'}`}
+                    className={`num shrink-0 text-sm font-semibold ${e.changePct > 0 ? 'text-ok' : 'text-warn'}`}
                   >
-                    {e.changePct > 0 ? '+' : ''}
-                    {fmt(e.changePct)} %
+                    <span aria-hidden>{e.changePct > 0 ? '▲' : '▼'}</span>
+                    <span className="sr-only">{e.changePct > 0 ? 'Sube' : 'Baja'}</span>{' '}
+                    {fmt(Math.abs(e.changePct))} %
                   </span>
                 )}
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-muted">
-            % = cambio del 1RM estimado entre tu primera y tu última sesión.
+          <p className="mt-1 text-sm text-muted">
+            El % es el cambio de tu 1RM estimado entre la primera y la última sesión.
           </p>
         </div>
       )}
       {TIPS[s.muscle] && (
-        <p className="flex gap-2 text-sm">
-          <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-xs font-semibold text-muted">
-            Ciencia
-          </span>
-          <span>{TIPS[s.muscle]}</span>
-        </p>
+        <div>
+          <h3 className="metric-label">Qué dice la ciencia</h3>
+          <p className="mt-1 text-sm leading-relaxed">{TIPS[s.muscle]}</p>
+        </div>
       )}
     </div>
   );
@@ -311,63 +412,12 @@ function setText(b: BestSet) {
   return `${load}${b.reps ? ` × ${b.reps}` : ''}${b.rir !== null && b.rir !== undefined ? ` · RIR ${b.rir}` : ''}`;
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function Line({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-[var(--raised)] p-2">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="font-bold">{value}</dd>
-      {sub && <dd className="text-xs text-muted">{sub}</dd>}
+    <div className="flex items-baseline justify-between gap-4 border-b border-line py-2.5">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="num text-right">{value}</dd>
     </div>
-  );
-}
-
-/** 8 semanas de series efectivas, con la franja 10-20 de referencia. La última va en curso. */
-function WeekBars({ s }: { s: MuscleStats }) {
-  const max = Math.max(22, ...s.weekly);
-  const h = 96;
-  const y = (v: number) => h - (v / max) * h;
-  return (
-    <figure className="space-y-1">
-      <figcaption className="text-xs font-semibold text-muted">Series por semana</figcaption>
-      <div
-        role="img"
-        aria-label={`Series efectivas por semana: ${s.weekly
-          .map((v, i) => `semana del ${formatDate(s.mondays[i])}: ${fmt(v)}`)
-          .join('; ')}. La última está en curso.`}
-        className="relative"
-        style={{ height: h + 18 }}
-      >
-        <div
-          className="absolute inset-x-0 rounded bg-[#2BB07F]/15"
-          style={{ top: y(20), height: y(10) - y(20) }}
-          aria-hidden
-        />
-        <span className="absolute right-0 text-xs text-muted" style={{ top: y(20) }} aria-hidden>
-          10-20
-        </span>
-        <div className="absolute inset-x-0 top-0 flex items-end gap-[2px]" style={{ height: h }} aria-hidden>
-          {s.weekly.map((v, i) => {
-            const last = i === s.weekly.length - 1;
-            return (
-              <div key={s.mondays[i]} className="flex h-full flex-1 flex-col justify-end">
-                {v > 0 && <span className="num mb-0.5 text-center text-xs text-muted">{fmt(v)}</span>}
-                <div
-                  className={`rounded-t-[4px] ${last ? 'bg-accent-text/45' : 'bg-accent-text'}`}
-                  style={{ height: `${(v / max) * 100}%`, minHeight: v > 0 ? 2 : 0 }}
-                />
-              </div>
-            );
-          })}
-        </div>
-        <div className="num absolute inset-x-0 bottom-0 flex gap-[2px] text-xs text-muted" aria-hidden>
-          {s.mondays.map((m, i) => (
-            <span key={m} className="flex-1 text-center">
-              {i === s.mondays.length - 1 ? 'esta' : formatDate(m).replace(/ \d{4}$/, '')}
-            </span>
-          ))}
-        </div>
-      </div>
-    </figure>
   );
 }
 
@@ -426,7 +476,7 @@ function ArmsFocus({
     <section className="card space-y-4" aria-label="Brazos">
       <div className="flex items-center justify-between">
         <div>
-          <p className="eyebrow text-accent-text">Tu objetivo</p>
+          <p className="metric-label">Tu objetivo</p>
           <h2 className="h2">Brazos más grandes</h2>
         </div>
         <Info>
@@ -442,17 +492,12 @@ function ArmsFocus({
         {(['biceps', 'triceps'] as const).map((m) => {
           const s = stats.get(m)!;
           return (
-            <div key={m} className="rounded-2xl bg-surface p-3 text-sm">
-              <p className="font-bold">{MUSCLE_NAMES[m]}</p>
-              <p className="num mt-1">
-                <b className="text-2xl">{fmt(s.avg4)}</b> <span className="text-muted">series/sem</span>
-              </p>
-              <p className="num text-xs text-muted">
-                Plan: {plan[m].direct[0]}-{plan[m].direct[1]} directas · {fmt(plan[m].total[0])}-
-                {fmt(plan[m].total[1])} en total
-              </p>
-              <p className="num text-xs text-muted">
-                Esta semana {fmt(s.thisWeek)} · RIR {s.rirAvg === null ? '–' : fmt(s.rirAvg)}
+            <div key={m} className="rounded-2xl bg-surface p-3">
+              <p className="metric-label">{MUSCLE_NAMES[m]}</p>
+              <p className="num mt-1 text-[32px] font-light leading-none tracking-tight">{fmt(s.avg4)}</p>
+              <p className="mt-1 text-sm text-muted">series por semana</p>
+              <p className="num mt-2 text-sm text-muted">
+                Plan: {fmt(plan[m].total[0])}-{fmt(plan[m].total[1])}, {plan[m].direct.join('-')} directas
               </p>
             </div>
           );
@@ -460,13 +505,13 @@ function ArmsFocus({
       </div>
 
       <div>
-        <p className="mb-1 text-xs font-semibold text-muted">Ejercicios de brazo del plan</p>
-        <ul className="group-list text-sm">
+        <h3 className="metric-label">Ejercicios de brazo del plan</h3>
+        <ul className="mt-1 divide-y divide-line text-sm">
           {armExercises.map((e) => {
             const l = last(e.id);
             return (
               <li key={e.id}>
-                <Link to={`/guia/ejercicios/${e.id}`} className="flex items-center gap-2 px-3 py-2.5">
+                <Link to={`/guia/ejercicios/${e.id}`} className="flex items-center gap-2 py-2.5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{e.name}</span>
                     <span className="num block text-xs text-muted">
@@ -484,7 +529,7 @@ function ArmsFocus({
 
       <div className="space-y-2 rounded-2xl bg-surface p-3 text-sm">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold">Medida del brazo</p>
+          <h3 className="metric-label">Medida del brazo</h3>
           <button className="btn-ghost btn-sm" onClick={() => setMeasure(true)}>
             <Icon name="ruler" size={16} /> Medir
           </button>
@@ -492,7 +537,7 @@ function ArmsFocus({
         {lastArm ? (
           <>
             <p className="num">
-              <b className="text-xl">{fmtKg(lastArm.armCm!)} cm</b>{' '}
+              <span className="text-[24px] font-light">{fmtKg(lastArm.armCm!)} cm</span>{' '}
               <span className="text-muted">
                 ({formatDate(lastArm.date)}
                 {armDelta !== null &&

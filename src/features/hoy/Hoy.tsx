@@ -6,10 +6,8 @@ import {
   useCalendar,
   useCreatineG,
   useCycle1,
-  useLoadAdjustments,
   useProgram,
   useSettings,
-  useSinEquipoProgram,
   sportOf,
   useToday,
 } from '../../app/context';
@@ -19,28 +17,25 @@ import { addWater, patchDaily, saveQuickCheckin, undoQuickCheckin, undoWater } f
 import { planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import { gymAvailability, kickAvailability } from '../../domain/availability';
 import { formatDateLong, formatDayShort } from '../../domain/dates';
-import { effectiveRows, estimateMinutes, weekInfo } from '../../domain/program';
-import { Icon, Sheet, toast } from '../../ui/ui';
+import { weekInfo } from '../../domain/program';
+import { Icon, MiniRing, Sheet, toast } from '../../ui/ui';
 import { useTraining } from './TrainCards';
 import type { QuickKind } from '../registro/QuickSheet';
 import { SuggestionsCard } from '../entreno/Suggestions';
 import { AnalysisPeek } from '../analisis/Peek';
 import { headlineOf, ReadinessHero, type DayHeadline } from './Home';
 import { ImportCycle1Card, useCycle1Today, useTransition } from './Cycle1Cards';
-import { useSinEquipoSlots, useWhere } from './SinEquipo';
-import { nextStep } from './nextStep';
-import { TrainSheet } from './TrainSheet';
+import { useWhere } from './SinEquipo';
+import { TrainPanel } from './TrainPanel';
+import { WeekStrip } from './WeekStrip';
 import { DaySheet } from './DaySheet';
-import { C1, cycleOf } from '../../data/sources';
 
 /**
- * Hoy: cómo estás, qué te toca y un botón para empezar. Lo diario (agua, proteína y creatina) se anota
- * con un toque; lo demás está a un toque, en dos hojas: "Otro entreno" y "Todo tu día".
+ * Hoy: tu semana, cómo estás, tu entreno (en el gimnasio o sin equipo) y lo diario, a un toque.
+ * Todo lo que se puede entrenar hoy está a la vista: nada de eso se esconde en una hoja.
  */
 export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const program = useProgram();
-  const seProgram = useSinEquipoProgram();
-  const adjs = useLoadAdjustments();
   const settings = useSettings();
   const cal = useCalendar();
   const today = useToday();
@@ -48,22 +43,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const targets = useTargets(today);
   const c1Today = useCycle1Today(today);
   const training = useTraining(today);
-  const seSlots = useSinEquipoSlots(today);
   const bottleMl = useBottleMl();
   const creatineG = useCreatineG();
   const transition = useTransition(today);
   const c1 = useCycle1();
-  const c1Session = useLiveQuery(
-    () =>
-      db.sessions
-        .where('date')
-        .equals(today)
-        .and((s) => cycleOf(s) === C1 && s.source === 'registrado')
-        .first(),
-    [today],
-  );
   const pending = useLiveQuery(() => db.suggestions.where('status').equals('pendiente').count(), []) ?? 0;
-  const [sheet, setSheet] = useState<'entreno' | 'dia' | 'sugerencias' | null>(null);
+  const [sheet, setSheet] = useState<'dia' | 'sugerencias' | null>(null);
   const planNow = cal ? planFor(today, cal.cfg, cal.timeline) : undefined;
   // Sin gimnasio en el plan (y sin sesión del ciclo 1 hoy): se abre en sin equipo.
   const away = !!planNow && ['preseason', 'paused', 'finished'].includes(planNow.kind) && !c1Today;
@@ -89,26 +74,12 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const gym = gymAvailability(avInput);
   const kick = kickAvailability(avInput);
 
-  const next = nextStep({
-    today,
-    planKind: plan.kind,
-    where,
-    slots: training.slots,
-    coach: training.coach,
-    seSlots,
-    c1: c1Today && {
-      day: c1Today.day,
-      openId: c1Session && c1Session.status !== 'done' ? c1Session.id : undefined,
-      doneId: c1Session?.status === 'done' ? c1Session.id : undefined,
-    },
-    sport: sport.on ? sport.lower : '',
-    sportDone: !!day.kick,
-    minutes: (w, d, se) => {
-      const rows = effectiveRows(se ? seProgram : program, w, d, se ? [] : adjs);
-      return estimateMinutes(rows, se ? 9 : undefined);
-    },
-  });
-  const isKick = next.kind === 'quick';
+  // El número grande es de lo que toca hoy: el otro deporte, si es su día y no hay que ir al gimnasio.
+  const isKick =
+    plan.kind === 'kickboxing' &&
+    sport.on &&
+    !day.kick &&
+    !['entrena', 'suave'].includes(training.coach?.verdict ?? '');
   const plain: DayHeadline = headlineOf(
     // Un día del otro deporte sin gimnasio: la frase habla de lo que toca, no del descanso del gym.
     isKick ? undefined : training.coach,
@@ -142,26 +113,23 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 
   const waterL = day.water / 1000;
   const creatine = !!day.daily?.creatine;
-  const mainCls = next.calm ? 'btn-line' : 'btn-main';
 
   return (
     <main className="pt-chrome pb-nav mx-auto max-w-xl px-4">
-      <header className="flex items-center gap-2 pb-3 pt-2">
+      <header className="flex items-center gap-2 pb-4 pt-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[17px] font-semibold">{formatDayShort(today)}</h1>
+          <h1 className="h1">{formatDayShort(today)}</h1>
           <p className="truncate text-muted">
             {place}
             {plan.holiday && ` · Festivo: ${plan.holiday}`}
           </p>
         </div>
-        <Link
-          to="/ajustes"
-          className="flex h-11 w-11 shrink-0 items-center justify-center text-muted"
-          aria-label="Ajustes"
-        >
-          <Icon name="gear" />
+        <Link to="/ajustes" className="btn-icon shrink-0" aria-label="Ajustes">
+          <Icon name="gear" size={20} />
         </Link>
       </header>
+
+      <WeekStrip today={today} />
 
       <ReadinessHero
         gym={gym}
@@ -175,81 +143,88 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           if (row)
             toast('Check-in: día normal', { label: 'Deshacer', run: () => void undoQuickCheckin(row) });
         }}
-      />
-
-      <div className="mt-1 text-center">
+      >
         {pending > 0 ? (
-          <button className="text-link gap-1" onClick={() => setSheet('sugerencias')}>
-            {pending === 1
-              ? 'Tienes 1 sugerencia para tu plan'
-              : `Tienes ${pending} sugerencias para tu plan`}
-            <Icon name="next" size={16} />
+          <button className="foot-link" onClick={() => setSheet('sugerencias')}>
+            <span className="min-w-0 flex-1 truncate">
+              {pending === 1
+                ? 'Tienes 1 sugerencia para tu plan'
+                : `Tienes ${pending} sugerencias para tu plan`}
+            </span>
+            <Icon name="next" size={18} className="shrink-0 text-muted" />
           </button>
         ) : (
-          <AnalysisPeek />
+          // Hasta el check-in, espera: así el botón de empezar cabe en la primera pantalla.
+          day.checkin && <AnalysisPeek />
         )}
+      </ReadinessHero>
+
+      <div className="mt-4">
+        <h2 className="sr-only">Tu entreno</h2>
+        <TrainPanel
+          today={today}
+          plan={plan}
+          training={training}
+          c1Today={c1Today}
+          transition={!!transition}
+          where={where}
+          setWhere={setWhere}
+          onQuick={onQuick}
+        />
       </div>
 
-      <div className="mt-5">
-        {next.kind === 'link' ? (
-          <Link to={next.to} className={mainCls}>
-            {next.label}
-          </Link>
-        ) : (
-          <button
-            className={mainCls}
-            onClick={() => (next.kind === 'quick' ? onQuick('kickboxing') : setSheet('entreno'))}
-          >
-            {next.label}
+      <section className="mt-6" aria-label="Registro del día">
+        <div className="flex items-center justify-between">
+          <h2 className="h2">Tu día</h2>
+          <button className="hud-link" onClick={() => setSheet('dia')}>
+            Ver todo <Icon name="next" size={16} />
           </button>
-        )}
-      </div>
-
-      <section className="mt-4 grid grid-cols-3 border-y border-line" aria-label="Registro del día">
-        <Tap
-          label="Agua"
-          value={`${waterL.toFixed(1)} / ${targets.waterL} L`}
-          hint={`+${bottleMl} ml`}
-          pct={waterL / targets.waterL}
-          onClick={async () => {
-            await addWater(today, bottleMl);
-            toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
-          }}
-        />
-        <Tap
-          label="Proteína"
-          value={`${day.entries.some((e) => e.estimated) ? '≈ ' : ''}${Math.round(day.protein)} / ${targets.protein[0]} g`}
-          hint="Anotar"
-          pct={day.protein / targets.protein[0]}
-          onClick={() => onQuick('comida')}
-        />
-        <Tap
-          label="Creatina"
-          value={`${creatineG} g`}
-          hint={creatine ? 'Tomada' : 'Marcar'}
-          pct={creatine ? 1 : 0}
-          pressed={creatine}
-          onClick={async () => {
-            await patchDaily(today, { creatine: !creatine });
-            if (!creatine) toast('Creatina registrada');
-          }}
-        />
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Tap
+            icon="drop"
+            label="Agua"
+            value={waterL.toFixed(1)}
+            of={`/ ${targets.waterL} L`}
+            hint={`+${bottleMl} ml`}
+            pct={waterL / targets.waterL}
+            onClick={async () => {
+              await addWater(today, bottleMl);
+              toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
+            }}
+          />
+          <Tap
+            icon="food"
+            label="Proteína"
+            value={`${day.entries.some((e) => e.estimated) ? '≈ ' : ''}${Math.round(day.protein)}`}
+            of={`/ ${targets.protein[0]} g`}
+            hint="Anotar"
+            pct={day.protein / targets.protein[0]}
+            onClick={() => onQuick('comida')}
+          />
+          <Tap
+            icon="pill"
+            label="Creatina"
+            value={`${creatineG} g`}
+            hint={creatine ? 'Tomada' : 'Marcar'}
+            pct={creatine ? 1 : 0}
+            pressed={creatine}
+            onClick={async () => {
+              await patchDaily(today, { creatine: !creatine });
+              if (!creatine) toast('Creatina registrada');
+            }}
+          />
+        </div>
       </section>
-
-      <div className="mt-1 flex justify-between">
-        <button className="text-link" onClick={() => setSheet('entreno')}>
-          Otro entreno
-        </button>
-        <button className="text-link" onClick={() => setSheet('dia')}>
-          Todo tu día
-        </button>
-      </div>
 
       <div className="mt-5">
         <ImportCycle1Card today={today} />
       </div>
       {(backupDays === null || backupDays > 7) && (
-        <Link to="/ajustes" className="mt-4 flex items-center gap-2 text-sm text-muted">
+        <Link
+          to="/ajustes"
+          className="mt-4 flex items-center gap-3 rounded-[24px] bg-card p-4 text-sm text-muted"
+        >
           <Icon name="lock" size={16} className="shrink-0 text-warn" />
           <span>
             {backupDays === null
@@ -260,18 +235,6 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         </Link>
       )}
 
-      <TrainSheet
-        open={sheet === 'entreno'}
-        onClose={() => setSheet(null)}
-        today={today}
-        plan={plan}
-        training={training}
-        c1Today={c1Today}
-        transition={!!transition}
-        where={where}
-        setWhere={setWhere}
-        onQuick={onQuick}
-      />
       <DaySheet open={sheet === 'dia'} onClose={() => setSheet(null)} today={today} onQuick={onQuick} />
       <Sheet open={sheet === 'sugerencias'} onClose={() => setSheet(null)} title="Sugerencias">
         <SuggestionsCard />
@@ -282,31 +245,39 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 
 /** Un registro de un toque: qué es, cuánto llevas y qué hace el toque. */
 function Tap({
+  icon,
   label,
   value,
+  of,
   hint,
   pct,
   pressed,
   onClick,
 }: {
+  icon: string;
   label: string;
   value: string;
+  of?: string;
   hint: string;
   pct: number;
   pressed?: boolean;
   onClick: () => void;
 }) {
+  const full = pct >= 1;
   return (
     <button
-      className="flex min-h-[84px] flex-col items-center justify-center gap-0.5 transition active:bg-raised"
+      className="flex flex-col items-center rounded-[24px] bg-card px-1 pb-3 pt-4 transition active:scale-[0.97]"
       onClick={onClick}
       aria-pressed={pressed}
     >
-      <span className="text-sm text-muted">{label}</span> <span className="num text-[16px]">{value}</span>{' '}
-      <span className="flex items-center gap-1 text-[16px] font-semibold">
-        {pct >= 1 && <Icon name="check" size={14} className="text-ok" />}
-        {hint}
-      </span>
+      <MiniRing size={52} pct={pct}>
+        <Icon name={full ? 'check' : icon} size={20} className={full ? 'text-data' : 'text-muted'} />
+      </MiniRing>
+      <span className="mt-2 text-sm text-muted">{label}</span>{' '}
+      <span className="num whitespace-nowrap text-[16px] font-semibold">
+        {value} {of && <span className="text-xs font-normal text-muted">{of}</span>}
+      </span>{' '}
+      <span className="num mt-2 rounded-full bg-raised px-3 py-1 text-sm font-semibold">{hint}</span>
     </button>
   );
 }

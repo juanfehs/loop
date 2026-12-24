@@ -52,7 +52,7 @@ function Shell() {
   const settings = useSettings();
   const program = useProgram();
   const loc = useLocation();
-  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number; typing?: boolean }>({
+  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({
     open: false,
   });
 
@@ -120,10 +120,9 @@ function Shell() {
         open={quick.open}
         initial={quick.kind}
         ml={quick.ml}
-        typing={quick.typing}
         onClose={() => setQuick({ open: false })}
       />
-      {!inSession && <BottomBar onOpen={(typing) => setQuick({ open: true, typing })} />}
+      {!inSession && <BottomBar onOpen={() => setQuick({ open: true })} />}
       <Toaster />
     </>
   );
@@ -155,45 +154,37 @@ function RegistroRoute({ onOpen }: { onOpen: (k: QuickKind, ml?: number) => void
   return null;
 }
 
-/** Abajo: un campo para registrar o buscar y tres pestañas de texto. */
-function BottomBar({ onOpen }: { onOpen: (typing: boolean) => void }) {
-  const tab = (to: string, label: string) => (
+/** Abajo: las cuatro pantallas y, en el centro, registrar. El campo para escribir abre esa hoja. */
+function BottomBar({ onOpen }: { onOpen: () => void }) {
+  const tab = (to: string, icon: string, label: string) => (
     <NavLink
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex min-h-[48px] flex-1 items-center justify-center text-[17px] transition ${
+        `flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs transition ${
           isActive ? 'font-semibold text-fg' : 'text-muted'
         }`
       }
     >
+      <Icon name={icon} size={24} />
       {label}
     </NavLink>
   );
   return (
     <div className="pb-float fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink">
-      <div className="mx-auto max-w-xl px-4 pt-3">
-        <div className="flex items-center rounded-full border border-[var(--outline)]">
-          <button
-            className="min-h-[50px] flex-1 truncate pl-5 text-left text-[17px] text-muted"
-            onClick={() => onOpen(true)}
-          >
-            Registra o busca algo
-          </button>
-          <button
-            aria-label="Registro rápido"
-            onClick={() => onOpen(false)}
-            className="flex h-[50px] w-[54px] items-center justify-center rounded-full"
-          >
-            <Icon name="plus" size={22} />
-          </button>
-        </div>
-        <nav aria-label="Navegación principal" className="mt-1 flex">
-          {tab('/', 'Hoy')}
-          {tab('/plan', 'Plan')}
-          {tab('/progreso', 'Progreso')}
-        </nav>
-      </div>
+      <nav aria-label="Navegación principal" className="mx-auto flex max-w-xl items-center px-2 pt-1.5">
+        {tab('/', 'home', 'Hoy')}
+        {tab('/plan', 'plan', 'Plan')}
+        <button
+          aria-label="Registro rápido"
+          onClick={onOpen}
+          className="mx-2 flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-fg text-ink transition active:scale-95"
+        >
+          <Icon name="plus" size={26} />
+        </button>
+        {tab('/progreso', 'chart', 'Progreso')}
+        {tab('/guia', 'book', 'Guía')}
+      </nav>
     </div>
   );
 }

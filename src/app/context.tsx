@@ -241,8 +241,8 @@ export function useToday(): DayKey {
   return today;
 }
 
-export const THEME_DARK = '#070809';
-export const THEME_LIGHT = '#FFFFFF';
+export const THEME_DARK = '#080A0B';
+export const THEME_LIGHT = '#F2F4F5';
 
 export function applyTheme(theme: Settings['theme'] | undefined) {
   const dark =

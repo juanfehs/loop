@@ -76,6 +76,12 @@ export function formatDayShort(key: DayKey): string {
   return `${WEEKDAYS[isoWeekday(key) - 1]} ${d} ${MONTHS[m - 1]}`;
 }
 
+/** "15 feb" */
+export function formatDayMonth(key: DayKey): string {
+  const { m, d } = parseKey(key);
+  return `${d} ${MONTHS[m - 1]}`;
+}
+
 /** "15 feb 2027" */
 export function formatDate(key: DayKey): string {
   const { y, m, d } = parseKey(key);

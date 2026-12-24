@@ -4,64 +4,36 @@ import type { Checkin } from '../../data/db';
 import { LEVEL_LABEL, type Availability, type AvailabilityLevel } from '../../domain/availability';
 import type { CoachResult } from '../../domain/coach';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
-import { Icon, Sheet } from '../../ui/ui';
+import { Icon, MiniRing, Sheet } from '../../ui/ui';
 import { SOURCE } from './TrainCards';
 import { useSport } from '../../app/context';
 
 /*
- * Hoy: un anillo con tu disponibilidad, una frase y una sola cosa por hacer. El porqué, a un toque.
+ * Hoy, arriba: tu disponibilidad en un anillo y qué hacer en una frase. El porqué, a un toque.
  * El nivel se dice con palabras; el color del anillo solo lo acompaña.
  */
 
 const LEVEL_VAR: Record<AvailabilityLevel, string> = { alta: '--c-ok', media: '--c-warn', baja: '--c-bad' };
 const LEVEL_COLOR = (l: AvailabilityLevel) => `rgb(var(${LEVEL_VAR[l]}))`;
 
-const SIZE = 208;
-const STROKE = 7;
-const R = (SIZE - STROKE) / 2;
-const C = 2 * Math.PI * R;
-
-/** El anillo de Hoy. Sin check-in no hay número: no se inventa. */
-export function DayRing({ label, a, onOpen }: { label: string; a?: Availability; onOpen: () => void }) {
-  const p = a ? a.pct / 100 : 0;
+/** El anillo de tu disponibilidad. Abre el porqué. */
+function DayRing({ label, a, onOpen }: { label: string; a: Availability; onOpen: () => void }) {
   return (
-    <button
-      className="relative mx-auto flex flex-col items-center justify-center rounded-full"
-      style={{ width: SIZE, height: SIZE }}
-      onClick={onOpen}
-    >
-      <svg width={SIZE} height={SIZE} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="var(--line)" strokeWidth={STROKE} />
-        {a && p > 0 && (
-          <circle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={R}
-            fill="none"
-            stroke={a.level === 'alta' ? 'rgb(var(--c-fg))' : LEVEL_COLOR(a.level)}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${C * p} ${C}`}
-            style={{ transition: 'stroke-dasharray 0.9s cubic-bezier(0.2, 0.9, 0.3, 1)' }}
-          />
-        )}
-      </svg>
-      {a ? (
-        <>
-          <span className="big-num">
-            {a.pct}
-            <span className="sr-only"> %</span>
-          </span>{' '}
-          <span className="mt-2 text-[17px]">
-            {LEVEL_LABEL[a.level]} <span className="text-muted">· {label}</span>
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="text-[24px] font-light">¿Cómo estás?</span>{' '}
-          <span className="mt-1 text-muted">{label} · sin check-in</span>
-        </>
-      )}
+    <button className="flex shrink-0 flex-col items-center gap-1" onClick={onOpen}>
+      <MiniRing
+        size={84}
+        stroke={7}
+        pct={a.pct / 100}
+        color={a.level === 'alta' ? undefined : LEVEL_COLOR(a.level)}
+      >
+        <span className="num text-[32px] font-light leading-none tracking-tighter">
+          {a.pct}
+          <span className="sr-only"> %</span>
+        </span>
+      </MiniRing>{' '}
+      <span className="text-xs text-muted">
+        <span className="font-semibold text-fg">{LEVEL_LABEL[a.level]}</span> · {label}
+      </span>
       <span className="sr-only">. Por qué</span>
     </button>
   );
@@ -87,6 +59,7 @@ export function ReadinessHero({
   coach,
   headline,
   onGood,
+  children,
 }: {
   gym?: Availability;
   kick?: Availability;
@@ -96,39 +69,54 @@ export function ReadinessHero({
   coach?: CoachResult;
   headline: DayHeadline;
   onGood: () => void;
+  /** Un hallazgo o las sugerencias, al pie. */
+  children?: ReactNode;
 }) {
   const [why, setWhy] = useState(false);
   const sport = useSport();
   const knee = checkin && checkin.answers.knee > 3;
   const back = checkin && checkin.answers.lowBack > 3;
   const isKick = focus === 'kick' && sport.on;
+  const av = isKick ? kick : gym;
   return (
-    <section className="text-center" aria-label="Hoy para ti">
-      <DayRing label={isKick ? sport.name : 'Gym'} a={isKick ? kick : gym} onOpen={() => setWhy(true)} />
+    <section className="card" aria-label="Hoy para ti">
+      <div className="flex items-center gap-4">
+        {/* Sin check-in no hay número: no se inventa. */}
+        {av && <DayRing label={isKick ? sport.name : 'Gym'} a={av} onOpen={() => setWhy(true)} />}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[20px] font-semibold leading-tight tracking-tight">{headline.title}</p>
+          {headline.line && <p className="text-sm text-muted">{headline.line}</p>}
+          {knee && (
+            <p className="text-sm text-warn">
+              Rodilla {checkin.answers.knee}/10: verás avisos en los ejercicios afectados.
+            </p>
+          )}
+          {back && (
+            <p className="text-sm text-warn">
+              Lumbar {checkin.answers.lowBack}/10: baja la carga un 20 % en bisagra y sentadilla.
+            </p>
+          )}
+        </div>
+      </div>
       {!checkin && (
-        <div className="mt-4 flex gap-2">
-          <button className="btn-ghost flex-1" onClick={onGood}>
-            Bien
-          </button>
-          <Link to="/checkin?desde=normal" className="btn-ghost flex-1">
-            Algo va mal
-          </Link>
+        <div className="mt-3" role="group" aria-label="Check-in">
+          <div className="flex items-center justify-between">
+            <p className="text-sm">¿Cómo te sientes hoy?</p>
+            <button className="hud-link !text-muted" onClick={() => setWhy(true)}>
+              Por qué
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <button className="btn-ghost min-h-[44px] flex-1" onClick={onGood}>
+              Bien
+            </button>
+            <Link to="/checkin?desde=normal" className="btn-ghost min-h-[44px] flex-1">
+              Algo va mal
+            </Link>
+          </div>
         </div>
       )}
-      <div className="mt-5 space-y-1">
-        <p className="text-[20px] font-medium leading-snug">{headline.title}</p>
-        {headline.line && <p className="text-[16px] leading-snug text-muted">{headline.line}</p>}
-        {knee && (
-          <p className="text-[16px] text-warn">
-            Rodilla {checkin.answers.knee}/10: verás avisos en los ejercicios afectados.
-          </p>
-        )}
-        {back && (
-          <p className="text-[16px] text-warn">
-            Lumbar {checkin.answers.lowBack}/10: baja la carga un 20 % en bisagra y sentadilla.
-          </p>
-        )}
-      </div>
+      {children}
       <WhySheet
         open={why}
         onClose={() => setWhy(false)}

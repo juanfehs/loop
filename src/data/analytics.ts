@@ -96,6 +96,21 @@ export function loadEntries(data: AllData): LoadEntry[] {
   ];
 }
 
+/** Horas de sueño por día: lo anotado, o lo del check-in si ese dato no fue supuesto. */
+export function sleepPoints(data: AllData): { date: DayKey; v: number }[] {
+  const m = new Map<DayKey, number>();
+  for (const c of data.checkins) if (!c.sleepAssumed && c.answers.sleepH) m.set(c.date, c.answers.sleepH);
+  for (const d of data.daily) if (d.sleepH) m.set(d.date, d.sleepH);
+  return [...m].map(([date, v]) => ({ date, v }));
+}
+
+/** Litros de agua por día, solo de los días con registro. */
+export function waterPoints(data: AllData): { date: DayKey; v: number }[] {
+  return data.daily
+    .filter((d) => d.waterEvents?.length)
+    .map((d) => ({ date: d.date, v: d.waterEvents!.reduce((a, e) => a + e.ml, 0) / 1000 }));
+}
+
 export function proteinByDay(food: FoodEntry[]) {
   const m = new Map<DayKey, number>();
   for (const f of food) m.set(f.date, (m.get(f.date) ?? 0) + f.proteinG);

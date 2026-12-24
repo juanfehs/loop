@@ -86,13 +86,25 @@ function PlanHome() {
           : 'Ciclo terminado.';
   return (
     <Page title={ws.status === 'active' ? `Semana ${ws.week} de ${program.meta.weeks}` : 'Plan'}>
-      <p className="-mt-2 mb-4 text-[17px] text-muted">{line}</p>
-      <ol className="mb-8 divide-y divide-line border-y border-line" aria-label="Esta semana">
+      <p className="-mt-2 mb-4 text-muted">{line}</p>
+      {ws.status === 'active' && (
+        <div className="mb-5 flex gap-1" aria-hidden>
+          {Array.from({ length: program.meta.weeks }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 flex-1 rounded-full ${
+                i + 1 < ws.week ? 'bg-data' : i + 1 === ws.week ? 'bg-fg' : 'bg-raised'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+      <ol className="group-list mb-6" aria-label="Esta semana">
         {days.map((d) => (
           <DayLine key={d} d={d} plan={planFor(d, cal.cfg, cal.timeline)} today={today} slots={slots} />
         ))}
       </ol>
-      <div className="border-t border-line">
+      <div className="group-list">
         <Fold title="Calendario" note={`${program.meta.weeks} semanas`}>
           <ol className="space-y-1">
             {cal.timeline.map((t, i) => (
@@ -187,7 +199,7 @@ function PlanHome() {
   );
 }
 
-/** Un día de esta semana: qué toca y si ya lo hiciste. Hoy va en el color de acento. */
+/** Un día de esta semana: qué toca y si ya lo hiciste. Hoy va resaltado. */
 function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: string; slots: WeekSlot[] }) {
   const program = useProgram();
   const sport = useSport();
@@ -202,15 +214,31 @@ function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: s
         : 'Descanso';
   const row = (
     <>
-      <span className={`w-28 shrink-0 ${now ? 'font-semibold text-accent-text' : 'text-muted'}`}>
-        {now ? 'Hoy' : WEEKDAYS[isoWeekday(d) - 1]}
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold ${
+          slot?.doneId ? 'bg-data text-ink' : now ? 'bg-fg text-ink' : 'bg-raised text-muted'
+        }`}
+      >
+        {slot?.doneId ? (
+          <Icon name="check" size={18} label="Hecha" />
+        ) : plan.kind === 'gym' ? (
+          <span aria-hidden>{plan.day}</span>
+        ) : (
+          <Icon name={plan.kind === 'kickboxing' ? 'glove' : 'moon'} size={18} />
+        )}
       </span>
-      <span className={`min-w-0 flex-1 ${plan.kind === 'gym' ? '' : 'text-muted'}`}>{text}</span>
-      {slot?.doneId && <Icon name="check" size={18} className="shrink-0 text-ok" label="Hecha" />}
+      <span className="min-w-0 flex-1">
+        <span className={`block text-sm ${now ? 'font-semibold' : 'text-muted'}`}>
+          {now ? 'Hoy' : WEEKDAYS[isoWeekday(d) - 1]}
+        </span>
+        <span className={`block text-[17px] leading-snug ${plan.kind === 'gym' ? '' : 'text-muted'}`}>
+          {text}
+        </span>
+      </span>
       {plan.kind === 'gym' && <Icon name="next" size={18} className="shrink-0 text-muted" />}
     </>
   );
-  const cls = 'flex min-h-[56px] items-center gap-2 py-2 text-[17px]';
+  const cls = `flex min-h-[60px] items-center gap-3 px-4 py-2 ${now ? 'bg-raised' : ''}`;
   return (
     <li aria-current={now ? 'date' : undefined}>
       {plan.kind === 'gym' ? (

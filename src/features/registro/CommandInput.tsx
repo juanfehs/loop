@@ -14,11 +14,9 @@ import { useUserFoods } from './FoodLog';
  * si no entiende, lo dice y no guarda nada.
  */
 export function CommandInput({
-  autoFocus,
   onOpen,
   onDone,
 }: {
-  autoFocus: boolean;
   onOpen: (kind: FormKind, text?: string) => void;
   onDone: () => void;
 }) {
@@ -113,7 +111,6 @@ export function CommandInput({
         onChange={(e) => setText(e.target.value)}
         autoComplete="off"
         enterKeyHint="go"
-        data-autofocus={autoFocus || undefined}
       />
       <div aria-live="polite">
         {text.trim() !== '' &&

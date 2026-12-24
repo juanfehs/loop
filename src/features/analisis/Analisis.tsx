@@ -208,7 +208,20 @@ export default function Analisis() {
     <Page title="Análisis" back={() => nav(-1)}>
       <div className="space-y-6">
         <section className="space-y-1 px-1" aria-label="Qué revisé">
-          <p className="hud-label">En tu iPhone · sin internet</p>
+          <div className="-my-2 flex items-center justify-between">
+            <p className="metric-label">En tu iPhone, sin internet</p>
+            <Info label="Cómo funciona">
+              <p>
+                No es un chat ni un modelo de lenguaje: son reglas basadas en la evidencia y estadística
+                simple sobre tus registros, calculadas en el teléfono. Nada sale de tu iPhone.
+              </p>
+              <p>
+                Cada hallazgo dice con cuántos datos se hizo y qué tan seguro es. Si no hay datos suficientes,
+                no lo muestro: te digo qué me falta. Lo estimado del historial del ciclo 1 no cuenta.
+              </p>
+              <p>Es una guía para entrenar, no un consejo médico.</p>
+            </Info>
+          </div>
           <p className="text-sm leading-relaxed text-muted">
             Revisé {a.counts.sets.toLocaleString('es-CO')} {a.counts.sets === 1 ? 'serie' : 'series'},{' '}
             {a.counts.foodDays} {a.counts.foodDays === 1 ? 'día' : 'días'} de comida, {a.counts.checkins}{' '}
@@ -216,17 +229,6 @@ export default function Analisis() {
             {a.counts.weighIns === 1 ? 'pesaje' : 'pesajes'}. Cada vez que registras algo, lo vuelvo a
             revisar.
           </p>
-          <Info label="Cómo funciona">
-            <p>
-              No es un chat ni un modelo de lenguaje: son reglas basadas en la evidencia y estadística simple
-              sobre tus registros, calculadas en el teléfono. Nada sale de tu iPhone.
-            </p>
-            <p>
-              Cada hallazgo dice con cuántos datos se hizo y qué tan seguro es. Si no hay datos suficientes,
-              no lo muestro: te digo qué me falta. Lo estimado del historial del ciclo 1 no cuenta.
-            </p>
-            <p>Es una guía para entrenar, no un consejo médico.</p>
-          </Info>
         </section>
 
         <Section title="Lo más importante ahora" plain>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BodyMap } from '../../ui/BodyMap';
+import { BodyMap, MapScale } from '../../ui/BodyMap';
 import { Info } from '../../ui/ui';
 import {
   FATIGUE_WINDOW_DAYS,
@@ -75,7 +75,7 @@ export function StimulusCard({
   return (
     <section className="card space-y-3" aria-label={title}>
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-muted">{title}</h2>
+        <h2 className="metric-label">{title}</h2>
         <Info>
           <p>
             <b>Estímulo:</b> series efectivas (RIR 4 o menos) por el peso del músculo en cada ejercicio: 1 si
@@ -110,22 +110,13 @@ export function StimulusCard({
         onSelect={(m) => setSel((x) => (x === m ? null : m))}
         label={summary}
         names={MUSCLE_NAMES}
+        className="h-[300px]"
       />
 
-      <div
-        className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted"
-        aria-hidden
-      >
-        {(rec ? REC_LEGEND.map((s) => REC_LABEL[s]) : STIM_LEGEND).map((t, i) => (
-          <span key={t} className="inline-flex items-center gap-1">
-            <span
-              className="inline-block h-3 w-3 rounded-[4px]"
-              style={{ background: `var(--${rec ? 'rec' : 'heat'}-${i})` }}
-            />
-            {t}
-          </span>
-        ))}
-      </div>
+      <MapScale
+        palette={rec ? 'rec' : 'stim'}
+        labels={rec ? REC_LEGEND.map((s) => REC_LABEL[s]) : STIM_LEGEND}
+      />
 
       <p className="min-h-[2.5rem] text-center text-sm" aria-live="polite">
         {detail}

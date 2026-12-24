@@ -4,30 +4,36 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
-A simpler app: one thing to do on each screen. Also phase 1, part 2 of 3, the server for accounts, which the app does not use yet.
+## [0.18.0] - 2026-12-24
+
+A new look, with your training and your data in plain view. Also phase 1, part 2 of 3, the server for accounts, which the app does not use yet.
 
 ### Added
 
+- **A new body map**, with real anatomy from the front and the back. It shows 4 weeks, this week or recovery, and tapping a muscle opens its detail: sets per week, frequency, closeness to failure and exercises. The workout on Today lights up the muscles it trains.
+- **Trends you can read**: sleep, readiness, protein, water, weight, strength and measurements each show their number, how much it changed and a chart for 7 days, 28 days or 6 months. Tap the chart to read one day or week. Days without records stay empty, never zero.
+- **Progress opens with your last 7 days** in three rings (readiness, sleep and load), the muscle map, your strength, and your main numbers against your own 28-day average.
+- **Your week on Today**: what you did, what is coming and today.
+- **"La última vez"** in each set of the workout: the best set of your last session with that exercise. A bar at the top shows how far along you are.
+
 - **One set at a time**: the workout shows the exercise, the load and one button, "Hecho". The same ring then counts the rest, and there you can say how many more reps you had left. "Lista" goes back to the full list, and Loop remembers which one you use.
 - **One-tap check-in**: "Bien" saves a normal day, and can be undone. "Algo va mal" opens the check-in with a normal day filled in, to change only what is different. Hours of sleep that were assumed never count in your sleep averages.
-- **"Registra o busca algo"**, at the bottom of every screen: write "un litro de agua", "dormí 7 h y media" or "sentadilla". It understands set phrases, on the device and without a connection. It always shows what it is going to save, and says so when it does not understand.
-- **Progress opens with a summary**: one finding, your strength in one line, and a list with everything else.
-
+- **"Registra o busca algo"**, inside the "+" button: write "un litro de agua", "dormí 7 h y media" or "sentadilla". It understands set phrases, on the device and without a connection. It always shows what it is going to save, and says so when it does not understand.
 - **Accounts server** (`supabase/`): tables and permissions, sync with conflicts resolved field by field, authorizations, devices, export and account deletion. By invitation only.
 - **Server** workflow: tests on a local Supabase in every pull request; on `main`, migrations wait for the owner's approval and for a recent backup.
 - [docs/server.md](docs/server.md): setup, daily use and what the app can rely on.
 
 ### Changed
 
-- **New look**: flat, with thin lines and large numbers, and one color for the next thing to do. Small text is larger.
-- **Today** has one number, one recommendation and one button. The other workouts are in "Otro entreno", and the rest of the day in "Todo tu día".
-- **Plan** opens with this week, day by day. The calendar, blocks, goals and accepted adjustments open below.
-- **Three tabs** instead of four: the Guide is now in Progress, in the search at the bottom and in each exercise of the workout.
+- **New look**: cards on a darker background, large thin numbers and larger small text. Two colors, one job each: orange for what you can do now, ice blue for your data.
+- **Today shows the workout itself**: "Gimnasio" or "Sin equipo", day A, B or C, its first exercises and one button to start. Below, one tap each for water, protein and creatine; "Ver todo" opens the rest of the day.
+- **Plan** opens with this week, day by day, and a bar with the weeks of the cycle. The calendar, blocks, goals and accepted adjustments open below.
+- **Bottom bar with icons**: Hoy, Plan, "+", Progreso and Guía.
 
 ### Tests
 
-- The commands of the bottom field, the button on Today, the order of the sets and the one-tap check-in.
-- End to end: a workout set by set, including double taps, and the bottom field. The accessibility check now covers the workout, the rest, the sheets on Today and the light theme.
+- The commands of the text field, the order of the sets, the last session of an exercise, the one-tap check-in and the trends (periods, comparisons and empty days).
+- End to end: a workout set by set, including double taps, the text field, "Sin equipo" in plain view on Today, the muscle map and the charts. The accessibility check now covers the workout, the rest, the sheets on Today, more tabs of Progress and the light theme.
 - Permissions of every table and function, invitations, authorizations, conflicts, and three devices that edit at random and lose answers, 25 times.
 - The check for secrets in this repository also looks for Supabase keys and database addresses.
 

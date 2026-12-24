@@ -9,9 +9,9 @@ export function AnalysisPeek() {
   // Sin ninguna serie todavía no hay nada útil que decir aquí.
   if (!f || !a.counts.sets) return null;
   return (
-    <Link to="/analisis" className="text-link max-w-full gap-1">
-      <span className="truncate">{f.title}</span>
-      <Icon name="next" size={16} className="shrink-0" />
+    <Link to="/analisis" className="foot-link">
+      <span className="line-clamp-2 min-w-0 flex-1">{f.title}</span>
+      <Icon name="next" size={18} className="shrink-0 text-muted" />
     </Link>
   );
 }

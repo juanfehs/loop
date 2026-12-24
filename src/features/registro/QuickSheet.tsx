@@ -58,14 +58,11 @@ export function QuickSheet({
   open,
   initial,
   ml,
-  typing = false,
   onClose,
 }: {
   open: boolean;
   initial?: QuickKind;
   ml?: number;
-  /** Se abrió desde el campo de texto: el teclado sale de una vez. */
-  typing?: boolean;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
@@ -96,7 +93,6 @@ export function QuickSheet({
     >
       {!kind && (
         <CommandInput
-          autoFocus={typing}
           onOpen={(k, text) => {
             setFoodText(text ?? '');
             setKind(k);
