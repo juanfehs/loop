@@ -96,6 +96,7 @@ export function useAnalysis() {
       sleepTarget: program.targets.sleepH,
       weightGainKgPerMonth: program.targets.weightGainKgPerMonth,
       planAhead,
+      sport,
       kickPerWeek: kbActive ? cal.cfg.schedule.filter((s) => s.type === 'kickboxing').length : 0,
       impacts,
       unrated: sessionsWithoutLoad(data, today),

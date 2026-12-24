@@ -676,7 +676,10 @@ function Cuerpo({ data }: { data: AllData }) {
               Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy −
               tendencia de ayer). Los días sin pesaje se mantiene.
             </p>
-            <p>Ritmo = pendiente de una regresión lineal sobre la tendencia de los últimos 21 días.</p>
+            <p>
+              Ritmo = pendiente de una regresión lineal sobre la tendencia de los 21 días antes de tu último
+              pesaje. Pide al menos 4 pesajes y que el último sea de hace 14 días o menos.
+            </p>
             <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada azul).</p>
             <p>Las mediciones importadas del ciclo 1 son aproximadas y nunca reemplazan un pesaje tuyo.</p>
           </Info>
@@ -692,12 +695,12 @@ function Cuerpo({ data }: { data: AllData }) {
           <Stat
             label="Ritmo"
             value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'}
-            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'mín. 7 días'}
+            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'faltan pesajes'}
           />
           <Stat
             label={`Meta ${target} kg`}
-            value={proj ? formatDate(proj) : rate ? 'no llegas' : '–'}
-            sub={rate && !proj ? 'revisa la regla de nutrición' : undefined}
+            value={proj ? formatDate(proj) : '–'}
+            sub={rate && !proj ? 'sin fecha a este ritmo' : undefined}
           />
         </div>
       </Section>

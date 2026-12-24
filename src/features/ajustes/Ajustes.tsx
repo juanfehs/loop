@@ -28,7 +28,7 @@ import {
 import { clearDemo, hasRealData, loadDemo } from '../../data/demo';
 import { buildIcs, type IcsEvent } from '../../domain/ics';
 import { gymSessions, planFor, buildTimeline } from '../../domain/calendar';
-import { addDays, isoWeekday, isValidKey, mondayOf, parseNum } from '../../domain/dates';
+import { addDays, isoWeekday, mondayOf, parseNum, validStart } from '../../domain/dates';
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
 import { attempt, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
@@ -109,7 +109,7 @@ function Perfil({ s }: { s: Settings }) {
   const [sport, setSport] = useState(s.sportName ?? 'Kickboxing');
   const [target, setTarget] = useState(String(s.targetWeightKg));
   const save = async () => {
-    if (!isValidKey(start)) return toast('La fecha de inicio no es válida.');
+    if (!validStart(start)) return toast('La fecha de inicio no es válida. Revisa el año.');
     const h = parseNum(height);
     const t = parseNum(target);
     if (!(h > 120 && h < 230) || !(t > 40 && t < 200)) return toast('Revisa estatura y meta.');

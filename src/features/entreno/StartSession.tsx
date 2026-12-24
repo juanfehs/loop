@@ -15,7 +15,7 @@ import { sinEquipoWeek } from '../../data/sinEquipo';
 import { cycle1Days } from '../../data/history';
 import { dayName } from '../../domain/program';
 import { db } from '../../data/db';
-import { startSession } from '../../data/repo';
+import { activeSession, startSession } from '../../data/repo';
 import { planFor } from '../../domain/calendar';
 import { formatDayShort } from '../../domain/dates';
 
@@ -54,7 +54,7 @@ export function StartTodaySession() {
 
 /** Si la app se cerró a mitad de sesión, ofrece continuarla. */
 export function ResumeSessionBanner() {
-  const s = useLiveQuery(() => db.sessions.where('status').anyOf('active', 'paused').last(), []);
+  const s = useLiveQuery(activeSession, []);
   const program = useProgram();
   const c1 = useCycle1();
   const loc = useLocation();

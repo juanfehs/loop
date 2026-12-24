@@ -78,7 +78,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const isKick =
     plan.kind === 'kickboxing' &&
     sport.on &&
-    !day.kick &&
+    day.kick.length === 0 &&
     !['entrena', 'suave'].includes(training.coach?.verdict ?? '');
   const plain: DayHeadline = headlineOf(
     // Un día del otro deporte sin gimnasio: la frase habla de lo que toca, no del descanso del gym.
@@ -189,8 +189,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             hint={`+${bottleMl} ml`}
             pct={waterL / targets.waterL}
             onClick={async () => {
-              await addWater(today, bottleMl);
-              toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
+              const ts = await addWater(today, bottleMl);
+              toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today, ts) });
             }}
           />
           <Tap

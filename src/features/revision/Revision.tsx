@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCalendar, useLoadAdjustments, useProgram, useToday } from '../../app/context';
+import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
 import { useAllData } from '../../app/hooks';
 import { reviewMarkdown, weeklyReview } from '../../data/analytics';
 import { addDays, formatDateLong, mondayOf } from '../../domain/dates';
@@ -13,6 +13,7 @@ export default function Revision() {
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
+  const sport = useSport();
   const data = useAllData();
   const nav = useNavigate();
   // Por defecto: la semana que acaba de terminar si hoy es lunes, si no la semana en curso.
@@ -25,7 +26,7 @@ export default function Revision() {
 
   async function copy() {
     if (!r) return;
-    const md = reviewMarkdown(r);
+    const md = reviewMarkdown(r, sport.name);
     try {
       await navigator.clipboard.writeText(md);
       toast('Resumen copiado. Pégalo en tu chat con Claude.');
@@ -136,7 +137,7 @@ export default function Revision() {
               <li>Sueño promedio: {f(r.sleepAvg, 1)} h</li>
               <li>Readiness promedio: {f(r.readinessAvg, 0)}</li>
               <li>
-                Kickboxing: {r.kickClasses} clases · carga {r.kickLoad} UA · ACWR{' '}
+                {sport.on && `${sport.name}: ${r.kickClasses} clases · carga ${r.kickLoad} UA · `}ACWR{' '}
                 {r.acwr === null ? '–' : r.acwr.toFixed(2)}
               </li>
             </ul>

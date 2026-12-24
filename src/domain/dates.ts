@@ -110,6 +110,13 @@ export function parseNum(s: string): number {
   return Number(t);
 }
 
+/** ¿Un número escrito a mano es creíble? Un dedo de más no debe dañar las cuentas de semanas. */
+export const inRange = (n: number, min: number, max: number) => n >= min && n <= max;
+
+/** Fecha de inicio de ciclo creíble: hasta un año y medio antes o después de hoy. */
+export const validStart = (d: string, today: DayKey = dayKey()) =>
+  isValidKey(d) && Math.abs(diffDays(today, d)) <= 548;
+
 export function fmtKg(n: number | undefined | null, digits = 1): string {
   if (n === undefined || n === null || Number.isNaN(n)) return '–';
   const r = Math.round(n * 10 ** digits) / 10 ** digits;

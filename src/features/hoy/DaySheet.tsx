@@ -54,8 +54,11 @@ export function DaySheet({
                 className="chip num shrink-0"
                 aria-label={`+${bottleMl} ml · termo`}
                 onClick={async () => {
-                  await addWater(today, bottleMl);
-                  toast(`+${bottleMl} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
+                  const ts = await addWater(today, bottleMl);
+                  toast(`+${bottleMl} ml de agua`, {
+                    label: 'Deshacer',
+                    run: () => void undoWater(today, ts),
+                  });
                 }}
               >
                 <Icon name="drop" size={16} /> +{bottleMl}

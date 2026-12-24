@@ -243,7 +243,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
           onHover={setHover}
           label={summary}
           names={MUSCLE_NAMES}
-          className="h-[400px]"
+          className="h-[388px]"
         />
         <div>
           <MapScale

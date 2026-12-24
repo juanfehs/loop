@@ -28,6 +28,8 @@ const PAGES = [
 
 test('axe: sin violaciones graves ni críticas en las pantallas principales', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
+  // Sin transiciones: a mitad de un cambio de color el contraste no es el de verdad.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await onboard(page);
   await dismissOverlays(page);
   const problems: string[] = [];

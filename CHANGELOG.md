@@ -4,6 +4,45 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-24
+
+A search for bugs: tests that try to break the app, every screen in four situations, and thousands of random taps.
+
+### Fixed
+
+- **After a very hard week 7, accepting the suggestion raised the deload**: up to +20 kg in the squat, in the week that should be light. No suggestion changes the deload week anymore; it moves to the week after.
+- **Finishing the deload as planned suggested raising almost everything**, because it is easy on purpose. It suggests nothing now.
+- An easy top set in week 7 gave two increases for the same exercise.
+- **Accepting a suggestion with a double tap added the load twice.**
+- **A workout left open counted the whole night**: 14 hours of training load. It now counts up to your last set.
+- **Moving a session onto a day with another session made that one disappear from the plan**, and moving it twice left it on two days.
+- **The home screen never showed your other sport as the plan of the day**, because of a condition that was always false.
+- With an old paused workout, "Continuar" opened that one instead of the one in progress.
+- The load proposed for an accessory could come from an estimated set, and an accepted increase was lost if there was a deload in between.
+- The weight rate said "0" after weeks without weighing yourself. It now needs 4 weigh-ins and a recent one, and otherwise says that weigh-ins are missing.
+- After a call or a locked screen, the rest timer could stay silent on iPhone.
+- "Deshacer" for water and food removes exactly that entry.
+- A link to a workout that does not exist left you without a way back.
+- The example data reaches yesterday, so "Tu semana" is complete.
+
+### Added
+
+- Finishing a workout without any set offers to discard it.
+- "Deshacer" after writing your weight, waist or arm.
+- Moving a session warns when the day is taken or next to another gym day.
+- The quick bar understands "litro y medio de agua", "dormí siete horas", "78,4 kg", "brazo 36" and "entrenar".
+
+### Changed
+
+- Typed values have sensible limits: a class of 99999 minutes or a cycle that starts in 1998 are not saved.
+- Tabs and small links are 44 px tall, easier to touch.
+- Texts use the name of your sport instead of always "Kickboxing".
+- "no llegas" is now "sin fecha a este ritmo".
+
+### Tests
+
+- Each bug has a test that failed before the fix. Every week of the program is checked with four levels of effort: no suggestion touches the deload.
+
 ## [0.20.0] - 2026-12-24
 
 The body is now in 3D.

@@ -49,10 +49,11 @@ export function CommandInput({
       case 'ir':
         onDone();
         return nav(c.to);
-      case 'agua':
-        await addWater(today, c.ml);
-        toast(`+${c.ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) });
+      case 'agua': {
+        const ts = await addWater(today, c.ml);
+        toast(`+${c.ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today, ts) });
         break;
+      }
       case 'proteina': {
         const id = await saveEstimatedFood(today, {
           text: `${c.g} g de proteína`,
