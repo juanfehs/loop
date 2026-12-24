@@ -20,11 +20,18 @@ First version for other people to use Loop.
 - The Guide builds the profile, goals and weight checkpoints from each person's data. Chapters no longer name specific injuries or body weights.
 - "Exportar todo" is now "Guardar respaldo en Archivos" and explains how to save it to iCloud Drive.
 - Database v3: only adds the `files` table. Replacing with an older export does not erase the saved program.
+- The check-in asks about "Dolor de rodilla", without naming a side.
+
+### Infrastructure
+
+- CI on every pull request (check, WebKit e2e and clean build); publishing reuses it. Claude Code can work from the cloud with `CLAUDE.md` and a setup script.
+- A test keeps personal files, backups and keys out of the repository.
 
 ### Tests
 
 - Unit: the template carries no personal data; load scaling with and without marks; the person's weight and protein; the template is not modified. The test history is made up.
-- E2E: the welcome screen fills in height, weight, sport and the template's reference marks (not run in this session; they run on GitHub before publishing).
+- The example history has invented loads; before, it still had the real cycle 1 loads.
+- E2E: the welcome screen fills in height, weight, sport and the template's reference marks. Cycle 1 tests import the example history from Settings.
 
 ## [0.15.0] - 2026-12-20
 
@@ -225,7 +232,7 @@ First version for other people to use Loop.
 
 ### Added
 
-- **Macrocycle 1 history**: "Importa tu Macrociclo 1" card on Today (17 weeks, 51 sessions, 3 measurements, 5 marks), one-tap import, idempotent and undoable from Settings. Sessions are stored as _estimated_ (ranges at the lower value, RIR = 10 − higher RPE), the marks you reported as _reported_, and week 14's incline press with your 82.5 kg × 5. Measurements only go into days without your own log and are marked as approximate.
+- **Macrocycle 1 history**: "Importa tu Macrociclo 1" card on Today (17 weeks, 51 sessions, 3 measurements, 5 marks), one-tap import, idempotent and undoable from Settings. Sessions are stored as _estimated_ (ranges at the lower value, RIR = 10 − higher RPE), the marks you reported as _reported_, and week 14's incline press with your reported mark. Measurements only go into days without your own log and are marked as approximate.
 - **Review your cycle 1** (Progress): week by week, "Así fue" or "Cambiar" (kg, reps, RIR) on key sets, with "Semanas revisadas: n/17". It can be left half done.
 - Progress with a **Cycle 1 · Cycle 2 · All** selector: estimated e1RM (dotted), reported and confirmed (dots), logged (line), plan and W15 target, transition band and legend. Weight projection to the target. "Ciclo 1 en números" card and a records board with the source (baseline, reported, confirmed or logged) and "Completar reps" for marks without reps.
 - Plan → **Cycles**: Macrocycle 1 read-only with the real days of the week.

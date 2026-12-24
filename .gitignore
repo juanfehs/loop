@@ -14,3 +14,14 @@ test-results
 .DS_Store
 *.tsbuildinfo
 tests/screens
+
+# Personal data and keys: this repository is public (see CLAUDE.md).
+programa_*.json
+!public/programa_plantilla.json
+historial_*.json
+!src/data/fixtures/historial_ejemplo.json
+loop-programa-*.json
+*.sops
+*.key
+*age-key*
+.claude/settings.local.json
