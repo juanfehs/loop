@@ -1,5 +1,6 @@
 import {
   db,
+  type Checkin,
   type DailyLog,
   type FoodEntry,
   type SetLog,
@@ -15,7 +16,7 @@ import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../do
 import { addDays, dayKey, keyToDate, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
-import { readiness } from '../domain/readiness';
+import { NORMAL_DAY, readiness } from '../domain/readiness';
 import { weightTrend } from '../domain/body';
 import {
   evaluateSession,
@@ -70,7 +71,53 @@ export async function saveSleep(
       ...(patch.sleepQuality ? { sleepQuality: patch.sleepQuality } : {}),
     };
     const r = readiness(answers, { sleepTargetH });
-    await db.checkins.put({ ...ck, answers, score: r.score, color: r.color, recommendation: r.message });
+    await db.checkins.put({
+      ...ck,
+      answers,
+      score: r.score,
+      color: r.color,
+      recommendation: r.message,
+      sleepAssumed: undefined,
+    });
+  });
+}
+
+/**
+ * Check-in de un toque: "Bien" es un día normal (NORMAL_DAY) con el sueño y el sparring que ya
+ * registraste. Si hoy ya hay check-in no lo toca. Devuelve lo que guardó, para poder deshacerlo.
+ */
+export async function saveQuickCheckin(date: DayKey, sleepTargetH: number): Promise<Checkin | undefined> {
+  return db.transaction('rw', db.dailyLogs, db.checkins, db.kickboxing, async () => {
+    if (await db.checkins.get(date)) return undefined;
+    const daily = await db.dailyLogs.get(date);
+    const yesterday = await db.kickboxing.where('date').equals(addDays(date, -1)).toArray();
+    const answers = {
+      ...NORMAL_DAY,
+      sleepH: daily?.sleepH ?? sleepTargetH,
+      sleepQuality: daily?.sleepQuality ?? NORMAL_DAY.sleepQuality,
+      hardSparringYesterday: yesterday.some((k) => k.hardSparring),
+    };
+    const r = readiness(answers, { sleepTargetH });
+    const row: Checkin = {
+      date,
+      answers,
+      score: r.score,
+      color: r.color,
+      recommendation: r.message,
+      ts: Date.now(),
+      quick: true,
+      sleepAssumed: daily?.sleepH === undefined || undefined,
+    };
+    await db.checkins.put(row);
+    return row;
+  });
+}
+
+/** Deshace el check-in de un toque, solo si sigue siendo el mismo. */
+export async function undoQuickCheckin(row: Checkin) {
+  await db.transaction('rw', db.checkins, async () => {
+    const cur = await db.checkins.get(row.date);
+    if (cur?.quick && cur.ts === row.ts) await db.checkins.delete(row.date);
   });
 }
 

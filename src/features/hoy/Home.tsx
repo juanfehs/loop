@@ -1,108 +1,73 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Checkin } from '../../data/db';
 import { LEVEL_LABEL, type Availability, type AvailabilityLevel } from '../../domain/availability';
 import type { CoachResult } from '../../domain/coach';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, Sheet } from '../../ui/ui';
-import { SOURCE, VERDICT } from './TrainCards';
+import { SOURCE } from './TrainCards';
 import { useSport } from '../../app/context';
 
 /*
- * Hoy, versión limpia: arriba la disponibilidad (gym y kickboxing) y la recomendación en una línea;
- * el porqué completo, a un toque. Colores solo para el nivel (alta, media, baja) y siempre con texto.
+ * Hoy: un anillo con tu disponibilidad, una frase y una sola cosa por hacer. El porqué, a un toque.
+ * El nivel se dice con palabras; el color del anillo solo lo acompaña.
  */
 
 const LEVEL_VAR: Record<AvailabilityLevel, string> = { alta: '--c-ok', media: '--c-warn', baja: '--c-bad' };
-const LEVEL_COLOR = (l: AvailabilityLevel, alpha = 1) => `rgb(var(${LEVEL_VAR[l]}) / ${alpha})`;
+const LEVEL_COLOR = (l: AvailabilityLevel) => `rgb(var(${LEVEL_VAR[l]}))`;
 
-const W = 132;
-const R = 54;
+const SIZE = 208;
+const STROKE = 7;
+const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
-const ARC = (C * 240) / 360;
-/** Marca de un corte (55 % o 75 %) sobre el arco de 240°, que empieza abajo a la izquierda. */
-function tick(pct: number) {
-  const a = ((150 + (240 * pct) / 100) * Math.PI) / 180;
-  const p = (r: number) => `${W / 2 + r * Math.cos(a)},${W / 2 + r * Math.sin(a)}`;
-  return `M${p(R - 7)}L${p(R - 3)}`;
-}
 
-/** Medidor de 240°: el número al centro, la etiqueta y el nivel debajo. */
-export function Gauge({
-  label,
-  a,
-  onOpen,
-  hintId,
-}: {
-  label: string;
-  a?: Availability;
-  onOpen: () => void;
-  hintId: string;
-}) {
-  const color = a ? LEVEL_COLOR(a.level) : undefined;
+/** El anillo de Hoy. Sin check-in no hay número: no se inventa. */
+export function DayRing({ label, a, onOpen }: { label: string; a?: Availability; onOpen: () => void }) {
   const p = a ? a.pct / 100 : 0;
   return (
     <button
-      className="flex flex-col items-center rounded-3xl py-1 transition active:scale-[0.98]"
+      className="relative mx-auto flex flex-col items-center justify-center rounded-full"
+      style={{ width: SIZE, height: SIZE }}
       onClick={onOpen}
-      aria-describedby={hintId}
     >
-      <svg width={W} height={100} viewBox={`0 0 ${W} 100`} aria-hidden className="overflow-visible">
-        <circle
-          cx={W / 2}
-          cy={W / 2}
-          r={R}
-          fill="none"
-          stroke={a ? 'rgb(var(--c-fg) / 0.08)' : 'rgb(var(--c-fg) / 0.05)'}
-          strokeWidth={8}
-          strokeLinecap="round"
-          strokeDasharray={`${ARC} ${C}`}
-          transform={`rotate(150 ${W / 2} ${W / 2})`}
-        />
-        {a && (
+      <svg width={SIZE} height={SIZE} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="var(--line)" strokeWidth={STROKE} />
+        {a && p > 0 && (
           <circle
-            cx={W / 2}
-            cy={W / 2}
+            cx={SIZE / 2}
+            cy={SIZE / 2}
             r={R}
             fill="none"
-            stroke={color}
-            strokeWidth={8}
+            stroke={a.level === 'alta' ? 'rgb(var(--c-fg))' : LEVEL_COLOR(a.level)}
+            strokeWidth={STROKE}
             strokeLinecap="round"
-            strokeDasharray={`${ARC * p} ${C}`}
-            strokeOpacity={p > 0 ? 1 : 0}
-            transform={`rotate(150 ${W / 2} ${W / 2})`}
-            style={{
-              transition: 'stroke-dasharray 0.9s cubic-bezier(0.2, 0.9, 0.3, 1)',
-              filter: `drop-shadow(0 0 5px ${LEVEL_COLOR(a.level, 0.45)})`,
-            }}
+            strokeDasharray={`${C * p} ${C}`}
+            style={{ transition: 'stroke-dasharray 0.9s cubic-bezier(0.2, 0.9, 0.3, 1)' }}
           />
         )}
-        {[55, 75].map((t) => (
-          <path key={t} d={tick(t)} stroke="rgb(var(--c-muted) / 0.6)" strokeWidth={1.5} />
-        ))}
-        <text x="50%" y={W / 2 + 4} textAnchor="middle" className="num fill-fg text-[30px] font-bold">
-          {a ? a.pct : '—'}
-          {a && (
-            <tspan className="fill-muted text-[13px] font-semibold" dx={2}>
-              %
-            </tspan>
-          )}
-        </text>
       </svg>
-      {/* El nombre accesible es el texto visible: "Gym 83 % Alta" o "Gym Sin check-in". */}
-      <span className="hud-label mt-0.5">{label}</span>
-      {a && <span className="sr-only"> {a.pct} %</span>}
-      <span className="mt-0.5 text-sm font-semibold" style={{ color: a ? color : undefined }}>
-        {a ? LEVEL_LABEL[a.level] : <span className="text-muted">Sin check-in</span>}
-      </span>
+      {a ? (
+        <>
+          <span className="big-num">
+            {a.pct}
+            <span className="sr-only"> %</span>
+          </span>{' '}
+          <span className="mt-2 text-[17px]">
+            {LEVEL_LABEL[a.level]} <span className="text-muted">· {label}</span>
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="text-[24px] font-light">¿Cómo estás?</span>{' '}
+          <span className="mt-1 text-muted">{label} · sin check-in</span>
+        </>
+      )}
+      <span className="sr-only">. Por qué</span>
     </button>
   );
 }
 
 export interface DayHeadline {
-  icon: string;
-  chip: string;
-  cls: string;
   title: string;
   line?: string;
 }
@@ -110,74 +75,68 @@ export interface DayHeadline {
 /** Recomendación del día desde el coach (si hay ciclo activo) o desde el plan. */
 export function headlineOf(coach: CoachResult | undefined, fallback: DayHeadline): DayHeadline {
   if (!coach) return fallback;
-  const v = VERDICT[coach.verdict];
-  return { icon: v.icon, chip: v.label, cls: v.cls, title: coach.title, line: coach.advice[0]?.text };
+  return { title: coach.title, line: coach.advice[0]?.text };
 }
 
-/** La tarjeta de arriba: disponibilidad para gym y kickboxing, y qué hacer hoy. */
+/** Lo de arriba: el anillo, el check-in de un toque y qué hacer hoy en una frase. */
 export function ReadinessHero({
   gym,
   kick,
+  focus,
   checkin,
   coach,
   headline,
-  askCheckin,
+  onGood,
 }: {
   gym?: Availability;
   kick?: Availability;
+  /** De qué es el número grande: de lo que toca hoy. */
+  focus: 'gym' | 'kick';
   checkin?: Checkin;
   coach?: CoachResult;
   headline: DayHeadline;
-  askCheckin: boolean;
+  onGood: () => void;
 }) {
   const [why, setWhy] = useState(false);
-  const hintId = useId();
   const sport = useSport();
   const knee = checkin && checkin.answers.knee > 3;
   const back = checkin && checkin.answers.lowBack > 3;
+  const isKick = focus === 'kick' && sport.on;
   return (
-    <section className="card hud-card space-y-4" aria-label="Hoy para ti">
-      <div className="flex items-center justify-between">
-        <h2 className="hud-label">Disponibilidad</h2>
-        <button className="hud-link" onClick={() => setWhy(true)}>
-          Por qué <Icon name="next" size={14} />
-        </button>
-      </div>
-      <div className={sport.on ? 'grid grid-cols-2' : 'grid grid-cols-1'}>
-        <Gauge label="Gym" a={gym} onOpen={() => setWhy(true)} hintId={hintId} />
-        {sport.on && <Gauge label={sport.name} a={kick} onOpen={() => setWhy(true)} hintId={hintId} />}
-      </div>
-      <p id={hintId} className="sr-only">
-        Disponibilidad para entrenar hoy. Toca para ver por qué.
-      </p>
-      {askCheckin && !checkin && (
-        <Link to="/checkin" className="btn-ghost w-full">
-          <Icon name="heart" className="text-accent-text" /> Check-in de 30 s para ver tu %
-        </Link>
-      )}
-      <div className="hud-divider" />
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${headline.cls}`}
-          >
-            <Icon name={headline.icon} size={14} /> {headline.chip}
-          </span>
-          <p className="font-semibold leading-snug">{headline.title}</p>
+    <section className="text-center" aria-label="Hoy para ti">
+      <DayRing label={isKick ? sport.name : 'Gym'} a={isKick ? kick : gym} onOpen={() => setWhy(true)} />
+      {!checkin && (
+        <div className="mt-4 flex gap-2">
+          <button className="btn-ghost flex-1" onClick={onGood}>
+            Bien
+          </button>
+          <Link to="/checkin?desde=normal" className="btn-ghost flex-1">
+            Algo va mal
+          </Link>
         </div>
-        {headline.line && <p className="text-sm text-muted">{headline.line}</p>}
+      )}
+      <div className="mt-5 space-y-1">
+        <p className="text-[20px] font-medium leading-snug">{headline.title}</p>
+        {headline.line && <p className="text-[16px] leading-snug text-muted">{headline.line}</p>}
         {knee && (
-          <p className="text-sm text-warn">
+          <p className="text-[16px] text-warn">
             Rodilla {checkin.answers.knee}/10: verás avisos en los ejercicios afectados.
           </p>
         )}
         {back && (
-          <p className="text-sm text-warn">
+          <p className="text-[16px] text-warn">
             Lumbar {checkin.answers.lowBack}/10: baja la carga un 20 % en bisagra y sentadilla.
           </p>
         )}
       </div>
-      <WhySheet open={why} onClose={() => setWhy(false)} gym={gym} kick={kick} coach={coach} />
+      <WhySheet
+        open={why}
+        onClose={() => setWhy(false)}
+        gym={gym}
+        kick={kick}
+        coach={coach}
+        checkin={checkin}
+      />
     </section>
   );
 }
@@ -213,12 +172,14 @@ function WhySheet({
   gym,
   kick,
   coach,
+  checkin,
 }: {
   open: boolean;
   onClose: () => void;
   gym?: Availability;
   kick?: Availability;
   coach?: CoachResult;
+  checkin?: Checkin;
 }) {
   const sport = useSport();
   return (
@@ -230,7 +191,7 @@ function WhySheet({
             <ul className="space-y-1.5">
               {coach.advice.map((x) => (
                 <li key={x.id} className="flex gap-2">
-                  <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-xs font-semibold text-muted">
                     {SOURCE[x.source]}
                   </span>
                   <span>{x.text}</span>
@@ -241,6 +202,13 @@ function WhySheet({
         )}
         <Parts title="Gym" a={gym} />
         {sport.on && <Parts title={sport.name} a={kick} />}
+        {checkin?.quick && (
+          <p>
+            Hiciste el check-in de un toque: cuenta un día normal, con sueño bueno, poco dolor y poco estrés.
+            {checkin.sleepAssumed &&
+              ' Como no has registrado tu sueño, toma la meta del programa; en tus promedios de sueño no cuenta.'}
+          </p>
+        )}
         {!gym && (
           <p>
             La disponibilidad sale de tu <b>check-in</b> (sueño, dolor, estrés, ganas, articulaciones y
@@ -258,9 +226,9 @@ function WhySheet({
         </section>
         <div className="grid grid-cols-2 gap-2">
           <Link to="/checkin" className="btn-ghost btn-sm" onClick={onClose}>
-            {gym ? 'Repetir check-in' : 'Hacer check-in'}
+            {!gym ? 'Hacer check-in' : checkin?.quick ? 'Dar detalles' : 'Repetir check-in'}
           </Link>
-          <Link to="/progreso" className="btn-ghost btn-sm" onClick={onClose}>
+          <Link to="/progreso?tab=musculos" className="btn-ghost btn-sm" onClick={onClose}>
             Ver músculos
           </Link>
         </div>

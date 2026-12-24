@@ -28,12 +28,14 @@ import {
 import { SE, cycleOf } from '../../data/sources';
 import { takesBackpack } from '../../data/sinEquipo';
 import { jointWarnings } from '../../domain/readiness';
-import { kgToLb, lbToKg, nearestLoadable, rampSets } from '../../domain/strength';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 import { fmtClock, unlockAudio, useRestTimer, useWakeLock } from './timer';
 import { PlatesSheet } from './Plates';
 import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
+import { FocusView } from './Focus';
+import { loadLabel, plannedFor, type Planned } from './planned';
+import { LbHint, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
 
 export default function SessionScreen() {
@@ -59,61 +61,6 @@ export default function SessionScreen() {
   );
 }
 
-interface Planned {
-  reps?: number;
-  repsLabel?: string;
-  kg?: number | null;
-  rir?: number | null;
-  seconds?: number;
-  meters?: number;
-}
-
-function plannedFor(
-  row: EffectiveRow,
-  setIndex: number,
-  lastLoads: Record<string, number | undefined>,
-  testRef: Record<string, number>,
-  exerciseId: string,
-): Planned {
-  let reps = row.repsMin;
-  let repsLabel = row.reps ? `${row.reps}${row.perSide ? '/lado' : ''}` : undefined;
-  if (row.components) {
-    let acc = 0;
-    for (const c of row.components) {
-      if (setIndex < acc + c.sets) {
-        reps = Number(c.reps);
-        repsLabel = `${c.reps}${c.perSide ? '/lado' : ''}`;
-        break;
-      }
-      acc += c.sets;
-    }
-  }
-  let kg: number | null | undefined = null;
-  if (row.load.type === 'kg' || row.load.type === 'bw_plus') kg = row.plannedKg;
-  else if (row.load.type === 'test') kg = testRef[row.exerciseId];
-  else if (row.load.type === 'auto') kg = lastLoads[exerciseId];
-  else if (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad) kg = 0;
-  else if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) kg = lastLoads[exerciseId] ?? null;
-  if (exerciseId !== row.exerciseId && row.load.type !== 'auto') kg = lastLoads[exerciseId] ?? null;
-  return {
-    reps,
-    repsLabel,
-    kg,
-    rir: row.rirTarget ? row.rirTarget[0] : null,
-    seconds: row.durationMin,
-    meters: row.distanceMin,
-  };
-}
-
-function loadLabel(row: EffectiveRow, kg: number | null | undefined) {
-  if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) return kg ? `mochila ${kg} kg` : 'PC';
-  if (row.load.type === 'bw_plus' || (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad))
-    return kg ? `+${kg} kg` : 'PC';
-  if (kg === null || kg === undefined)
-    return row.load.type === 'bodyweight' ? 'PC' : row.load.type === 'test' ? 'test' : '— kg';
-  return `${kg} kg`;
-}
-
 /**
  * La sesión en curso. Con edit (sesión terminada) es el mismo formulario sin reloj de descanso:
  * corriges series, agregas extras, cambias la fecha o la borras.
@@ -123,8 +70,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const settings = useSettings();
   const adjs = useLoadAdjustments();
   const nav = useNavigate();
-  const sets =
-    useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
+  const saved = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]);
+  const loaded = saved !== undefined;
+  const sets = saved ?? [];
   const checkin = useLiveQuery(() => db.checkins.get(session.date), [session.date]);
   const kickYesterday =
     useLiveQuery(
@@ -169,6 +117,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const [warmOpen, setWarmOpen] = useState(!(session.warmupDone ?? []).length);
   const [discarding, setDiscarding] = useState(false);
   const elapsed = useElapsed(session);
+  const [view, setView] = useView();
 
   const tmpl = program.dayTemplates[session.day];
   const warm = program.warmups[tmpl.warmup];
@@ -210,7 +159,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     row: EffectiveRow,
     setIndex: number,
     v: Planned & { broken?: boolean },
-    { existing, asPlanned = false }: { existing?: SetLog; asPlanned?: boolean } = {},
+    { existing, keepExisting = false }: { existing?: SetLog; keepExisting?: boolean } = {},
   ) => {
     unlockAudio();
     const exId = exIdOf(row);
@@ -242,7 +191,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
         // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
         ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
       },
-      { keepExisting: asPlanned },
+      { keepExisting },
     );
     if (existing || edit) return;
     const idx = allSlots.findIndex((sl) => sl.rowIndex === row.index && sl.setIndex === setIndex);
@@ -267,6 +216,11 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     await db.sessions.update(session.id!, { warmupDone: [...cur] });
   };
 
+  const pause = async () => {
+    await pauseSession(session.id!);
+    nav('/');
+  };
+
   if (session.status === 'paused')
     return (
       <main className="pt-chrome-4 mx-auto max-w-xl space-y-4 px-4">
@@ -288,56 +242,53 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       </main>
     );
 
-  return (
-    <div className={`pt-chrome min-h-[100dvh] ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
+  const focus = !edit && view === 'foco';
+  const list = (
+    <>
       <header className="glass-bar top-chrome sticky z-20 border-b border-line">
-        <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-2">
-          <div className="flex-1">
+        <div className="mx-auto max-w-xl px-4 pb-2 pt-2">
+          <div className="flex items-center gap-2">
             {edit ? (
-              <p className="text-xs text-muted">
-                Editando · Semana {session.week} · {formatDate(session.date)} · {seriesText}
-              </p>
+              <>
+                <span className="flex-1" />
+                <button
+                  className="btn-primary btn-sm"
+                  onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
+                >
+                  Listo
+                </button>
+              </>
             ) : (
-              <p className="text-xs text-muted">
-                {cycleOf(session) === SE && 'Sin equipo · '}
-                Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}{' '}
-                {wake ? '· pantalla encendida' : ''}
-              </p>
+              <>
+                <button className="btn-icon" onClick={pause} aria-label="Pausar sesión">
+                  <Icon name="pause" size={18} />
+                </button>
+                <button className="btn-icon" onClick={() => setPresets(true)} aria-label="Descanso a mano">
+                  <Icon name="timer" size={18} />
+                </button>
+                <span className="flex-1" />
+                <button className="btn-ghost btn-sm" onClick={() => setView('foco')}>
+                  Una a una
+                </button>
+                <button className="btn-ghost btn-sm" onClick={() => setFinishing(true)}>
+                  Terminar
+                </button>
+              </>
             )}
-            <h1 className="text-lg font-bold">
-              Día {session.day} – {dayName(program, session.week, session.day)}
-            </h1>
           </div>
+          <h1 className="mt-1 truncate text-[18px] font-semibold">
+            Día {session.day} – {dayName(program, session.week, session.day)}
+          </h1>
           {edit ? (
-            <button
-              className="btn-primary btn-sm"
-              onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
-            >
-              Listo
-            </button>
+            <p className="text-sm text-muted">
+              Editando · Semana {session.week} · {formatDate(session.date)} · {seriesText}
+            </p>
           ) : (
-            <>
-              <button
-                className="btn-ghost btn-sm"
-                onClick={() => setPresets(true)}
-                aria-label="Descanso a mano"
-              >
-                <Icon name="timer" />
-              </button>
-              <button
-                className="btn-ghost btn-sm"
-                onClick={async () => {
-                  await pauseSession(session.id!);
-                  nav('/');
-                }}
-                aria-label="Pausar sesión"
-              >
-                <Icon name="pause" />
-              </button>
-              <button className="btn-primary btn-sm" onClick={() => setFinishing(true)}>
-                Terminar
-              </button>
-            </>
+            <p className="text-sm text-muted">
+              {cycleOf(session) === SE && 'Sin equipo · '}
+              Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}
+              {wake && <span className="sr-only"> · pantalla encendida</span>}
+            </p>
           )}
         </div>
       </header>
@@ -402,7 +353,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
         {groups.map((g, gi) => (
           <section key={gi} className={`space-y-3 ${g.group ? 'rounded-2xl border-l-4 border-b2 pl-2' : ''}`}>
             {g.group && g.rows.length > 1 && (
-              <p className="text-xs font-bold uppercase tracking-wide text-accent-text">
+              <p className="text-xs font-bold text-accent-text">
                 Superserie {g.group}: alterna serie a serie
               </p>
             )}
@@ -553,7 +504,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                               {extra && <span className="text-xs text-accent-text">extra</span>}
                             </button>
                             <button
-                              className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink shadow-[0_4px_14px_-4px_rgb(var(--c-ok)/0.7)]' : 'border-2 border-line text-muted'}`}
+                              className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink' : 'border-2 border-line text-muted'}`}
                               aria-label={
                                 done
                                   ? `Serie ${pos + 1} registrada`
@@ -561,7 +512,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                               }
                               aria-pressed={!!done}
                               onClick={() =>
-                                done ? setEditing({ row: ri, set: si }) : log(row, si, p, { asPlanned: true })
+                                done
+                                  ? setEditing({ row: ri, set: si })
+                                  : log(row, si, p, { keepExisting: true })
                               }
                             >
                               <Icon name="check" />
@@ -623,9 +576,60 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           </>
         )}
       </main>
+      {!edit && <RestBar timer={timer} onExpand={() => setBigClock(true)} />}
+    </>
+  );
+
+  return (
+    <div className={`pt-chrome min-h-[100dvh] ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
+      {focus ? (
+        <FocusView
+          title={`Día ${session.day} · ${fmtClock(elapsed)}`}
+          warm={warm}
+          warmupDone={session.warmupDone ?? []}
+          onWarm={toggleWarm}
+          rows={rows}
+          slots={allSlots}
+          sets={sets}
+          loaded={loaded}
+          exerciseOf={(row) => program.exercises[exIdOf(row)]}
+          planned={(row, si) => plannedFor(row, si, lastLoads, testRef, exIdOf(row))}
+          warningsOf={(row) => jointWarnings(row.exerciseId, knee, back)}
+          notice={
+            hardSparring
+              ? 'Sparring duro ayer: quita 1 serie a cada ejercicio, menos al core.'
+              : checkin && checkin.color !== 'verde'
+                ? checkin.recommendation
+                : undefined
+          }
+          rampSteps={program.warmups.rampSets}
+          barKg={settings?.barKg ?? 20}
+          cooldown={
+            <>
+              <b className="font-semibold text-fg">{program.warmups.cooldown.name}</b> (
+              {program.warmups.cooldown.durationMin} min): {program.warmups.cooldown.steps.join(' · ')}
+              {tmpl.optionalNeck && `. ${program.optional.neck.label}: ${program.optional.neck.prescription}`}
+              {tmpl.optionalCardio &&
+                !program.optional.cardio.skipWeeks.includes(session.week) &&
+                `. ${program.optional.cardio.label}: ${program.optional.cardio.prescription}`}
+            </>
+          }
+          timer={timer}
+          log={log}
+          onEdit={(row, set) => setEditing({ row, set })}
+          onExtra={(row) => setEditing({ row, set: nextExtraIndex(row) })}
+          onSubstitute={setSubFor}
+          onPlates={setPlates}
+          onPresets={() => setPresets(true)}
+          onList={() => setView('lista')}
+          onPause={pause}
+          onFinish={() => setFinishing(true)}
+        />
+      ) : (
+        list
+      )}
 
       <DeleteSessionSheet session={session} open={discarding} onClose={() => setDiscarding(false)} />
-      {!edit && <RestBar timer={timer} onExpand={() => setBigClock(true)} />}
       {bigClock && <BigRestClock timer={timer} onClose={() => setBigClock(false)} />}
       <RestPresetsSheet
         open={presets}
@@ -718,6 +722,32 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   );
 }
 
+const VIEW_KEY = 'loop.entreno.vista';
+type View = 'foco' | 'lista';
+
+/** Cómo ves el entreno: una serie a la vez o la lista completa. Se recuerda en este dispositivo. */
+function useView(): [View, (v: View) => void] {
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'lista' ? 'lista' : 'foco';
+    } catch {
+      return 'foco';
+    }
+  });
+  return [
+    view,
+    (v) => {
+      setView(v);
+      window.scrollTo(0, 0);
+      try {
+        localStorage.setItem(VIEW_KEY, v);
+      } catch {
+        /* sin almacenamiento: vale para esta vez */
+      }
+    },
+  ];
+}
+
 function useElapsed(session: Session) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -730,70 +760,6 @@ function useElapsed(session: Session) {
     return () => clearTimeout(t);
   }, []);
   return Math.max(0, now - session.startedAt - (session.pausedMs ?? 0));
-}
-
-function Ramp({
-  topKg,
-  barKg,
-  steps,
-}: {
-  topKg: number;
-  barKg: number;
-  steps: { pct: number; reps: number | string; label?: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const ps = usePlateSetup();
-  const lb = ps.unit === 'lb';
-  // En libras: la misma rampa del programa, llevada a la carga en lb más cercana que puedes armar.
-  const r = (lb ? rampSets(topKg, steps, lbToKg(ps.bar)) : rampSets(topKg, steps, barKg))
-    .map((x) => ({ ...x, v: lb ? nearestLoadable(kgToLb(x.kg), ps.bar, ps.plates) : x.kg }))
-    .filter((x, i, all) => i === 0 || x.v !== all[i - 1].v);
-  const unit = lb ? 'lb' : 'kg';
-  const topLb = nearestLoadable(kgToLb(topKg), ps.bar, ps.plates);
-  return (
-    <div>
-      <button
-        className="text-sm font-semibold text-accent-text"
-        onClick={() => setOpen((x) => !x)}
-        aria-expanded={open}
-      >
-        Series de aproximación {open ? '▴' : '▾'}
-      </button>
-      {open && (
-        <ol className="num mt-1 flex flex-wrap gap-2 text-sm">
-          {r.map((x, i) => (
-            <li key={i} className="rounded-lg bg-raised px-2 py-1">
-              {x.v} {unit} × {x.reps}
-            </li>
-          ))}
-          <li className="rounded-lg bg-accent px-2 py-1 text-accent-fg">
-            Top {lb ? `${topLb} lb (${topKg} kg)` : `${topKg} kg`}
-          </li>
-        </ol>
-      )}
-    </div>
-  );
-}
-
-/** En un gimnasio en libras: cuánto es en lb y, con barra, la carga que puedes armar y sus kg exactos. */
-function LbHint({ kg, barbell, onUse }: { kg: number; barbell: boolean; onUse: (kg: number) => void }) {
-  const ps = usePlateSetup();
-  const f = (x: number) => x.toLocaleString('es-CO', { maximumFractionDigits: 1 });
-  if (!barbell) return <p className="num mt-1 text-center text-sm text-muted">≈ {f(kgToLb(kg))} lb</p>;
-  const onBar = nearestLoadable(kgToLb(kg), ps.bar, ps.plates);
-  const exact = Math.round(lbToKg(onBar) * 10) / 10;
-  return (
-    <div className="mt-1 flex items-center justify-center gap-2 text-sm text-muted">
-      <span className="num">
-        En la barra: {f(onBar)} lb = {f(exact)} kg
-      </span>
-      {Math.abs(exact - kg) >= 0.1 && (
-        <button className="btn-ghost btn-sm" onClick={() => onUse(exact)}>
-          Usar {f(exact)} kg
-        </button>
-      )}
-    </div>
-  );
 }
 
 function SetEditor({

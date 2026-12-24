@@ -213,6 +213,10 @@ export interface Checkin extends Demo, Pick<Stamped, 'updatedAt'> {
   color: ReadinessColor;
   recommendation: string;
   ts: number;
+  /** Hecho con un toque ("Bien"): las respuestas son las de un día normal. */
+  quick?: boolean;
+  /** Sin sueño registrado: las horas son la meta del programa. Cuentan para el puntaje, no como sueño. */
+  sleepAssumed?: boolean;
 }
 
 export interface KickboxingLog extends Demo, Stamped {

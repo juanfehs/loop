@@ -67,6 +67,8 @@ Log of decisions and deviations from the specification, with the reason for each
 
 ### Glass design (v0.6.0)
 
+Replaced by the [redesign](#redesign-one-thing-per-screen).
+
 - Material: translucent background + `backdrop-filter: blur() saturate()`, a light 1 px border and an inner highlight at the top, over a fixed ambient-light layer (`body::before`, not animated to save battery). Without `backdrop-filter` support the glass becomes opaque.
 - Surfaces with critical text (tab bar, sheets, timer) use the "strong" glass (88-90 % opaque) so the content behind does not compete with the text.
 - Primary button: gradient `#B4501C` → `#9C4519`; white text gives 5.12:1 on the lightest tone.
@@ -297,6 +299,8 @@ Request (December 8): "add the option of extra sets in the workout, and let me e
 
 ## v0.12.0: a clean Today, with readiness for gym and kickboxing
 
+The structure and the look were replaced by the [redesign](#redesign-one-thing-per-screen). How readiness is computed has not changed.
+
 Request (December 8): "a cleaner home tab… with the recommendation of the day, like a readiness percentage for gym or kickboxing… a summary of the day's things like water and creatine… and a quick-start workout section… futuristic… super clean… not overstimulating".
 
 ### Structure
@@ -492,3 +496,16 @@ How it works and how to run it is in [docs/server.md](docs/server.md). The app d
 - **One secret instead of three.** Migrations and backups use only the database address. A personal access token would open the owner's whole Supabase account.
 - **A migration stops if people have data and there is no backup from the last day.**
 - **The tests run on two databases.** PGlite makes them part of `npm run check` anywhere, with no Docker or account; a real Supabase in GitHub Actions adds the real roles, sign-in and API.
+
+## Redesign: one thing per screen
+
+Request (December 24): easy to use, visually attractive, futuristic and "above all minimalist".
+
+- **One main button per screen.** On Today it is chosen by `nextStep.ts`: an open workout first, then what the plan or the recommendation says. On a rest day it does not push: it becomes an outlined "Entrenar de todas formas".
+- **Flat instead of glass.** Black or white background, 1 px lines, numbers at 88 px. The accent color (`#ff6a3d` dark, `#c2370d` light) marks only what to do next or what is selected. Without blur there is less to draw, and contrast no longer depends on what is behind.
+- **Nothing was removed.** What left the first screen is one tap away. The set list stays, because editing a past workout and jumping around are easier there.
+- **"Bien" does not invent data.** It stores a fixed normal day (`NORMAL_DAY`), marked `quick`. If there is no sleep record it uses the target for the score and marks it `sleepAssumed`, which every sleep average leaves out. It never writes a sleep record.
+- **The next set starts from the load you just used**, not from the plan. It is what you have on the bar. It is not a suggestion: Loop does not yet adjust the load during the workout.
+- **"Empezar ya" ignores the first 0.7 s**, because it appears where "Hecho" was and a double tap would skip the rest.
+- **The bottom field uses rules, not a language model.** It is free, works without a connection and sends nothing. That is why it says "Registra o busca algo" and not "Pregunta": it cannot answer questions.
+- **No change to the database version.** The two new fields are optional, and going back to 0.17.1 ignores them.

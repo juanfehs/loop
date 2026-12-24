@@ -263,14 +263,12 @@ function ExerciseDetail() {
         <Field label="Descanso" value={e.rest} />
       </dl>
       <div className="card mb-4 p-4">
-        <p className="mb-1 text-xs font-semibold uppercase text-muted">Nota técnica</p>
+        <p className="mb-1 text-xs font-semibold text-muted">Nota técnica</p>
         <p>{e.note}</p>
       </div>
       {muscles.length > 0 && (
         <div className="mb-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-muted">
-            Músculos (para el conteo de volumen)
-          </p>
+          <p className="mb-2 text-xs font-semibold text-muted">Músculos (para el conteo de volumen)</p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {muscles.map(([m, w]) => (
               <li key={m} className="chip">
@@ -297,9 +295,7 @@ function ExerciseDetail() {
       )}
       {uses.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase text-muted">
-            En el programa ({weeks.length} semanas)
-          </p>
+          <p className="mb-2 text-xs font-semibold text-muted">En el programa ({weeks.length} semanas)</p>
           <ul className="num max-h-72 space-y-1 overflow-y-auto text-sm">
             {uses.map((u, i) => (
               <li key={i} className="flex justify-between rounded-xl bg-surface px-3 py-1.5">

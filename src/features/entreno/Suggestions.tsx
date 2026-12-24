@@ -53,7 +53,7 @@ export function SuggestionsCard({ sessionId }: { sessionId?: number }) {
   if (!list.length) return null;
   return (
     <section className="card space-y-2" aria-label="Sugerencias para la próxima semana">
-      <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Sugerencias</h2>
+      <h2 className="text-sm font-bold text-muted">Sugerencias</h2>
       <p className="text-xs text-muted">El plan es la fuente de verdad: nada cambia hasta que aceptes.</p>
       <ul className="space-y-2">
         {list.map((s) => (

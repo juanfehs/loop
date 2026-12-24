@@ -52,7 +52,9 @@ function Shell() {
   const settings = useSettings();
   const program = useProgram();
   const loc = useLocation();
-  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({ open: false });
+  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number; typing?: boolean }>({
+    open: false,
+  });
 
   useEffect(() => {
     applyTheme(settings?.theme);
@@ -60,7 +62,7 @@ function Shell() {
   // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [loc.pathname]);
+  }, [loc.pathname, settings?.onboarded]);
   useEffect(() => {
     if (settings?.onboarded) void ensureMealTemplates(program);
   }, [settings?.onboarded, program]);
@@ -118,9 +120,10 @@ function Shell() {
         open={quick.open}
         initial={quick.kind}
         ml={quick.ml}
+        typing={quick.typing}
         onClose={() => setQuick({ open: false })}
       />
-      {!inSession && <BottomNav onPlus={() => setQuick({ open: true })} />}
+      {!inSession && <BottomBar onOpen={(typing) => setQuick({ open: true, typing })} />}
       <Toaster />
     </>
   );
@@ -152,39 +155,45 @@ function RegistroRoute({ onOpen }: { onOpen: (k: QuickKind, ml?: number) => void
   return null;
 }
 
-function BottomNav({ onPlus }: { onPlus: () => void }) {
-  const item = (to: string, icon: string, label: string) => (
+/** Abajo: un campo para registrar o buscar y tres pestañas de texto. */
+function BottomBar({ onOpen }: { onOpen: (typing: boolean) => void }) {
+  const tab = (to: string, label: string) => (
     <NavLink
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition duration-200 ${
-          isActive ? 'bg-[var(--raised)] text-accent-text' : 'text-muted'
+        `flex min-h-[48px] flex-1 items-center justify-center text-[17px] transition ${
+          isActive ? 'font-semibold text-fg' : 'text-muted'
         }`
       }
     >
-      <Icon name={icon} size={22} />
       {label}
     </NavLink>
   );
   return (
-    <nav
-      aria-label="Navegación principal"
-      className="pb-float pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-    >
-      <div className="glass-strong pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-full p-1.5">
-        {item('/', 'home', 'Hoy')}
-        {item('/plan', 'plan', 'Plan')}
-        <button
-          aria-label="Registro rápido"
-          onClick={onPlus}
-          className="btn-primary mx-1 h-[54px] min-h-0 w-[54px] shrink-0 rounded-full p-0"
-        >
-          <Icon name="plus" size={28} />
-        </button>
-        {item('/progreso', 'chart', 'Progreso')}
-        {item('/guia', 'book', 'Guía')}
+    <div className="pb-float fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink">
+      <div className="mx-auto max-w-xl px-4 pt-3">
+        <div className="flex items-center rounded-full border border-[var(--outline)]">
+          <button
+            className="min-h-[50px] flex-1 truncate pl-5 text-left text-[17px] text-muted"
+            onClick={() => onOpen(true)}
+          >
+            Registra o busca algo
+          </button>
+          <button
+            aria-label="Registro rápido"
+            onClick={() => onOpen(false)}
+            className="flex h-[50px] w-[54px] items-center justify-center rounded-full"
+          >
+            <Icon name="plus" size={22} />
+          </button>
+        </div>
+        <nav aria-label="Navegación principal" className="mt-1 flex">
+          {tab('/', 'Hoy')}
+          {tab('/plan', 'Plan')}
+          {tab('/progreso', 'Progreso')}
+        </nav>
       </div>
-    </nav>
+    </div>
   );
 }

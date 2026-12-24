@@ -93,25 +93,24 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Con una ref, un onClose nuevo en cada render no vuelve a robar el foco del campo en que escribes.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button
-        aria-label="Cerrar"
-        className="fade-in absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
+      <button aria-label="Cerrar" className="fade-in absolute inset-0 bg-black/60" onClick={onClose} />
       <div
         ref={ref}
         tabIndex={-1}
@@ -164,7 +163,7 @@ export function Ring({
   max,
   label,
   sub,
-  color = '#FF7A2F',
+  color = 'rgb(var(--c-accent))',
   size = 76,
 }: {
   value: number;
@@ -199,13 +198,12 @@ export function Ring({
           strokeLinecap="round"
           style={{
             transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)',
-            filter: `drop-shadow(0 0 6px ${color}66)`,
           }}
           strokeDasharray={`${c * p} ${c}`}
           strokeOpacity={p > 0 ? 1 : 0}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-        <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[13px] font-bold">
+        <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[14px] font-semibold">
           {Math.round(p * 100)}%
         </text>
       </svg>
@@ -250,7 +248,7 @@ export function ChipScale({
           {o.sub ? (
             <>
               <span className="text-base leading-tight">{o.t}</span>{' '}
-              <span className="text-[10px] font-medium leading-tight opacity-80">{o.sub}</span>
+              <span className="text-[13px] font-medium leading-tight tracking-tight">{o.sub}</span>
             </>
           ) : (
             o.t
@@ -341,7 +339,7 @@ export function Toaster() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
-      style={{ bottom: 'calc(var(--sab) + 96px)' }}
+      style={{ bottom: 'calc(var(--sab) + 128px)' }}
       aria-live="polite"
     >
       {items.map((t) => (
@@ -364,6 +362,33 @@ export function Toaster() {
         </div>
       ))}
     </div>
+  );
+}
+
+/* ---------- Plegable ---------- */
+
+/** Lo que se consulta poco: una fila que se abre en su sitio. */
+export function Fold({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="border-b border-line">
+      <h2>
+        <button
+          className="flex min-h-[56px] w-full items-center gap-3 text-left text-[17px]"
+          aria-expanded={open}
+          onClick={() => setOpen((x) => !x)}
+        >
+          <span className="flex-1">{title}</span>
+          {note && <span className="num text-sm text-muted">{note}</span>}
+          <Icon
+            name="next"
+            size={18}
+            className={`text-muted transition-transform ${open ? 'rotate-90' : ''}`}
+          />
+        </button>
+      </h2>
+      {open && <div className="pb-5">{children}</div>}
+    </section>
   );
 }
 
@@ -438,7 +463,7 @@ export function Page({
   const compact = useCompactTitle();
   const hasButtons = !!back || !!right;
   return (
-    <div className="pt-chrome mx-auto max-w-xl px-4 pb-32">
+    <div className="pt-chrome pb-nav mx-auto max-w-xl px-4">
       {/* Barra compacta (título pequeño centrado) que aparece al hacer scroll, como en iOS. */}
       <header
         className={`top-chrome sticky z-20 -mx-4 flex items-center gap-2 px-4 transition-colors duration-200 ${

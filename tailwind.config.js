@@ -28,6 +28,8 @@ export default {
         warn: 'rgb(var(--c-warn) / <alpha-value>)',
         bad: 'rgb(var(--c-bad) / <alpha-value>)',
       },
+      // Nada por debajo de 14 px: se lee de pie, con prisa y con el teléfono en el piso.
+      fontSize: { xs: ['14px', '19px'], sm: ['15px', '21px'] },
       fontFamily: {
         // En iPhone y Mac se ve con SF Pro (la fuente del sistema de Apple); Inter queda de respaldo.
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],

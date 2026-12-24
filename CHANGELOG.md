@@ -4,16 +4,30 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
-Phase 1, part 2 of 3: the server for accounts. The app does not use it yet, so nothing changes on the phone.
+A simpler app: one thing to do on each screen. Also phase 1, part 2 of 3, the server for accounts, which the app does not use yet.
 
 ### Added
+
+- **One set at a time**: the workout shows the exercise, the load and one button, "Hecho". The same ring then counts the rest, and there you can say how many more reps you had left. "Lista" goes back to the full list, and Loop remembers which one you use.
+- **One-tap check-in**: "Bien" saves a normal day, and can be undone. "Algo va mal" opens the check-in with a normal day filled in, to change only what is different. Hours of sleep that were assumed never count in your sleep averages.
+- **"Registra o busca algo"**, at the bottom of every screen: write "un litro de agua", "dormí 7 h y media" or "sentadilla". It understands set phrases, on the device and without a connection. It always shows what it is going to save, and says so when it does not understand.
+- **Progress opens with a summary**: one finding, your strength in one line, and a list with everything else.
 
 - **Accounts server** (`supabase/`): tables and permissions, sync with conflicts resolved field by field, authorizations, devices, export and account deletion. By invitation only.
 - **Server** workflow: tests on a local Supabase in every pull request; on `main`, migrations wait for the owner's approval and for a recent backup.
 - [docs/server.md](docs/server.md): setup, daily use and what the app can rely on.
 
+### Changed
+
+- **New look**: flat, with thin lines and large numbers, and one color for the next thing to do. Small text is larger.
+- **Today** has one number, one recommendation and one button. The other workouts are in "Otro entreno", and the rest of the day in "Todo tu día".
+- **Plan** opens with this week, day by day. The calendar, blocks, goals and accepted adjustments open below.
+- **Three tabs** instead of four: the Guide is now in Progress, in the search at the bottom and in each exercise of the workout.
+
 ### Tests
 
+- The commands of the bottom field, the button on Today, the order of the sets and the one-tap check-in.
+- End to end: a workout set by set, including double taps, and the bottom field. The accessibility check now covers the workout, the rest, the sheets on Today and the light theme.
 - Permissions of every table and function, invitations, authorizations, conflicts, and three devices that edit at random and lose answers, 25 times.
 - The check for secrets in this repository also looks for Supabase keys and database addresses.
 

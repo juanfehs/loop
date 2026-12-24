@@ -18,7 +18,6 @@ import { db } from '../../data/db';
 import { startSession } from '../../data/repo';
 import { planFor } from '../../domain/calendar';
 import { formatDayShort } from '../../domain/dates';
-import { Icon } from '../../ui/ui';
 
 /** #/entreno/hoy: crea (o retoma) la sesión de hoy y abre el modo sesión. */
 export function StartTodaySession() {
@@ -66,16 +65,15 @@ export function ResumeSessionBanner() {
     <div>
       <Link
         to={`/entreno/${s.id}`}
-        className="btn-primary w-full justify-start gap-3 rounded-[20px] px-4 py-3 text-left"
+        className="flex min-h-[48px] items-center gap-3 rounded-2xl border border-[var(--outline)] bg-ink px-4 text-[16px]"
       >
-        <Icon name="play" />
-        <span className="flex-1 text-sm font-semibold">
+        <span className="min-w-0 flex-1 truncate">
           {s.status === 'paused' ? 'Sesión en pausa' : 'Sesión en curso'}: Día {s.day} –{' '}
           {dayName(prog, s.week, s.day)}
           {cycleOf(s) === C1 ? ' (ciclo 1)' : cycleOf(s) === SE ? ' (sin equipo)' : ''} ·{' '}
           {formatDayShort(s.date)}
         </span>
-        <span className="rounded-full bg-white/20 px-3 py-1 text-sm">Continuar</span>
+        <span className="font-semibold text-accent-text">Continuar</span>
       </Link>
     </div>
   );

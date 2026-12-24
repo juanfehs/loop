@@ -123,7 +123,7 @@ export function Summary({ session }: { session: Session }) {
 
         {mains.length > 0 && (
           <section className="card">
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">e1RM de hoy</h2>
+            <h2 className="mb-2 text-sm font-bold text-muted">e1RM de hoy</h2>
             <ul className="num space-y-1 text-sm">
               {mains.map((id) => {
                 const best = sets
@@ -146,7 +146,7 @@ export function Summary({ session }: { session: Session }) {
         )}
 
         <section className="card space-y-2" aria-label="Lo que hiciste">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Lo que hiciste</h2>
+          <h2 className="text-sm font-bold text-muted">Lo que hiciste</h2>
           <SetsDone sets={sets} rows={rows} />
         </section>
 

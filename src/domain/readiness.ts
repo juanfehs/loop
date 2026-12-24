@@ -122,6 +122,19 @@ export function vsBaseline(score: number, b: ReadinessBaseline) {
   return { delta, below: delta <= -far, above: delta >= far };
 }
 
+/**
+ * Un día normal, para el check-in de un toque ("Bien"): sueño bueno, dolor leve, poco estrés, ganas y
+ * nada de dolor en las articulaciones. Las horas de sueño y el sparring salen de tus registros.
+ */
+export const NORMAL_DAY = {
+  sleepQuality: 4,
+  soreness: 2,
+  stress: 2,
+  motivation: 4,
+  knee: 0,
+  lowBack: 0,
+} as const;
+
 /** Palabras de cada punto de las escalas 1-5 del check-in (escalas con ancla en cada valor). */
 export const CHECKIN_ANCHORS = {
   sleepQuality: ['Muy mala', 'Mala', 'Normal', 'Buena', 'Excelente'],

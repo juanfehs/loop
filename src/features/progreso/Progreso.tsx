@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useCalendar,
   useCycle1Record,
@@ -55,6 +55,7 @@ import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
 import { Musculos } from './Musculos';
+import { useAnalysis } from '../analisis/useAnalysis';
 import { Empty, Icon, Info, Page, Section } from '../../ui/ui';
 
 type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
@@ -67,19 +68,101 @@ const TABS: [Tab, string][] = [
   ['volumen', 'Volumen'],
 ];
 
+/** Sin `?tab=`, el resumen: un hallazgo, una línea y la lista de lo demás. */
 export default function Progreso() {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = params.get('tab');
-    return TABS.some(([k]) => k === t) ? (t as Tab) : 'musculos';
-  });
+  const t = params.get('tab');
+  return TABS.some(([k]) => k === t) ? <Detail tab={t as Tab} /> : <Overview />;
+}
+
+const MORE: { to: string; label: string }[] = [
+  { to: '/progreso?tab=musculos', label: 'Músculos' },
+  { to: '/progreso?tab=fuerza', label: 'Fuerza y récords' },
+  { to: '/progreso?tab=cuerpo', label: 'Cuerpo' },
+  { to: '/progreso?tab=nutricion', label: 'Nutrición' },
+  { to: '/progreso?tab=recuperacion', label: 'Recuperación' },
+  { to: '/progreso?tab=volumen', label: 'Volumen' },
+  { to: '/analisis', label: 'Análisis' },
+  { to: '/revision', label: 'Revisión de la semana' },
+  { to: '/fotos', label: 'Fotos' },
+  { to: '/reloj', label: 'Reloj' },
+  { to: '/guia', label: 'Guía y ejercicios' },
+];
+
+function Overview() {
+  const program = useProgram();
+  const data = useAllData();
+  const analysis = useAnalysis()?.analysis;
+  const finding = analysis?.counts.sets ? analysis.top[0] : undefined;
+  // El básico con más entrenos reales: el que mejor cuenta tu historia.
+  const line = useMemo(() => {
+    if (!data) return null;
+    const real = data.allSets.filter((s) => isReal(s));
+    return Object.values(program.exercises)
+      .filter((e) => e.main)
+      .map((e) => ({ name: e.name, pts: e1rmSeries(program, real, e.id) }))
+      .sort((a, b) => b.pts.length - a.pts.length)[0];
+  }, [data, program]);
+  return (
+    <Page title="Progreso">
+      {finding && (
+        <Link to="/analisis" className="mb-6 block">
+          <span className="block text-[20px] font-medium leading-snug">{finding.title}</span>
+          <span className="text-link gap-1">
+            Ver por qué <Icon name="next" size={16} />
+          </span>
+        </Link>
+      )}
+      {line && line.pts.length >= 2 ? (
+        <section className="mb-6" aria-label={`Tu fuerza en ${line.name}`}>
+          <h2 className="mb-2 text-muted">{line.name}: tu máximo estimado, en kg</h2>
+          <LineChart
+            x={line.pts.map((q) => ts(q.date))}
+            height={190}
+            legend={false}
+            series={[
+              {
+                label: line.name,
+                color: `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--c-accent-text').trim().split(' ').join(',')})`,
+                values: line.pts.map((q) => Math.round(q.v * 10) / 10),
+                points: true,
+              },
+            ]}
+          />
+        </section>
+      ) : (
+        data && (
+          <p className="mb-6 text-muted">
+            Con dos entrenos del mismo ejercicio verás aquí cómo cambia tu fuerza.
+          </p>
+        )
+      )}
+      <nav aria-label="Más de tu progreso">
+        <ul className="divide-y divide-line border-y border-line">
+          {MORE.map((m) => (
+            <li key={m.to}>
+              <Link to={m.to} className="flex min-h-[56px] items-center text-[17px]">
+                <span className="flex-1">{m.label}</span>
+                <Icon name="next" size={18} className="text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </Page>
+  );
+}
+
+function Detail({ tab }: { tab: Tab }) {
+  const nav = useNavigate();
+  const setTab = (k: Tab) => nav(`/progreso?tab=${k}`, { replace: true });
   const data = useAllData();
   const rec = useCycle1Record();
   const hasC1 = !!rec?.importedAt;
   const [scope, setScope] = useState<Scope>('todo');
   const sc: Scope = hasC1 ? scope : 'c2';
   return (
-    <Page title="Progreso">
+    <Page title={TABS.find(([k]) => k === tab)![1]} back={() => nav('/progreso')}>
       {hasC1 && tab === 'fuerza' && <ScopeSelector scope={scope} onChange={setScope} />}
       <div
         role="tablist"
@@ -539,7 +622,7 @@ function Recuperacion({ data }: { data: AllData }) {
   const sleep = days.map(
     (d) =>
       data.daily.find((x) => x.date === d)?.sleepH ??
-      data.checkins.find((c) => c.date === d)?.answers.sleepH ??
+      data.checkins.find((c) => c.date === d && !c.sleepAssumed)?.answers.sleepH ??
       null,
   );
   const ready = days.map((d) => data.checkins.find((c) => c.date === d)?.score ?? null);

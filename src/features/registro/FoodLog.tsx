@@ -49,7 +49,7 @@ export function ProteinStatus({
   const missing = target[0] - p;
   const ideas = showIdeas && !covered && p > 0 ? proteinIdeas(missing) : [];
   return (
-    <div className="hud-card rounded-2xl bg-surface p-4" role="group" aria-label="Proteína del día">
+    <div className="rounded-2xl bg-surface p-4" role="group" aria-label="Proteína del día">
       <p className="hud-label">Proteína</p>
       <p className="num mt-1 text-3xl font-bold">
         {estimated && p > 0 ? '≈ ' : ''}
@@ -85,19 +85,22 @@ export function ProteinStatus({
 export function DescribeFood({
   date,
   editing,
+  initialText = '',
   onDone,
 }: {
   date: DayKey;
   editing?: FoodEntry | null;
+  /** Lo que ya escribiste en la barra de abajo. */
+  initialText?: string;
   onDone?: () => void;
 }) {
   const userFoods = useUserFoods();
   const showKcal = useShowKcal();
-  const [text, setText] = useState(editing?.text ?? '');
+  const [text, setText] = useState(editing?.text ?? initialText);
   const [manual, setManual] = useState<EstItem[] | null>(null);
   const [q, setQ] = useState('');
   useEffect(() => {
-    setText(editing?.text ?? '');
+    setText(editing?.text ?? initialText);
     setManual(editing?.items?.length ? rebuildItems(editing.items, userFoods) : null);
     // Solo al cambiar la comida que se corrige.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,7 +167,7 @@ export function DescribeFood({
       )}
 
       {items.length > 0 && (
-        <section className="hud-card rounded-2xl bg-surface p-4" aria-label="Estimación del plato">
+        <section className="rounded-2xl bg-surface p-4" aria-label="Estimación del plato">
           <div className="flex items-baseline justify-between gap-2">
             <p className="hud-label">Estimación</p>
             <p className="text-xs text-muted">
@@ -268,7 +271,7 @@ export function DescribeFood({
           <button className="btn-primary w-full" onClick={save}>
             {editing ? 'Guardar corrección' : 'Guardar'} · ≈ {est.proteinG} g
           </button>
-          <p className="text-[11px] leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             Es una estimación con valores de referencia (USDA y la tabla de preparaciones del ICBF) y
             porciones caseras típicas, no una medición. Para crecer basta con ir cerca de la meta la mayoría
             de los días.

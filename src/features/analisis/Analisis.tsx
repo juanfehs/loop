@@ -23,7 +23,7 @@ const CONF_TEXT = { alta: 'confianza alta', media: 'confianza media', baja: 'con
 
 function Meta({ f }: { f: Finding }) {
   return (
-    <p className="text-[11px] text-muted">
+    <p className="text-xs text-muted">
       {CONF_TEXT[f.confidence]}
       {f.n !== undefined && ` · ${f.n} ${f.n === 1 ? 'dato' : 'datos'}`}
     </p>
@@ -54,11 +54,11 @@ function FindingBody({ f }: { f: Finding }) {
 
 function TopCard({ f, fresh }: { f: Finding; fresh: boolean }) {
   return (
-    <li className="hud-card card space-y-2">
+    <li className="card space-y-2">
       <div className="flex items-center justify-between gap-2">
         <ToneTag tone={f.tone} />
         <span className="flex items-center gap-2">
-          {fresh && <span className="chip !min-h-0 px-2 py-0.5 text-[11px]">Nuevo</span>}
+          {fresh && <span className="chip !min-h-0 px-2 py-0.5 text-xs">Nuevo</span>}
           <span className="hud-label">{AREA_LABEL[f.area]}</span>
         </span>
       </div>
@@ -77,7 +77,7 @@ function FindingRow({ f, fresh }: { f: Finding; fresh: boolean }) {
             <ToneTag tone={f.tone} />
             <span className="block text-sm font-semibold leading-snug">{f.title}</span>
           </span>
-          {fresh && <span className="chip !min-h-0 shrink-0 px-2 py-0.5 text-[11px]">Nuevo</span>}
+          {fresh && <span className="chip !min-h-0 shrink-0 px-2 py-0.5 text-xs">Nuevo</span>}
           <Icon
             name="next"
             size={16}
@@ -119,7 +119,7 @@ function TrendLine({ row, mondays }: { row: TrendRow; mondays: string[] }) {
       />
       <span className="w-24 shrink-0 text-right">
         <span className="num block text-sm font-bold">{f(last)}</span>
-        <span className="block text-[11px] text-muted">{change}</span>
+        <span className="block text-xs text-muted">{change}</span>
       </span>
     </li>
   );
@@ -170,7 +170,7 @@ function PlanAhead({ plan }: { plan: FuturePlan }) {
             ))}
           </tbody>
         </table>
-        <div className="hud-divider" />
+        <hr className="border-line" />
         <h3 className="hud-label">Ahora, sin cambiar el programa</h3>
         <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed">
           {plan.now.map((t) => (

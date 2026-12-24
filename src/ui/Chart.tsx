@@ -19,6 +19,7 @@ export function LineChart({
   height = 220,
   yLabel,
   dates = true,
+  legend = true,
   band,
   xBand,
 }: {
@@ -27,6 +28,8 @@ export function LineChart({
   height?: number;
   yLabel?: string;
   dates?: boolean;
+  /** Con una sola línea y su título encima, la leyenda sobra. */
+  legend?: boolean;
   band?: [number, number];
   /** Franja vertical suave (x en las mismas unidades que `x`), p. ej. la transición entre ciclos. */
   xBand?: [number, number];
@@ -41,7 +44,7 @@ export function LineChart({
     const opts: uPlot.Options = {
       width: el.clientWidth,
       height,
-      legend: { show: true, live: false },
+      legend: { show: legend, live: false },
       cursor: { drag: { x: false, y: false } },
       scales: { x: { time: dates } },
       axes: [
@@ -103,7 +106,7 @@ export function LineChart({
       ro.disconnect();
       u.destroy();
     };
-  }, [x, series, height, yLabel, dates, band, xBand]);
+  }, [x, series, height, yLabel, dates, band, xBand, legend]);
   return (
     <div
       ref={ref}

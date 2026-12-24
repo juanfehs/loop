@@ -93,7 +93,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
     <>
       <section className="card space-y-3" aria-label="Tus músculos">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Tus músculos</h2>
+          <h2 className="text-sm font-bold text-muted">Tus músculos</h2>
           <Info>
             <p>
               <b>Series efectivas fraccionales</b>: cada serie con RIR ≤ 4 cuenta 1 en el músculo que trabaja
@@ -268,9 +268,7 @@ function MuscleDetail({
       )}
       {s.exercises.length > 0 && (
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-            Ejercicios (8 semanas)
-          </p>
+          <p className="mb-1 text-xs font-semibold text-muted">Ejercicios (8 semanas)</p>
           <ul className="space-y-1.5 text-sm">
             {s.exercises.slice(0, 5).map((e) => (
               <li key={e.exerciseId} className="flex items-baseline justify-between gap-2">
@@ -298,7 +296,7 @@ function MuscleDetail({
       )}
       {TIPS[s.muscle] && (
         <p className="flex gap-2 text-sm">
-          <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+          <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-xs font-semibold text-muted">
             Ciencia
           </span>
           <span>{TIPS[s.muscle]}</span>
@@ -330,9 +328,7 @@ function WeekBars({ s }: { s: MuscleStats }) {
   const y = (v: number) => h - (v / max) * h;
   return (
     <figure className="space-y-1">
-      <figcaption className="text-xs font-semibold uppercase tracking-wide text-muted">
-        Series por semana
-      </figcaption>
+      <figcaption className="text-xs font-semibold text-muted">Series por semana</figcaption>
       <div
         role="img"
         aria-label={`Series efectivas por semana: ${s.weekly
@@ -346,7 +342,7 @@ function WeekBars({ s }: { s: MuscleStats }) {
           style={{ top: y(20), height: y(10) - y(20) }}
           aria-hidden
         />
-        <span className="absolute right-0 text-[10px] text-muted" style={{ top: y(20) }} aria-hidden>
+        <span className="absolute right-0 text-xs text-muted" style={{ top: y(20) }} aria-hidden>
           10-20
         </span>
         <div className="absolute inset-x-0 top-0 flex items-end gap-[2px]" style={{ height: h }} aria-hidden>
@@ -354,7 +350,7 @@ function WeekBars({ s }: { s: MuscleStats }) {
             const last = i === s.weekly.length - 1;
             return (
               <div key={s.mondays[i]} className="flex h-full flex-1 flex-col justify-end">
-                {v > 0 && <span className="num mb-0.5 text-center text-[10px] text-muted">{fmt(v)}</span>}
+                {v > 0 && <span className="num mb-0.5 text-center text-xs text-muted">{fmt(v)}</span>}
                 <div
                   className={`rounded-t-[4px] ${last ? 'bg-accent-text/45' : 'bg-accent-text'}`}
                   style={{ height: `${(v / max) * 100}%`, minHeight: v > 0 ? 2 : 0 }}
@@ -363,7 +359,7 @@ function WeekBars({ s }: { s: MuscleStats }) {
             );
           })}
         </div>
-        <div className="num absolute inset-x-0 bottom-0 flex gap-[2px] text-[10px] text-muted" aria-hidden>
+        <div className="num absolute inset-x-0 bottom-0 flex gap-[2px] text-xs text-muted" aria-hidden>
           {s.mondays.map((m, i) => (
             <span key={m} className="flex-1 text-center">
               {i === s.mondays.length - 1 ? 'esta' : formatDate(m).replace(/ \d{4}$/, '')}
@@ -464,9 +460,7 @@ function ArmsFocus({
       </div>
 
       <div>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-          Ejercicios de brazo del plan
-        </p>
+        <p className="mb-1 text-xs font-semibold text-muted">Ejercicios de brazo del plan</p>
         <ul className="group-list text-sm">
           {armExercises.map((e) => {
             const l = last(e.id);

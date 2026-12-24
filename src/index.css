@@ -3,10 +3,9 @@
 @tailwind utilities;
 
 /*
- * Sistema visual "glass" inspirado en los materiales de Apple:
- * fondo con luz de color difusa + superficies translúcidas con desenfoque,
- * borde fino con brillo superior y sombras suaves.
- * Contrastes verificados (texto ≥ 4.5:1 sobre el vidrio): ver DECISIONS.md.
+ * Sistema visual plano: fondo liso, líneas finas y un solo color de acento, que marca lo siguiente por
+ * hacer. Sin vidrio, sin brillos y sin tarjetas dentro de tarjetas.
+ * Contrastes verificados (texto ≥ 4.5:1): ver DECISIONS.md.
  */
 
 :root {
@@ -24,36 +23,27 @@
   --device-radius: 55px;
 
   /* Claro */
-  --c-bg: 242 242 247;
-  --c-line: 214 214 222;
-  --c-fg: 28 28 30;
-  --c-muted: 110 110 115;
-  --c-accent: 168 79 31;
+  --c-bg: 255 255 255;
+  --c-line: 217 221 221;
+  --c-fg: 11 13 14;
+  --c-muted: 86 93 96;
+  --c-accent: 194 55 13;
   --c-accent-fg: 255 255 255;
-  --c-accent-text: 168 79 31;
-  --c-ok: 30 123 58;
-  --c-warn: 168 90 0;
-  --c-bad: 196 40 28;
+  --c-accent-text: 194 55 13;
+  --c-ok: 22 112 52;
+  --c-warn: 146 78 0;
+  --c-bad: 190 36 24;
 
-  --surface: rgba(255, 255, 255, 0.55);
-  --raised: rgba(120, 120, 128, 0.12);
-  --line: rgba(60, 60, 67, 0.14);
-  --field: rgba(255, 255, 255, 0.75);
-
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-strong: rgba(250, 250, 252, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.75);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --glass-shadow: 0 10px 30px -12px rgba(30, 30, 60, 0.25), 0 2px 6px -2px rgba(30, 30, 60, 0.08);
-
-  --glow-1: rgba(255, 149, 90, 0.45);
-  --glow-2: rgba(90, 140, 255, 0.35);
-  --glow-3: rgba(52, 199, 160, 0.28);
-  --glow-4: rgba(175, 110, 255, 0.3);
+  --surface: #f3f5f5;
+  --raised: #edf0f0;
+  --line: #d9dddd;
+  --outline: #aeb6b7;
+  --field: #ffffff;
+  --sheet: #ffffff;
 
   /* Mapa del cuerpo: un solo tono por escala; en claro, más estímulo = más oscuro. */
   --body-neutral: rgba(60, 60, 67, 0.1);
-  --body-gap: rgb(242 242 247);
+  --body-gap: rgb(255 255 255);
   --heat-0: rgba(60, 60, 67, 0.2);
   --heat-1: #ffe0c2;
   --heat-2: #ffb97a;
@@ -66,36 +56,27 @@
 }
 
 .dark {
-  --c-bg: 7 9 15;
-  --c-line: 48 52 64;
-  --c-fg: 245 245 247;
-  --c-muted: 152 162 179;
-  --c-accent: 168 79 31;
-  --c-accent-fg: 255 255 255;
-  --c-accent-text: 255 159 90;
+  --c-bg: 7 8 9;
+  --c-line: 36 41 43;
+  --c-fg: 241 246 246;
+  --c-muted: 152 162 165;
+  --c-accent: 255 106 61;
+  --c-accent-fg: 22 5 0;
+  --c-accent-text: 255 106 61;
   --c-ok: 48 209 88;
   --c-warn: 255 179 64;
   --c-bad: 255 105 97;
 
-  --surface: rgba(255, 255, 255, 0.06);
-  --raised: rgba(255, 255, 255, 0.1);
-  --line: rgba(255, 255, 255, 0.1);
-  --field: rgba(0, 0, 0, 0.28);
-
-  --glass-bg: rgba(28, 30, 40, 0.48);
-  --glass-strong: rgba(22, 24, 32, 0.88);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-highlight: rgba(255, 255, 255, 0.16);
-  --glass-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
-
-  --glow-1: rgba(255, 112, 48, 0.42);
-  --glow-2: rgba(56, 104, 255, 0.34);
-  --glow-3: rgba(24, 190, 150, 0.22);
-  --glow-4: rgba(150, 76, 255, 0.3);
+  --surface: #121516;
+  --raised: #1d2224;
+  --line: #24292b;
+  --outline: #394043;
+  --field: #0c0e0f;
+  --sheet: #0f1213;
 
   /* En oscuro la escala se invierte: más estímulo = más brillante. */
   --body-neutral: rgba(255, 255, 255, 0.06);
-  --body-gap: rgb(18 20 28);
+  --body-gap: rgb(7 8 9);
   --heat-0: rgba(255, 255, 255, 0.13);
   --heat-1: #5a3418;
   --heat-2: #8c4a1c;
@@ -124,21 +105,6 @@ body {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
   letter-spacing: -0.01em;
-}
-
-/* Luz ambiental fija detrás del vidrio (sin animación: barato y sin distracciones). */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(70vmax 55vmax at 0% 0%, var(--glow-1), transparent 62%),
-    radial-gradient(70vmax 60vmax at 100% 30%, var(--glow-2), transparent 60%),
-    radial-gradient(70vmax 60vmax at 90% 105%, var(--glow-4), transparent 60%),
-    radial-gradient(60vmax 50vmax at 0% 80%, var(--glow-3), transparent 60%);
-  filter: saturate(120%);
 }
 
 input,
@@ -196,6 +162,10 @@ textarea {
 .top-chrome {
   top: var(--chrome-h);
 }
+/* Fin de cada pantalla: libra la barra de abajo (registro + pestañas). */
+.pb-nav {
+  padding-bottom: calc(var(--sab) + 9rem);
+}
 /* Barras flotantes de abajo: al menos 10 px, o la zona segura. */
 .pb-float {
   padding-bottom: max(10px, var(--sab));
@@ -216,39 +186,29 @@ html.sim-iphone17pro {
   --sab: 34px;
 }
 
-/* ---------- Material ---------- */
+/* ---------- Superficies ---------- */
 
+/* Panel plano: solo una línea. */
 .glass {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow);
+  background: rgb(var(--c-bg));
+  border: 1px solid var(--line);
 }
+/* Lo que flota (hojas, avisos): sólido, para que no se lea lo de atrás. */
 .glass-strong {
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(40px) saturate(190%);
-  backdrop-filter: blur(40px) saturate(190%);
-  border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--glass-shadow);
+  background: var(--sheet);
+  border: 1px solid var(--outline);
 }
-/* Barras fijas: lo bastante opacas para que el texto que pasa por debajo no se lea (como iOS). */
+/* Barras fijas. */
 .glass-bar {
-  background: color-mix(in srgb, rgb(var(--c-bg)) 84%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  background: rgb(var(--c-bg));
 }
 
 [data-status-strip] {
-  background: color-mix(in srgb, rgb(var(--c-bg)) 94%, transparent);
+  background: rgb(var(--c-bg));
 }
 
 .card {
-  @apply glass rounded-[24px] p-4;
+  @apply glass rounded-[20px] p-4;
 }
 
 /* ---------- Botones ---------- */
@@ -257,18 +217,23 @@ html.sim-iphone17pro {
   @apply inline-flex min-h-[48px] select-none items-center justify-center gap-2 rounded-2xl px-4 font-semibold transition duration-150 active:scale-[0.97] disabled:opacity-45;
 }
 .btn-primary {
-  @apply btn text-accent-fg;
-  background: linear-gradient(180deg, #b4501c 0%, #9c4519 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 8px 20px -8px rgba(196, 98, 45, 0.7);
+  @apply btn bg-accent text-accent-fg;
+}
+/* Lo único que hay que hacer en la pantalla. */
+.btn-main {
+  @apply btn-primary w-full text-[18px];
+  min-height: 60px;
+  border-radius: 20px;
 }
 .btn-ghost {
   @apply btn text-fg;
   background: var(--raised);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+.btn-line {
+  @apply btn w-full text-[17px] text-fg;
+  min-height: 60px;
+  border: 1px solid var(--outline);
+  border-radius: 20px;
 }
 .btn-sm {
   @apply rounded-xl px-3 text-sm;
@@ -280,6 +245,8 @@ html.sim-iphone17pro {
   min-height: 0;
   height: 44px;
   width: 44px;
+  padding: 0;
+  border-radius: 9999px;
 }
 
 /* ---------- Chips y controles segmentados ---------- */
@@ -287,16 +254,13 @@ html.sim-iphone17pro {
 .chip {
   @apply inline-flex min-h-[44px] min-w-[44px] select-none items-center justify-center rounded-full px-3.5 text-sm font-semibold transition duration-150 active:scale-[0.97];
   background: var(--raised);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 .chip[aria-pressed='true'],
 .chip[aria-checked='true'],
 .chip[aria-selected='true'] {
   @apply text-accent-text;
-  background: rgb(var(--c-accent-text) / 0.1);
-  box-shadow:
-    inset 0 0 0 1.5px rgb(var(--c-accent-text) / 0.55),
-    inset 0 1px 0 var(--glass-highlight);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--c-accent-text));
 }
 
 .segmented {
@@ -310,10 +274,8 @@ html.sim-iphone17pro {
 .segmented > [aria-checked='true'],
 .segmented > [aria-pressed='true'] {
   @apply text-fg;
-  background: var(--glass-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    0 2px 8px -2px rgba(0, 0, 0, 0.3);
+  background: rgb(var(--c-bg));
+  box-shadow: inset 0 0 0 1px var(--outline);
 }
 
 /* ---------- Campos ---------- */
@@ -321,7 +283,7 @@ html.sim-iphone17pro {
 .field {
   @apply w-full rounded-2xl px-3.5 py-3 text-fg outline-none transition;
   background: var(--field);
-  border: 1px solid var(--line);
+  border: 1px solid var(--outline);
 }
 .field:focus {
   border-color: rgb(var(--c-accent-text));
@@ -329,13 +291,13 @@ html.sim-iphone17pro {
 }
 
 .label {
-  @apply mb-1.5 block text-[13px] font-medium text-muted;
+  @apply mb-1.5 block text-[15px] font-medium text-muted;
 }
 
 /* ---------- Tipografía ---------- */
 
 .h1 {
-  @apply text-[32px] font-bold leading-tight;
+  @apply text-[30px] font-semibold leading-tight;
   letter-spacing: -0.03em;
 }
 .h2 {
@@ -343,37 +305,25 @@ html.sim-iphone17pro {
   letter-spacing: -0.02em;
 }
 .eyebrow {
-  @apply text-[13px] font-semibold uppercase tracking-wider;
+  @apply text-[15px] font-semibold;
 }
 
-/* ---------- Hoy: interfaz tipo HUD, tranquila ---------- */
+/* ---------- Hoy ---------- */
 
-/* Rótulo pequeño, espaciado, en gris: ordena sin gritar. */
+/* Número grande y fino, el centro de Hoy y del entreno. */
+.big-num {
+  @apply num font-light leading-none;
+  font-size: 88px;
+  letter-spacing: -0.06em;
+}
 .hud-label {
-  @apply text-[11px] font-semibold uppercase text-muted;
-  letter-spacing: 0.16em;
+  @apply text-[15px] font-medium text-muted;
+}
+.text-link {
+  @apply inline-flex min-h-[44px] items-center text-[16px] text-muted transition hover:text-fg;
 }
 .hud-link {
   @apply inline-flex min-h-[44px] items-center gap-0.5 text-sm font-semibold text-accent-text;
-}
-.hud-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line), transparent);
-}
-/* Un brillo muy suave arriba de la tarjeta principal. */
-.hud-card {
-  position: relative;
-  overflow: hidden;
-}
-.hud-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(120% 55% at 50% 0%, rgb(var(--c-accent-text) / 0.09), transparent 65%);
-}
-.hud-card > * {
-  position: relative;
 }
 /* Barra fina de progreso: un solo tono. */
 .meter {
@@ -381,13 +331,13 @@ html.sim-iphone17pro {
   height: 4px;
   overflow: hidden;
   border-radius: 9999px;
-  background: rgb(var(--c-fg) / 0.08);
+  background: var(--line);
 }
 .meter > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: rgb(var(--c-accent-text));
+  background: rgb(var(--c-fg));
   transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .group-rows > * + * {
@@ -476,14 +426,6 @@ html.sim-iphone17pro {
   }
 }
 
-/* Sin soporte de backdrop-filter: vidrio más opaco para mantener la legibilidad. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass-strong {
-    background: rgb(var(--c-bg) / 0.94);
-  }
-}
-
 /* ---------- Guía ---------- */
 
 .prose-guide h1 {
@@ -529,6 +471,6 @@ html.sim-iphone17pro {
   @apply mb-0;
 }
 .prose-guide code {
-  @apply rounded-md px-1.5 py-0.5 text-[13px];
+  @apply rounded-md px-1.5 py-0.5 text-[14px];
   background: var(--raised);
 }
