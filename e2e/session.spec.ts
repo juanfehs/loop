@@ -266,7 +266,10 @@ test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page })
     .click();
   await expect(page.getByRole('dialog', { name: 'Bíceps' }).getByText('Frecuencia')).toBeVisible();
   await page.keyboard.press('Escape');
-  await map.locator('path', { hasText: 'Pecho' }).first().click();
+  await page
+    .getByRole('region', { name: 'Por músculo' })
+    .getByRole('button', { name: /^Pecho/ })
+    .click();
   await expect(page.getByRole('dialog', { name: 'Pecho' })).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -566,6 +569,46 @@ test('Análisis: tu semana contra lo tuyo, patrones con su margen y el plan', as
   await expect(why.getByText('Aún reuniendo datos (días con y sin):').first()).toBeVisible();
   await page.getByRole('radio', { name: 'Tu plan' }).click();
   await expect(page.getByRole('heading', { name: 'Para tu próximo ciclo' })).toBeVisible();
+});
+
+test('Músculos: tocar el cuerpo en 3D enciende el músculo y abre su detalle', async ({ page }) => {
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/progreso?tab=musculos');
+  const map = page.getByRole('region', { name: 'Tus músculos' });
+  const body = map.locator('canvas[role=img], [role=img]:has(svg)');
+  await expect(body).toBeVisible();
+  await page.waitForTimeout(2500); // la figura carga y se detiene
+  if (await map.locator('canvas').count()) {
+    const box = (await body.boundingBox())!;
+    // Arrastrar da la vuelta; el botón la deshace.
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 60, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 320, y, { steps: 8 });
+    await page.mouse.up();
+    await map.getByRole('button', { name: 'Ver de frente' }).click();
+    await expect(map.getByRole('button', { name: 'Ver de espalda' })).toBeVisible();
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const b = (await body.boundingBox())!;
+    await page.touchscreen.tap(b.x + b.width * 0.46, b.y + b.height * 0.25);
+  } else await map.locator('path', { hasText: 'Pecho' }).first().click({ force: true });
+  await expect(map.getByText('Pecho', { exact: true }).first()).toBeAttached();
+  await map.getByRole('button', { name: 'Ver detalle' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pecho' })).toBeVisible();
+});
+
+test('Músculos: sin 3D, queda el dibujo plano', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/progreso?tab=musculos');
+  const map = page.getByRole('region', { name: 'Tus músculos' });
+  await expect(map.locator('svg[viewBox="40 85 648 1268"]')).toBeVisible();
+  await expect(map.locator('canvas')).toHaveCount(0);
 });
 
 test('una serie a la vez: calentar, cambiar la carga, descansar y seguir', async ({ page }) => {

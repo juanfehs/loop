@@ -49,6 +49,9 @@
   --body-neutral: #dfe5e7;
   --body-fill: #f3f6f7;
   --body-line: #cdd5d8;
+  --body-bone: #eef2f3;
+  --body-skin: #e3e9eb;
+  --body-rim: #6f8d96;
   --heat-0: #cfd7da;
   --heat-1: #82bccb;
   --heat-2: #4d9fb2;
@@ -87,6 +90,9 @@
   --body-neutral: #22292c;
   --body-fill: #191e21;
   --body-line: #343d41;
+  --body-bone: #1f2629;
+  --body-skin: #20272a;
+  --body-rim: #74d6e8;
   --heat-0: #333c40;
   --heat-1: #2b6270;
   --heat-2: #3e8ea1;
@@ -391,6 +397,18 @@ html.sim-iphone17pro {
   100% {
     background-color: transparent;
   }
+}
+
+.fade-edges {
+  /* De cerca, el cuerpo se desvanece en los bordes en vez de cortarse. */
+  mask-image:
+    linear-gradient(transparent, #000 7%, #000 88%, transparent),
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(transparent, #000 7%, #000 88%, transparent),
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in;
 }
 
 .pop {

@@ -4,6 +4,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
+The body is now in 3D.
+
+### Added
+
+- **A 3D body with real anatomy** in Músculos, Progreso, Hoy and the weekly stimulus: each muscle has its shape and its color, under glass-like skin. Turn it with a finger, or with the button to see the other side.
+- **A preview of the muscle you touch**: it lights up under the finger and its number appears at the top. When you let go, the camera flies to it, and "Ver detalle" opens everything else.
+- In the detail of a muscle, the camera goes from the whole body to that muscle.
+
+### Changed
+
+- The flat drawing stays as a fallback for phones that cannot show 3D.
+- The body works offline: it is one file of 342 KB, saved with the app.
+
+### Tests
+
+- The file has all the muscles of the app, the size of a person and an angle for each muscle. In the browser: turning, touching a muscle, opening its detail, and the flat drawing without 3D.
+
 ## [0.19.0] - 2026-12-24
 
 An analysis you can trust: it compares you with yourself, says how sure it is, and stays quiet when the data does not support an answer.

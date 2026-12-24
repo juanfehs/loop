@@ -1,0 +1,300 @@
+/**
+ * El cuerpo en 3D. Un solo contexto WebGL para toda la app: dibuja fuera de la pantalla y copia el
+ * resultado al lienzo de cada figura. Así caben varias figuras sin gastar memoria en cada una.
+ * La malla sale de scripts/body3d.mjs y solo trae los músculos del lado derecho.
+ */
+
+export type Rgb = [number, number, number];
+
+export interface Look {
+  /** Color de cada grupo, en el orden de `groups` (el último es lo que no es un grupo). */
+  colors: Rgb[];
+  /** 0 = apagado, 1 = normal, 2 = elegido. */
+  focus: number[];
+  skin: Rgb;
+  rim: Rgb;
+  /** 1 en oscuro, 0 en claro. */
+  dark: number;
+}
+
+export interface Camera {
+  /** Giro en radianes: 0 = de frente, π = de espalda. */
+  yaw: number;
+  /** Altura del centro, en metros desde la mitad del cuerpo. */
+  y: number;
+  x: number;
+  /** Metros que caben de alto. */
+  span: number;
+}
+
+export interface Engine {
+  groups: string[];
+  draw(target: HTMLCanvasElement, cam: Camera, look: Look): void;
+  /** Qué grupo hay en un punto del lienzo (0-1 desde arriba a la izquierda). */
+  pick(aspect: number, cam: Camera, u: number, v: number): string | null;
+}
+
+const VERT = `#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in uvec2 aInfo;
+layout(location=2) in vec3 aNor;
+uniform vec4 uCam; // seno y coseno del giro, centro x, centro y
+uniform vec2 uView; // 1 / mitad del ancho y del alto visibles
+uniform float uScale, uSide, uDist;
+uniform vec3 uColors[13];
+uniform float uFocus[13];
+out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus;
+flat out uint vPart;
+vec3 turn(vec3 p){ return vec3(p.x*uCam.y + p.z*uCam.x, p.y, -p.x*uCam.x + p.z*uCam.y); }
+void main(){
+  vec3 p = aPos*uScale; p.x *= uSide;
+  vec3 n = aNor; n.x *= uSide;
+  p = turn(p); n = turn(n);
+  p.xy -= uCam.zw;
+  vPart = aInfo.x;
+  uint g = min(aInfo.x, 12u);
+  vColor = uColors[g]; vFocus = uFocus[g];
+  vLight = float(aInfo.y)/255.0;
+  vN = n; vP = p;
+  float w = 1.0 - p.z/uDist;
+  gl_Position = vec4(p.xy*uView, -p.z*0.8*w, w);
+}`;
+
+const FRAG = `#version 300 es
+precision highp float;
+in vec3 vN; in vec3 vP; in vec3 vColor; in float vLight; in float vFocus;
+flat in uint vPart;
+uniform vec3 uSkin, uRim;
+uniform float uDark, uMode, uDist, uGlass;
+out vec4 o;
+void main(){
+  if (uMode > 1.5) { o = vec4(float(vPart)/255.0, 1.0, 0.0, 1.0); return; }
+  vec3 n = normalize(vN);
+  vec3 v = normalize(vec3(-vP.xy, uDist - vP.z));
+  float nv = clamp(dot(n, v), 0.0, 1.0);
+  float key = clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.65)))*0.5 + 0.5, 0.0, 1.0);
+  key *= key;
+  float edge = pow(1.0 - nv, 3.0);
+  if (uMode > 0.5) {
+    // La piel: cristal donde hay músculo debajo; sólida en cabeza, manos y pies.
+    float bare = smoothstep(0.55, 0.95, vLight);
+    vec3 c = uSkin*mix(0.72, 1.12, key);
+    c = mix(mix(c, uRim, edge*0.6), c + uRim*edge*0.55, uDark);
+    float a = mix(uGlass + pow(1.0 - nv, 2.2)*0.5, 1.0, bare);
+    o = vec4(c*a, a);
+    return;
+  }
+  float crease = smoothstep(0.05, 0.85, vLight);
+  float on = clamp(vFocus - 1.0, 0.0, 1.0);
+  float off = clamp(1.0 - vFocus, 0.0, 1.0);
+  vec3 base = mix(vColor, uSkin, off*0.8);
+  vec3 h = normalize(normalize(vec3(-0.45, 0.75, 0.65)) + v);
+  float spec = pow(max(dot(n, h), 0.0), 28.0);
+  vec3 c = base*(mix(0.42, 0.55, 1.0 - uDark) + key*mix(0.95, 0.62, 1.0 - uDark))*mix(0.38, 1.0, crease);
+  c += spec*mix(0.10, 0.16, uDark)*crease;
+  c += uRim*edge*uDark*0.45*(1.0 - off*0.7);
+  c += base*on*(0.18 + edge*0.9);
+  o = vec4(c, 1.0);
+}`;
+
+const DIST = 4.2;
+
+function compile(gl: WebGL2RenderingContext) {
+  const prog = gl.createProgram()!;
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, VERT],
+    [gl.FRAGMENT_SHADER, FRAG],
+  ] as const) {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+    gl.attachShader(prog, s);
+  }
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
+  return prog;
+}
+
+interface Head {
+  groups: string[];
+  scale: number;
+  vertices: number;
+  muscles: number;
+  skin: number;
+}
+
+/** Deshace `pack` de scripts/body3d.mjs: diferencias entre vecinos, primero los bytes bajos. */
+export function unpack(b: Uint8Array, from: number, n: number): Uint16Array {
+  const out = new Uint16Array(n);
+  let prev = 0;
+  for (let i = 0; i < n; i++) {
+    const z = b[from + i] | (b[from + n + i] << 8);
+    prev += (z >> 1) ^ -(z & 1);
+    out[i] = prev;
+  }
+  return out;
+}
+
+/** El archivo, ya descomprimido, como los dos bloques que pide la tarjeta gráfica. */
+export function decode(b: Uint8Array) {
+  const len = new DataView(b.buffer, b.byteOffset).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + len))) as Head;
+  const n = head.vertices;
+  let at = 4 + len;
+  const verts = new DataView(new ArrayBuffer(n * 12));
+  for (let c = 0; c < 8; c++) {
+    const col = unpack(b, at, n);
+    at += n * 2;
+    for (let i = 0; i < n; i++)
+      if (c < 3) verts.setUint16(i * 12 + c * 2, col[i], true);
+      else verts.setUint8(i * 12 + c + 3, col[i] & 255);
+  }
+  return { head, verts: verts.buffer, index: unpack(b, at, head.muscles + head.skin) };
+}
+
+function build(b: Uint8Array): Engine {
+  const { head, verts, index } = decode(b);
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })!;
+  if (!gl) throw new Error('Sin WebGL');
+
+  let u: Record<string, WebGLUniformLocation | null> = {};
+  let lost = false;
+  const setup = () => {
+    const prog = compile(gl);
+    gl.useProgram(prog);
+    u = Object.fromEntries(
+      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass'
+        .split(' ')
+        .map((n) => [n, gl.getUniformLocation(prog, n)]),
+    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+    gl.vertexAttribPointer(0, 3, gl.SHORT, false, 12, 0);
+    gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 12, 6);
+    gl.vertexAttribPointer(2, 3, gl.BYTE, true, 12, 8);
+    [0, 1, 2].forEach((i) => gl.enableVertexAttribArray(i));
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.uniform1f(u.uScale, head.scale);
+    gl.uniform1f(u.uDist, DIST);
+  };
+  setup();
+  // El teléfono puede quitar el contexto con la app en segundo plano: se arma otra vez al volver.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    setup();
+    lost = false;
+    window.dispatchEvent(new Event('body3d'));
+  });
+
+  const camera = (cam: Camera, aspect: number) => {
+    gl.uniform4f(u.uCam, Math.sin(cam.yaw), Math.cos(cam.yaw), cam.x, cam.y);
+    gl.uniform2f(u.uView, 2 / (cam.span * aspect), 2 / cam.span);
+  };
+  const muscles = () => {
+    for (const side of [1, -1]) {
+      gl.uniform1f(u.uSide, side);
+      gl.frontFace(side > 0 ? gl.CCW : gl.CW);
+      gl.drawElements(gl.TRIANGLES, head.muscles, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.uniform1f(u.uSide, 1);
+    gl.frontFace(gl.CCW);
+  };
+  const skin = () => gl.drawElements(gl.TRIANGLES, head.skin, gl.UNSIGNED_SHORT, head.muscles * 2);
+  const size = (w: number, h: number) => {
+    // Crecer sin encoger: cambiar de tamaño en cada figura sería lento.
+    if (canvas.width < w) canvas.width = w;
+    if (canvas.height < h) canvas.height = h;
+    gl.viewport(0, canvas.height - h, w, h);
+  };
+
+  return {
+    groups: head.groups,
+    draw(target, cam, look) {
+      const w = target.width;
+      const h = target.height;
+      if (lost || !w || !h) return;
+      size(w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      camera(cam, w / h);
+      gl.uniform3fv(u.uColors, look.colors.flat());
+      gl.uniform1fv(u.uFocus, look.focus);
+      gl.uniform3fv(u.uSkin, look.skin);
+      gl.uniform3fv(u.uRim, look.rim);
+      gl.uniform1f(u.uDark, look.dark);
+      gl.uniform1f(u.uGlass, 0.04);
+      gl.disable(gl.BLEND);
+      gl.uniform1f(u.uMode, 0);
+      muscles();
+      // Primero la profundidad y luego el color: del cristal solo se ve la cara de adelante.
+      gl.uniform1f(u.uMode, 1);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.colorMask(false, false, false, false);
+      skin();
+      gl.colorMask(true, true, true, true);
+      gl.depthFunc(gl.LEQUAL);
+      skin();
+      gl.depthFunc(gl.LESS);
+      const ctx = target.getContext('2d')!;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
+    },
+    pick(aspect, cam, uu, vv) {
+      if (lost) return null;
+      const H = 256;
+      const W = Math.max(1, Math.round(H * aspect));
+      size(W, H);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.BLEND);
+      camera(cam, aspect);
+      gl.uniform1f(u.uMode, 2);
+      muscles();
+      // El dedo no es exacto: gana el músculo que más ocupa alrededor del toque.
+      const R = 5;
+      const px = new Uint8Array((2 * R + 1) ** 2 * 4);
+      gl.readPixels(
+        Math.round(uu * W) - R,
+        canvas.height - Math.round(vv * H) - R - 1,
+        2 * R + 1,
+        2 * R + 1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        px,
+      );
+      const votes = new Map<number, number>();
+      for (let i = 0; i < px.length; i += 4) {
+        const g = px[i];
+        if (px[i + 1] < 250 || !head.groups[g]) continue;
+        const k = i / 4;
+        const d = Math.hypot((k % (2 * R + 1)) - R, Math.floor(k / (2 * R + 1)) - R);
+        votes.set(g, (votes.get(g) ?? 0) + 1 / (1 + d * d));
+      }
+      const best = [...votes].sort((a, b) => b[1] - a[1])[0];
+      return best ? head.groups[best[0]] : null;
+    },
+  };
+}
+
+let ready: Promise<Engine | null> | undefined;
+/** El motor, o null si el teléfono no puede con 3D (entonces se usa el dibujo plano). */
+export const loadEngine = () =>
+  (ready ??= fetch(`${import.meta.env.BASE_URL}body3d.bin`)
+    .then((r) => {
+      if (!r.ok || !r.body) throw new Error(String(r.status));
+      return new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    })
+    .then((x) => build(new Uint8Array(x)))
+    .catch(() => {
+      ready = undefined;
+      return null;
+    }));

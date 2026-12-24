@@ -75,3 +75,7 @@ Optional, to a **private** `loop-data` repository with a fine-grained token (onl
 
 - [DECISIONS.md](DECISIONS.md): technical decisions and notes on the program JSON.
 - [CHANGELOG.md](CHANGELOG.md): versions.
+
+## Credits
+
+- 3D body (`public/body3d.bin`): adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes: smoothed, simplified, hidden surfaces removed and shading added. See `scripts/body3d.mjs`.
