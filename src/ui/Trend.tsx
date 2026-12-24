@@ -201,7 +201,7 @@ export function TrendPlot({
   );
 }
 
-/** Cuánto cambió, con flecha y texto: nunca solo con color. */
+/** Cuánto cambió, con flecha y texto: nunca solo con color. El color se guarda para cambios claros. */
 export function Delta({
   v,
   fmt,
@@ -315,7 +315,7 @@ export function TrendCard({
                 <Delta
                   v={sum.delta}
                   fmt={fmt}
-                  good={good}
+                  good={sum.clear ? good : undefined}
                   than={
                     mode === 'media'
                       ? `que los ${RANGES[range].long} anteriores`

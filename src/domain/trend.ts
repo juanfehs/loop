@@ -1,4 +1,5 @@
-import { addDays, mondayOf, type DayKey } from './dates';
+import { addDays, diffDays, mondayOf, type DayKey } from './dates';
+import { diffOfMeans, slopeOf } from './stats';
 
 /** Ventanas de una tendencia: 7 días, 28 días o 26 semanas (una barra por semana). */
 export type TrendRange = 'semana' | 'mes' | 'semestre';
@@ -50,25 +51,42 @@ export function trendSlots(points: TrendPoint[], today: DayKey, range: TrendRang
  * El número de la ventana y su cambio.
  * - `media`: promedio, contra el periodo igual de largo que va justo antes (si ambos tienen 3 registros).
  * - `ultimo`: lo más reciente, contra lo primero de la ventana.
+ * `clear` dice si el cambio es mayor que la variación normal: solo entonces merece color.
  */
 export function trendSummary(
   points: TrendPoint[],
   today: DayKey,
   range: TrendRange,
   mode: 'media' | 'ultimo',
-): { value: number | null; n: number; delta: number | null; since?: DayKey } {
+): { value: number | null; n: number; delta: number | null; clear: boolean; since?: DayKey } {
   const start = startOf(today, range);
   const now = between(points, start, today).sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (!now.length) return { value: null, n: 0, delta: null };
+  if (!now.length) return { value: null, n: 0, delta: null, clear: false };
   if (mode === 'ultimo') {
     const last = now[now.length - 1].v;
-    return { value: last, n: now.length, delta: now.length > 1 ? last - now[0].v : null, since: now[0].date };
+    const delta = now.length > 1 ? last - now[0].v : null;
+    const est = slopeOf(
+      now.map((p) => diffDays(now[0].date, p.date)),
+      now.map((p) => p.v),
+    );
+    // La recta y el cambio que se muestra tienen que ir hacia el mismo lado.
+    const clear = !!est && !!delta && (delta > 0 ? est.lo > 0 : est.hi < 0);
+    return { value: last, n: now.length, delta, clear, since: now[0].date };
   }
   const value = mean(now.map((p) => p.v))!;
   const days = range === 'semestre' ? WEEKS * 7 : DAYS[range];
   const before = between(points, addDays(start, -days), addDays(start, -1));
   const enough = now.length >= MIN_COMPARE && before.length >= MIN_COMPARE;
-  return { value, n: now.length, delta: enough ? value - mean(before.map((p) => p.v))! : null };
+  const change = diffOfMeans(
+    now.map((p) => p.v),
+    before.map((p) => p.v),
+  );
+  return {
+    value,
+    n: now.length,
+    delta: enough ? value - mean(before.map((p) => p.v))! : null,
+    clear: enough && !!change && change.p < 0.05,
+  };
 }
 
 /** Unas pocas marcas redondas que cubren el rango. */

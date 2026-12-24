@@ -548,6 +548,26 @@ test('sin equipo: entre ciclos se entrena donde estés y cuenta en músculos y a
   await expect(page.getByText('Sin equipo: 1 sesión en 4 semanas').first()).toBeVisible();
 });
 
+test('Análisis: tu semana contra lo tuyo, patrones con su margen y el plan', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-03T07:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: 'Cargar datos de demostración' }).click();
+  await page.getByRole('button', { name: 'Cargar de todas formas' }).click();
+  await expect(page.getByRole('button', { name: 'Borrar datos de demostración' })).toBeVisible();
+  await page.goto('./#/analisis');
+  const week = page.getByRole('region', { name: 'Tu semana contra lo tuyo' });
+  await expect(week.getByText(/de 8 en tu rango/)).toBeVisible();
+  await expect(week.getByRole('listitem')).toHaveCount(8);
+  await page.getByRole('radio', { name: 'Patrones' }).click();
+  const why = page.getByRole('region', { name: 'Qué te ayuda y qué te frena' });
+  await expect(why.getByRole('heading', { name: 'Tu fuerza' })).toBeVisible();
+  await expect(why.getByText('Aún reuniendo datos (días con y sin):').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Tu plan' }).click();
+  await expect(page.getByRole('heading', { name: 'Para tu próximo ciclo' })).toBeVisible();
+});
+
 test('una serie a la vez: calentar, cambiar la carga, descansar y seguir', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);

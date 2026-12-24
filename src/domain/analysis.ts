@@ -1,8 +1,11 @@
 import type { Exercise } from '../data/programSchema';
 import { addDays, diffDays, mondayOf, type DayKey } from './dates';
-import { linearSlope, nutritionDecision, weeklyAverages, weightRate, weightTrend } from './body';
+import { nutritionDecision } from './body';
+import { impactOf, type Impact } from './impacts';
 import { muscleStats, type MSet } from './muscles';
-import { acwr, MUSCLE_NAMES, MUSCLES, type Insight, type LoadEntry } from './training';
+import { sleepRegularity, sleepShortfall } from './sleep';
+import { diffOfMeans, mean, slopeOf, type Estimate } from './stats';
+import { acwr, MUSCLE_NAMES, MUSCLES, type LoadEntry } from './training';
 
 /**
  * Tu analista: revisa tus datos en el dispositivo y dice qué ve, con qué tanta seguridad y qué haría.
@@ -12,16 +15,15 @@ import { acwr, MUSCLE_NAMES, MUSCLES, type Insight, type LoadEntry } from './tra
 
 export type Tone = 'bien' | 'atento' | 'ajuste' | 'dato';
 export type Area =
-  | 'constancia'
-  | 'fuerza'
-  | 'atleta'
-  | 'musculos'
-  | 'brazos'
-  | 'cuerpo'
-  | 'comida'
-  | 'recuperacion'
-  | 'asociaciones';
+  'constancia' | 'fuerza' | 'atleta' | 'musculos' | 'brazos' | 'cuerpo' | 'comida' | 'recuperacion';
 export type Confidence = 'alta' | 'media' | 'baja';
+
+/** Algo que revisé en tus datos para explicar un hallazgo. `ok` null: no alcanza para decirlo. */
+export interface Check {
+  label: string;
+  value: string;
+  ok: boolean | null;
+}
 
 export interface Finding {
   id: string;
@@ -30,6 +32,7 @@ export interface Finding {
   title: string;
   detail: string;
   action?: string;
+  checks?: Check[];
   confidence: Confidence;
   n?: number;
   link?: { to: string; label: string };
@@ -50,7 +53,6 @@ export const AREA_LABEL: Record<Area, string> = {
   cuerpo: 'Cuerpo',
   comida: 'Comida',
   recuperacion: 'Recuperación',
-  asociaciones: 'Patrones en tus datos',
 };
 
 export const TONE_LABEL: Record<Tone, string> = {
@@ -62,17 +64,31 @@ export const TONE_LABEL: Record<Tone, string> = {
 
 const TONE_W: Record<Tone, number> = { ajuste: 3, atento: 2, bien: 1, dato: 0.5 };
 const CONF_W: Record<Confidence, number> = { alta: 1, media: 0.8, baja: 0.5 };
-const FOCUS: Partial<Record<Area, number>> = { brazos: 0.3, musculos: 0.2, comida: 0.1 };
+const FOCUS: Partial<Record<Area, number>> = { brazos: 0.3, musculos: 0.2 };
+/** Cuánto pesa cada cosa en el resultado: faltar a entrenar importa más que un detalle. */
+const IMPACT_W: Record<string, number> = {
+  'dolor-knee': 1.7,
+  'dolor-lowBack': 1.7,
+  constancia: 1.6,
+  sueno: 1.4,
+  readiness: 1.3,
+  peso: 1.1,
+  acwr: 0.8,
+  equilibrio: 0.7,
+  creatina: 0.4,
+};
 
 function finding(f: Omit<Finding, 'score'>): Finding {
-  return { ...f, score: TONE_W[f.tone] * CONF_W[f.confidence] + (FOCUS[f.area] ?? 0) };
+  const w = IMPACT_W[f.id] ?? (/^fuerza-(baja|plano)/.test(f.id) ? 1.4 : 1);
+  return { ...f, score: TONE_W[f.tone] * CONF_W[f.confidence] * w + (FOCUS[f.area] ?? 0) };
 }
 
-const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const r1 = (x: number) => Math.round(x * 10) / 10;
-const fmt = (x: number, d = 1) =>
-  x.toLocaleString('es-CO', { maximumFractionDigits: d, minimumFractionDigits: 0 });
-const signed = (x: number, d = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${fmt(Math.abs(x), d)}`;
+const fmt = (x: number, d = 1) => x.toLocaleString('en-US', { maximumFractionDigits: d, useGrouping: false });
+const signed = (x: number, d = 1) => {
+  const t = fmt(Math.abs(x), d);
+  return t === '0' ? t : `${x > 0 ? '+' : '−'}${t}`;
+};
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (xs: string[]) =>
   xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`;
@@ -109,6 +125,8 @@ export interface AnalysisInput {
     armCm?: number;
     sleepH?: number;
     creatine?: boolean;
+    bedTime?: string;
+    wakeTime?: string;
   }[];
   food: { date: DayKey; ts: number; proteinG: number; estimated?: boolean; veg?: boolean }[];
   checkins: {
@@ -128,8 +146,10 @@ export interface AnalysisInput {
   planAhead: Record<string, number> | null;
   /** Clases de kickboxing por semana en tu semana tipo (0 si aún no empiezas). */
   kickPerWeek: number;
-  /** Hallazgos de asociación ya calculados (sueño, readiness, sparring, proteína). */
-  insights: Insight[];
+  /** Qué te ayuda y qué te frena, ya calculado. */
+  impacts: Impact[];
+  /** Entrenos de 28 días sin esfuerzo o duración: no entran en la carga. */
+  unrated?: number;
 }
 
 /* ---------- Constancia ---------- */
@@ -231,10 +251,15 @@ export interface LiftTrend {
   id: string;
   name: string;
   points: { date: DayKey; v: number }[];
-  /** Cambio por semana en % (pendiente de la recta / promedio). */
+  /** Cambio por semana en %, con el rango donde está el de verdad 9 de cada 10 veces. */
   pctPerWeek: number;
+  lo: number;
+  hi: number;
   spanDays: number;
 }
+
+/** Entrenos mínimos para hablar de tendencia: con 3, el azar se parece demasiado a un cambio. */
+const MIN_LIFT = 4;
 
 export function liftTrend(
   sets: ASet[],
@@ -249,20 +274,141 @@ export function liftTrend(
     if (s.exerciseId === id && s.e1rm && s.date >= from && s.date <= today)
       by.set(s.date, Math.max(by.get(s.date) ?? 0, s.e1rm));
   const points = [...by.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, v]) => ({ date, v }));
-  if (points.length < 3) return null;
+  if (points.length < MIN_LIFT) return null;
   const span = diffDays(points[0].date, points[points.length - 1].date);
   if (span < 14) return null;
-  const slope = linearSlope(
+  const est = slopeOf(
     points.map((p) => diffDays(points[0].date, p.date)),
     points.map((p) => p.v),
-  );
+  )!;
+  const pct = (x: number) => ((x * 7) / mean(points.map((p) => p.v))) * 100;
   return {
     id,
     name,
     points,
-    pctPerWeek: r1(((slope * 7) / mean(points.map((p) => p.v))) * 100),
+    pctPerWeek: r1(pct(est.value)),
+    lo: pct(est.lo),
+    hi: pct(est.hi),
     spanDays: span,
   };
+}
+
+/** Cambio de peso por mes con tus pesajes de las últimas 6 semanas, y su rango. */
+export function weightChange(i: AnalysisInput): (Estimate & { n: number }) | null {
+  const pts = i.daily
+    .filter((d) => d.weightKg && d.date > addDays(i.today, -42) && d.date <= i.today)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (pts.length < 4 || diffDays(pts[0].date, pts[pts.length - 1].date) < 14) return null;
+  const e = slopeOf(
+    pts.map((p) => diffDays(pts[0].date, p.date)),
+    pts.map((p) => p.weightKg!),
+  );
+  const m = 30.44;
+  return e && { value: e.value * m, lo: e.lo * m, hi: e.hi * m, p: e.p, n: pts.length };
+}
+
+const sleepOn = (i: AnalysisInput, d: DayKey) =>
+  i.daily.find((x) => x.date === d)?.sleepH ??
+  i.checkins.find((c) => c.date === d && !c.sleepAssumed)?.answers.sleepH;
+
+/** Las noches registradas de los últimos `n` días. */
+const nights = (i: AnalysisInput, n: number) =>
+  Array.from({ length: n }, (_, k) => addDays(i.today, -k)).flatMap((date) => {
+    const v = sleepOn(i, date);
+    return v ? [{ date, v }] : [];
+  });
+
+/**
+ * Por qué un ejercicio no sube: revisa en tus datos de 4 semanas las causas habituales. Solo lista lo
+ * que se puede medir con lo que registraste.
+ */
+export function explainLift(i: AnalysisInput, id: string): { checks: Check[]; action: string } {
+  const from = addDays(i.today, -28);
+  const recent = (d: DayKey) => d >= from && d <= i.today;
+  const checks: Check[] = [];
+  const fixes: string[] = [];
+  const add = (label: string, value: string, ok: boolean | null, fix: string) => {
+    checks.push({ label, value, ok });
+    if (ok === false) fixes.push(fix);
+  };
+
+  const due = i.planned.filter((p) => p.date >= from && p.date < i.today);
+  if (due.length >= 6) {
+    const done = new Set(i.done.map((d) => `${d.week}${d.day}`));
+    const hit = due.filter((p) => done.has(`${p.week}${p.day}`)).length;
+    add(
+      'Entrenos',
+      `${hit} de ${due.length}`,
+      hit / due.length >= 0.8,
+      'Lo primero es completar los entrenos de la semana: es lo que más pesa.',
+    );
+  }
+  const sleep = nights(i, 28).map((x) => x.v);
+  if (sleep.length >= 8)
+    add(
+      'Sueño',
+      `${fmt(mean(sleep))} h de ${fmt(i.sleepTarget[0])}`,
+      mean(sleep) >= i.sleepTarget[0] - 0.25,
+      `Empieza por el sueño: te faltan ${fmt(i.sleepTarget[0] - mean(sleep))} h por noche.`,
+    );
+  const w = weightChange(i);
+  if (w) {
+    const need = i.weightGainKgPerMonth / 2;
+    add(
+      'Peso',
+      `${signed(w.value)} kg al mes`,
+      w.lo >= need || (w.value >= need && w.hi > need) ? true : w.hi < need ? false : null,
+      'Tu peso no está subiendo: suma una porción de carbohidrato al almuerzo y a la cena.',
+    );
+  }
+  const prot = new Map<DayKey, number>();
+  for (const f of i.food) if (recent(f.date)) prot.set(f.date, (prot.get(f.date) ?? 0) + f.proteinG);
+  if (prot.size >= 8) {
+    const min = i.bodyweight * i.proteinPerKg[0];
+    const hit = [...prot.values()].filter((g) => g >= min).length;
+    add(
+      'Proteína',
+      `${hit} de ${prot.size} días`,
+      hit / prot.size >= 0.6,
+      'Agrega una fuente de proteína a la comida más floja del día.',
+    );
+  }
+  const main = Object.entries(i.exercises[id]?.muscles ?? {})
+    .filter(([, v]) => v >= 1)
+    .map(([m]) => m)[0];
+  if (main) {
+    const m = muscleStats(i.sets, i.exercises, i.today, 5).find((x) => x.muscle === main);
+    const avg = m ? mean(m.weekly.slice(0, -1)) : 0;
+    if (m)
+      add(
+        `Series de ${MUSCLE_NAMES[main].toLowerCase()}`,
+        `${fmt(avg)} por semana`,
+        avg >= 10,
+        `Suma 1 o 2 series de ${MUSCLE_NAMES[main].toLowerCase()} por semana con «+ Serie extra».`,
+      );
+  }
+  const rir = i.sets.filter((x) => x.exerciseId === id && recent(x.date) && x.rir != null).map((x) => x.rir!);
+  if (rir.length >= 4)
+    add(
+      'Repeticiones que te guardas',
+      fmt(mean(rir)),
+      mean(rir) <= 3,
+      'Acerca las series pesadas a 1 o 2 repeticiones del fallo.',
+    );
+  const hard = i.kick.filter((k) => recent(k.date) && k.hardSparring).length;
+  if (hard)
+    add(
+      'Sparring fuerte',
+      `${hard} en 4 semanas`,
+      hard <= 3,
+      'Deja más días entre el sparring fuerte y los básicos pesados.',
+    );
+  const action = fixes.length
+    ? fixes.slice(0, 2).join(' ')
+    : checks.length >= 3
+      ? 'Nada de lo que registras lo explica. Cambia el estímulo: otro rango de repeticiones u otra variante, o baja 5 % y vuelve a subir.'
+      : 'Con más sueño, peso y comida registrados podría decirte qué lo explica.';
+  return { checks, action };
 }
 
 export function analyzeStrength(
@@ -278,17 +424,21 @@ export function analyzeStrength(
     if (area === 'fuerza')
       gaps.push({
         area,
-        text: 'Fuerza: necesito 3 sesiones de un mismo básico en al menos 2 semanas para ver su tendencia.',
+        text: `Fuerza: necesito ${MIN_LIFT} entrenos de un mismo básico en al menos 2 semanas para ver su tendencia.`,
       });
     return [];
   }
   const out: Finding[] = [];
-  const up = trends.filter((t) => t.pctPerWeek >= 0.5);
+  // Solo se afirma lo que el margen de error permite. Lo demás se dice como "aún no se sabe".
+  const up = trends.filter((t) => t.lo > 0 && t.pctPerWeek >= 0.1);
+  const down = trends.filter((t) => t.hi < 0 && t.pctPerWeek <= -0.3);
   const flat = trends.filter(
-    (t) => t.pctPerWeek > -1 && t.pctPerWeek < 0.25 && t.points.length >= 4 && t.spanDays >= 21,
+    (t) => !up.includes(t) && !down.includes(t) && t.hi < 0.5 && t.points.length >= 5 && t.spanDays >= 21,
   );
-  const down = trends.filter((t) => t.pctPerWeek <= -1);
+  const unsure = trends.filter((t) => !up.includes(t) && !down.includes(t) && !flat.includes(t));
   const label = area === 'fuerza' ? 'Fuerza' : 'Potencia';
+  const between = (t: LiftTrend) => `entre ${signed(t.lo)} y ${signed(t.hi)} %`;
+  const link = { to: '/progreso?tab=fuerza', label: 'Ver fuerza' };
   if (up.length)
     out.push(
       finding({
@@ -296,40 +446,43 @@ export function analyzeStrength(
         area,
         tone: 'bien',
         title: `${label} subiendo en ${list(up.map((t) => t.name.toLowerCase()))}`,
-        detail: `1RM estimado de las últimas 6 semanas: ${up.map((t) => `${t.name} ${signed(t.pctPerWeek)} % por semana`).join(' · ')}.`,
-        confidence: up.every((t) => t.points.length >= 4) ? 'media' : 'baja',
+        detail: `Tu 1RM estimado por semana, en 6 semanas: ${up.map((t) => `${t.name} ${signed(t.pctPerWeek)} % (${between(t)})`).join(' · ')}.`,
+        confidence: up.every((t) => t.points.length >= 6) ? 'alta' : 'media',
         n: up.reduce((a, t) => a + t.points.length, 0),
-        link: { to: '/progreso?tab=fuerza', label: 'Ver fuerza' },
+        link,
       }),
     );
-  for (const t of flat)
+  for (const t of [...down, ...flat]) {
+    const falls = down.includes(t);
+    const why = explainLift(i, t.id);
     out.push(
       finding({
-        id: `${area}-plano-${t.id}`,
+        id: `${area}-${falls ? 'baja' : 'plano'}-${t.id}`,
         area,
-        tone: 'atento',
-        title: `${t.name}: ${Math.round(t.spanDays / 7)} semanas sin subir`,
-        detail: `Su 1RM estimado se mueve ${signed(t.pctPerWeek)} % por semana en ${t.points.length} sesiones. Un estancamiento corto es normal; si dura, casi siempre lo explican el sueño, la comida o la fatiga acumulada.`,
-        action:
-          'Revisa tu sueño y tu peso de estas semanas. Si sigue igual 2 semanas más, acepta la sugerencia de carga de la app o baja 5 % y vuelve a subir; en el próximo bloque cambia el rango de repeticiones o la variante.',
-        confidence: t.points.length >= 5 ? 'media' : 'baja',
+        tone: falls ? 'ajuste' : 'atento',
+        title: falls ? `${t.name} va bajando` : `${t.name}: ${Math.round(t.spanDays / 7)} semanas sin subir`,
+        detail: `Su 1RM estimado cambia ${signed(t.pctPerWeek)} % por semana (${between(t)}) en ${t.points.length} entrenos.`,
+        checks: why.checks,
+        action: falls
+          ? `${why.action} Esta semana, deja los básicos a 3 repeticiones del fallo.`
+          : why.action,
+        confidence: t.points.length >= 6 ? 'media' : 'baja',
         n: t.points.length,
-        link: { to: '/progreso?tab=fuerza', label: 'Ver fuerza' },
+        link,
       }),
     );
-  for (const t of down)
+  }
+  if (unsure.length)
     out.push(
       finding({
-        id: `${area}-baja-${t.id}`,
+        id: `${area}-sin-senal`,
         area,
-        tone: 'ajuste',
-        title: `${t.name} va bajando`,
-        detail: `Su 1RM estimado cae ${fmt(Math.abs(t.pctPerWeek))} % por semana (${t.points.length} sesiones). En un ciclo de crecimiento suele ser fatiga, poco sueño o comer de menos, no falta de esfuerzo.`,
-        action:
-          'Esta semana haz los top sets a RIR 3 y quita una serie a los accesorios. Si el check-in sale amarillo o rojo varios días, adelanta la descarga.',
-        confidence: t.points.length >= 4 ? 'media' : 'baja',
-        n: t.points.length,
-        link: { to: '/progreso?tab=fuerza', label: 'Ver fuerza' },
+        tone: 'dato',
+        title: `Aún sin tendencia clara: ${list(unsure.map((t) => t.name.toLowerCase()))}`,
+        detail: `Por semana: ${unsure.map((t) => `${t.name}, ${between(t)}`).join(' · ')}. Ese rango incluye subir y quedarse igual: hacen falta más entrenos para saberlo.`,
+        confidence: 'baja',
+        n: unsure.reduce((a, t) => a + t.points.length, 0),
+        link,
       }),
     );
   return out;
@@ -348,13 +501,18 @@ export function analyzeAthlete(i: AnalysisInput, gaps: Gap[]): Finding[] {
     const first = pts[0][1];
     const last = pts[pts.length - 1][1];
     const name = i.exercises[id]?.name ?? id;
+    const est = slopeOf(
+      pts.map(([d]) => diffDays(pts[0][0], d)),
+      pts.map(([, v]) => v),
+    );
+    const rising = !!est && est.lo > 0;
     out.push(
       finding({
         id: `salto-${id}`,
         area: 'atleta',
-        tone: last > first ? 'bien' : 'dato',
+        tone: rising ? 'bien' : 'dato',
         title: `${name}: ${fmt(first, 2)} → ${fmt(last, 2)} m`,
-        detail: `Mejor marca por sesión en las últimas 8 semanas (${pts.length} sesiones). El salto mide tu potencia de piernas, la que llevas a las patadas y a los desplazamientos.`,
+        detail: `Mejor marca por sesión en las últimas 8 semanas (${pts.length} sesiones).${rising ? '' : ' Con tan pocas marcas, la diferencia puede ser del día.'} El salto mide tu potencia de piernas, la que llevas a las patadas y a los desplazamientos.`,
         confidence: pts.length >= 4 ? 'media' : 'baja',
         n: pts.length,
       }),
@@ -437,7 +595,7 @@ export function analyzeMuscles(i: AnalysisInput, gaps: Gap[], recoveryOk: boolea
     if (planLow.length)
       actions.push(
         recoveryOk
-          ? `${cap(list(planLow.map((m) => MUSCLE_NAMES[m].toLowerCase())))}: el plan les da pocas a propósito. Si quieres que crezcan, mira «Tu plan hacia adelante» abajo.`
+          ? `${cap(list(planLow.map((m) => MUSCLE_NAMES[m].toLowerCase())))}: el plan les da pocas a propósito. Si quieres que crezcan, mira la pestaña «Tu plan».`
           : `${cap(list(planLow.map((m) => MUSCLE_NAMES[m].toLowerCase())))}: el plan les da pocas; espera a que tu recuperación mejore antes de sumar series.`,
       );
     out.push(
@@ -531,9 +689,9 @@ export function analyzeArms(i: AnalysisInput, gaps: Gap[]): Finding[] {
       finding({
         id: 'brazo-medida',
         area: 'brazos',
-        tone: dWaist !== undefined && dWaist > 1.5 ? 'dato' : 'bien',
+        tone: arm.length < 4 || (dWaist !== undefined && dWaist > 1.5) ? 'dato' : 'bien',
         title: `Brazo ${signed(dArm)} cm en ${weeks} semanas`,
-        detail: `${fmt(a0.armCm!)} → ${fmt(a1.armCm!)} cm. ${waistText} ${dWaist !== undefined && dWaist > 1.5 ? 'Parte puede ser grasa: mira que el peso no suba muy rápido.' : 'Si la cintura casi no se mueve, lo más probable es que sea músculo.'}`,
+        detail: `${fmt(a0.armCm!)} → ${fmt(a1.armCm!)} cm. ${waistText} ${dWaist !== undefined && dWaist > 1.5 ? 'Parte puede ser grasa: mira que el peso no suba muy rápido.' : arm.length < 4 ? 'Con menos de 4 medidas, parte puede ser cómo quedó puesta la cinta.' : 'Si la cintura casi no se mueve, lo más probable es que sea músculo.'}`,
         confidence: arm.length >= 4 ? 'media' : 'baja',
         n: arm.length,
       }),
@@ -558,64 +716,67 @@ export function analyzeArms(i: AnalysisInput, gaps: Gap[]): Finding[] {
 /* ---------- Cuerpo ---------- */
 
 export function analyzeBody(i: AnalysisInput, gaps: Gap[]): Finding[] {
-  const pts = i.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! }));
-  const recent = pts.filter((p) => p.date >= addDays(i.today, -28));
-  if (recent.length < 4 || diffDays(recent[0].date, recent[recent.length - 1].date) < 14) {
+  const change = weightChange(i);
+  if (!change) {
     gaps.push({
       area: 'cuerpo',
       text: 'Cuerpo: con 2 o 3 pesajes por semana sé si comes suficiente sin contar calorías. Si prefieres no pesarte, la cintura y el brazo cada 2 semanas también sirven.',
     });
     return [];
   }
-  const rate = weightRate(weightTrend(pts, i.today));
+  const pts = i.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! }));
   const waists = i.daily.filter((d) => d.waistCm).map((d) => ({ date: d.date, cm: d.waistCm! }));
   const decision = nutritionDecision(pts, waists, i.today);
   const target = i.weightGainKgPerMonth;
-  const perMonth = rate?.perMonth ?? 0;
-  const rateText = rate
-    ? `Tu tendencia va ${signed(perMonth, 2)} kg por mes (${signed(rate.perWeek, 2)} por semana).`
-    : '';
-  const conf: Confidence = recent.length >= 8 ? 'media' : 'baja';
-  if (decision.action === 'sumar' || (rate && perMonth < target * 0.2 && weeklyAverages(pts).length >= 3))
+  const slow = change.hi < target * 0.6;
+  const fast = change.lo > target * 1.5;
+  const known = slow || fast || change.hi - change.lo <= target * 2;
+  const rateText = `Vas a ${signed(change.value)} kg por mes; con ${change.n} pesajes, el ritmo real está entre ${signed(change.lo)} y ${signed(change.hi)}.`;
+  const base = {
+    id: 'peso',
+    area: 'cuerpo' as const,
+    confidence: (slow || fast ? (change.n >= 12 ? 'alta' : 'media') : 'baja') as Confidence,
+    n: change.n,
+    link: { to: '/progreso?tab=cuerpo', label: 'Ver peso' },
+  };
+  if (slow || (decision.action === 'sumar' && !fast))
     return [
       finding({
-        id: 'peso',
-        area: 'cuerpo',
-        tone: 'ajuste',
+        ...base,
+        tone: slow ? 'ajuste' : 'atento',
         title: 'El peso no está subiendo',
-        detail: `${rateText} Para ganar músculo de forma sostenida hace falta comer un poco más de lo que gastas; tu plan busca ≈ ${fmt(target)} kg por mes.`,
+        detail: `${rateText} ${slow ? '' : `${decision.reason} Todavía puede ser la variación normal del cuerpo. `}Tu plan busca ≈ ${fmt(target)} kg por mes.`,
         action:
           'Sin contar nada: suma una porción de carbohidrato al almuerzo y a la cena (arroz, papa o arepa), o avena y banano al batido. Revisa en 2 semanas.',
-        confidence: conf,
-        n: recent.length,
-        link: { to: '/progreso?tab=cuerpo', label: 'Ver peso' },
       }),
     ];
-  if (decision.action === 'quitar' || (rate && perMonth > target * 2.5))
+  if (fast || decision.action === 'quitar')
     return [
       finding({
-        id: 'peso',
-        area: 'cuerpo',
+        ...base,
         tone: 'atento',
         title: 'Subes más rápido de lo que pide el plan',
-        detail: `${rateText} ${decision.action === 'quitar' ? decision.reason : ''} Por encima de ≈ ${fmt(target * 2)} kg al mes, buena parte suele ser grasa.`,
+        detail: `${rateText} ${decision.action === 'quitar' ? `${decision.reason} ` : ''}Tu plan busca ≈ ${fmt(target)} kg por mes; muy por encima, buena parte suele ser grasa.`,
         action:
           'Quita la porción extra (o el segundo batido) y revisa en 2 semanas. No hace falta hacer dieta.',
-        confidence: conf,
-        n: recent.length,
-        link: { to: '/progreso?tab=cuerpo', label: 'Ver peso' },
+      }),
+    ];
+  if (!known)
+    return [
+      finding({
+        ...base,
+        tone: 'dato',
+        title: 'Tu ritmo de peso aún no está claro',
+        detail: `${rateText} El peso se mueve mucho de un día a otro: con 2 o 3 pesajes por semana durante 6 semanas se aclara.`,
       }),
     ];
   return [
     finding({
-      id: 'peso',
-      area: 'cuerpo',
+      ...base,
       tone: 'bien',
       title: 'Subes al ritmo del plan',
       detail: `${rateText} El plan busca ≈ ${fmt(target)} kg por mes: lento, para que sea sobre todo músculo.`,
-      confidence: conf,
-      n: recent.length,
-      link: { to: '/progreso?tab=cuerpo', label: 'Ver peso' },
+      confidence: 'media',
     }),
   ];
 }
@@ -745,23 +906,19 @@ export function analyzeFood(i: AnalysisInput, gaps: Gap[]): Finding[] {
 
 export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Finding[]; recoveryOk: boolean } {
   const out: Finding[] = [];
-  const day = (d: DayKey) =>
-    i.daily.find((x) => x.date === d)?.sleepH ??
-    i.checkins.find((c) => c.date === d && !c.sleepAssumed)?.answers.sleepH;
-  const last14 = Array.from({ length: 14 }, (_, k) => addDays(i.today, -k));
-  const sleep = last14.map(day).filter((x): x is number => x !== undefined && x > 0);
+  const all = nights(i, 14);
+  const sleep = all.map((x) => x.v);
   let recoveryOk = true;
   if (sleep.length >= 5) {
     const avg = mean(sleep);
-    const recent = last14
-      .slice(0, 7)
-      .map(day)
-      .filter((x): x is number => !!x);
-    const prev = last14
-      .slice(7)
-      .map(day)
-      .filter((x): x is number => !!x);
-    const drop = recent.length >= 3 && prev.length >= 3 ? mean(prev) - mean(recent) : 0;
+    const week = addDays(i.today, -7);
+    const change = diffOfMeans(
+      all.filter((x) => x.date > week).map((x) => x.v),
+      all.filter((x) => x.date <= week).map((x) => x.v),
+    );
+    const drop = change && change.p < 0.05 ? -change.value : 0;
+    const short = sleepShortfall(all, i.today, i.sleepTarget[0]);
+    const helps = impactOf(i.impacts, 'sueno', 'fuerza') ?? impactOf(i.impacts, 'sueno', 'cuerpo');
     if (avg < 7) recoveryOk = false;
     out.push(
       finding({
@@ -769,7 +926,7 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
         area: 'recuperacion',
         tone: avg >= i.sleepTarget[0] ? 'bien' : avg < 7 ? 'ajuste' : 'atento',
         title: `Sueño: ${fmt(avg)} h de promedio`,
-        detail: `${sleep.length} noches registradas en 2 semanas; la meta es ${i.sleepTarget[0]}-${i.sleepTarget[1]} h.${drop >= 0.7 ? ` Esta semana bajó ${fmt(drop)} h respecto a la anterior.` : ''} Dormir poco empeora el rendimiento y la recuperación (Craven et al., 2022).`,
+        detail: `${sleep.length} noches registradas en 2 semanas; la meta es ${i.sleepTarget[0]}-${i.sleepTarget[1]} h.${short && short.hours >= 1 ? ` En los últimos 7 días te faltaron ${fmt(short.hours)} h para llegar.` : ''}${drop >= 0.5 ? ` Esta semana bajó ${fmt(drop)} h por noche.` : ''} ${helps && helps.effect!.value > 0 ? `En tus datos se nota: ${helps.outcome === 'fuerza' ? `rindes ${fmt(helps.effect!.value)} % más` : `amaneces ${fmt(helps.effect!.value, 0)} puntos mejor`} cuando duermes ${fmt(i.sleepTarget[0])} h o más.` : 'Dormir poco empeora el rendimiento y la recuperación (Craven et al., 2022).'}`,
         action:
           avg < i.sleepTarget[0]
             ? 'La palanca más barata: acostarte 30 minutos antes 5 noches por semana. Los días de gimnasio temprano, más.'
@@ -781,23 +938,39 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
   } else
     gaps.push({ area: 'recuperacion', text: 'Sueño: registra 5 noches (o haz el check-in) para verlo.' });
 
+  const reg = sleepRegularity(i.daily, i.today);
+  if (reg)
+    out.push(
+      finding({
+        id: 'regularidad',
+        area: 'recuperacion',
+        tone: 'dato',
+        title: `Te acuestas hacia las ${reg.bed}, con ${reg.bedSpread} min de variación`,
+        detail: `Te levantas hacia las ${reg.wake} (±${reg.wakeSpread} min), en ${reg.nights} noches de 2 semanas. Acostarse y levantarse a horas parecidas importa para la salud y el rendimiento, además de cuánto duermes (Sletten et al., 2023). No hay un límite exacto: mientras menos varíe, mejor.`,
+        confidence: reg.nights >= 10 ? 'media' : 'baja',
+        n: reg.nights,
+        link: { to: '/progreso?tab=recuperacion', label: 'Ver sueño' },
+      }),
+    );
+
   const ck = i.checkins.filter((c) => c.date > addDays(i.today, -14) && c.date <= i.today);
   if (ck.length >= 5) {
     const avg = mean(ck.map((c) => c.score));
     const recent = ck.filter((c) => c.date > addDays(i.today, -7)).map((c) => c.score);
     const prev = ck.filter((c) => c.date <= addDays(i.today, -7)).map((c) => c.score);
-    const drop = recent.length >= 3 && prev.length >= 3 ? mean(prev) - mean(recent) : 0;
-    if (avg < 60 || drop >= 10) recoveryOk = false;
-    if (avg < 60 || drop >= 10)
+    const change = diffOfMeans(recent, prev);
+    const drop = change && change.p < 0.05 ? -change.value : 0;
+    const fell = drop >= 5;
+    if (avg < 60 || fell) recoveryOk = false;
+    if (avg < 60 || fell)
       out.push(
         finding({
           id: 'readiness',
           area: 'recuperacion',
           tone: 'atento',
-          title:
-            drop >= 10
-              ? `Tu readiness bajó ${Math.round(drop)} puntos esta semana`
-              : `Readiness bajo: ${Math.round(avg)} de promedio`,
+          title: fell
+            ? `Tu readiness bajó ${Math.round(drop)} puntos esta semana`
+            : `Readiness bajo: ${Math.round(avg)} de promedio`,
           detail: `${ck.length} check-ins en 2 semanas. Suele ser sueño, estrés o carga acumulada (gym + kickboxing).`,
           action:
             'Si sigue así una semana más, adelanta la descarga desde el Plan. Una semana suave no hace perder músculo.',
@@ -813,7 +986,7 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
           area: 'recuperacion',
           tone: 'bien',
           title: `Readiness estable: ${Math.round(avg)} de promedio`,
-          detail: `${ck.length} check-ins en 2 semanas, sin caídas.`,
+          detail: `${ck.length} check-ins en 2 semanas, sin caídas que se salgan de lo normal.`,
           confidence: 'media',
           n: ck.length,
         }),
@@ -861,6 +1034,11 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
       }),
     );
   }
+  if (i.unrated)
+    gaps.push({
+      area: 'recuperacion',
+      text: `Carga: ${i.unrated === 1 ? 'a 1 entreno' : `a ${i.unrated} entrenos`} de las últimas 4 semanas le falta el esfuerzo o la duración. Tu carga real es mayor que la que ves.`,
+    });
   return { findings: out, recoveryOk };
 }
 
@@ -1104,17 +1282,6 @@ export function analyze(i: AnalysisInput): Analysis {
     ...analyzeBody(i, gaps),
     ...analyzeFood(i, gaps),
     ...rec.findings,
-    ...i.insights.map((x) =>
-      finding({
-        id: `asoc-${x.id}`,
-        area: 'asociaciones',
-        tone: 'dato',
-        title: x.text,
-        detail: 'Comparación de promedios entre grupos. Es una asociación con pocos datos, no una causa.',
-        confidence: x.n >= 12 ? 'media' : 'baja',
-        n: x.n,
-      }),
-    ),
   ];
   // Promedio real por músculo (para el plan): mismas cuentas que en analyzeMuscles.
   const stats = muscleStats(i.sets, i.exercises, i.today, 8);

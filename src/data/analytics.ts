@@ -1,24 +1,22 @@
 import type { Checkin, DailyLog, FoodEntry, KickboxingLog, SetLog, Session, Suggestion } from './db';
 import type { Program } from './programSchema';
 import { gymSessions, mondayOfWeek, type CalendarConfig } from '../domain/calendar';
-import { addDays, diffDays, mondayOf, type DayKey } from '../domain/dates';
+import { addDays, mondayOf, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm, repsLow } from '../domain/strength';
 import { nutritionDecision, weeklyAverages, weightTrend } from '../domain/body';
-import {
-  acwr,
-  muscleVolume,
-  proteinInsight,
-  readinessInsight,
-  sleepInsight,
-  sparringInsight,
-  type Insight,
-  type LoadEntry,
-} from '../domain/training';
+import { acwr, muscleVolume, sRPE, type LoadEntry } from '../domain/training';
 import { performanceRatio } from '../domain/progression';
+import { bodyScore, type DayFacts } from '../domain/impacts';
+import { minutesFromNoon } from '../domain/sleep';
+import { isReal } from './sources';
+import { usualOf, usualSum, type Usual } from '../domain/usual';
 
 export interface AllData {
+  /** Del ciclo 2. */
   sessions: Session[];
+  /** De todos los ciclos y sin equipo. */
+  allSessions?: Session[];
   sets: SetLog[];
   daily: DailyLog[];
   food: FoodEntry[];
@@ -87,13 +85,28 @@ export function baselineE1rm(program: Program, exerciseId: string, bw: number) {
   return v ? (ex?.bodyweightLoad ? v - bw : v) : null;
 }
 
+/** Todo lo que cansa: gimnasio, sin equipo y el otro deporte. Lo estimado no cuenta. */
 export function loadEntries(data: AllData): LoadEntry[] {
   return [
-    ...data.sessions
-      .filter((s) => s.status === 'done' && s.rpe && s.durationMin)
+    ...realSessions(data)
+      .filter((s) => s.rpe && s.durationMin)
       .map((s) => ({ date: s.date, minutes: s.durationMin!, rpe: s.rpe! })),
     ...data.kick.map((k) => ({ date: k.date, minutes: k.minutes, rpe: k.rpe })),
   ];
+}
+
+const realSessions = (data: AllData) =>
+  (data.allSessions ?? data.sessions).filter((s) => s.status === 'done' && isReal(s));
+
+/** Hasta qué día sumar la carga: si hoy aún no entrenas, hasta ayer. Si no, cada mañana parecería bajar. */
+export const loadDay = (entries: LoadEntry[], today: DayKey) =>
+  entries.some((e) => e.date === today) ? today : addDays(today, -1);
+
+/** Entrenos de los últimos 28 días sin esfuerzo o duración: la carga real es mayor que la calculada. */
+export function sessionsWithoutLoad(data: AllData, today: DayKey) {
+  const from = addDays(today, -27);
+  return realSessions(data).filter((s) => s.date >= from && s.date <= today && !(s.rpe && s.durationMin))
+    .length;
 }
 
 /** Horas de sueño por día: lo anotado, o lo del check-in si ese dato no fue supuesto. */
@@ -117,17 +130,15 @@ export function proteinByDay(food: FoodEntry[]) {
   return m;
 }
 
-/* ---------- Insights ---------- */
+/* ---------- Lo que se sabe de cada día ---------- */
 
-export function computeInsights(program: Program, data: AllData, adjs: LoadAdjustment[]): Insight[] {
-  const sleepPairs: { x: number; y: number }[] = [];
-  const readyPairs: { x: number; y: number }[] = [];
-  const sparPairs: { x: number; y: number }[] = [];
-  for (const s of data.sessions.filter((x) => x.status === 'done')) {
-    const rows = effectiveRows(program, s.week, s.day, adjs);
-    const ss = data.sets.filter((x) => x.sessionId === s.id);
+/** Fuerza de cada entreno del ciclo 2 en los básicos, contra lo planeado (1 = igual al plan). */
+export function strengthByDay(program: Program, data: AllData, adjs: LoadAdjustment[]) {
+  const out = new Map<DayKey, number>();
+  for (const s of data.sessions.filter((x) => x.status === 'done' && isReal(x))) {
+    const ss = data.sets.filter((x) => x.sessionId === s.id && isReal(x));
     const ratios: number[] = [];
-    for (const r of rows) {
+    for (const r of effectiveRows(program, s.week, s.day, adjs)) {
       if (!r.exercise.main || r.role === 'backoff' || r.test || r.plannedKg === undefined) continue;
       const best = ss
         .filter((x) => x.rowIndex === r.index && x.reps)
@@ -140,39 +151,110 @@ export function computeInsights(program: Program, data: AllData, adjs: LoadAdjus
       );
       if (ratio) ratios.push(ratio);
     }
-    if (!ratios.length) continue;
-    const perf = ratios.reduce((a, b) => a + b, 0) / ratios.length;
-    const day = data.daily.find((d) => d.date === s.date);
-    const ck = data.checkins.find((c) => c.date === s.date);
-    const sleep = day?.sleepH ?? (ck?.sleepAssumed ? undefined : ck?.answers.sleepH);
-    if (sleep !== undefined) sleepPairs.push({ x: sleep, y: perf });
-    if (ck) readyPairs.push({ x: ck.score, y: perf });
-    const hard =
-      ck?.answers.hardSparringYesterday ||
-      data.kick.some((k) => k.date === addDays(s.date, -1) && k.hardSparring);
-    sparPairs.push({ x: hard ? 1 : 0, y: perf });
+    if (ratios.length) out.set(s.date, ratios.reduce((a, b) => a + b, 0) / ratios.length);
   }
-  // proteína semanal vs ritmo de peso
-  const prot = proteinByDay(data.food);
-  const weeks = weeklyAverages(
-    data.daily.filter((d) => d.weightKg).map((d) => ({ date: d.date, kg: d.weightKg! })),
-  );
-  const protPairs: { x: number; y: number }[] = [];
-  for (let i = 1; i < weeks.length; i++) {
-    const w = weeks[i];
-    if (diffDays(weeks[i - 1].monday, w.monday) !== 7) continue;
-    const days = Array.from({ length: 7 }, (_, k) => prot.get(addDays(w.monday, k))).filter(
-      (x): x is number => x !== undefined,
-    );
-    if (days.length < 4) continue;
-    protPairs.push({ x: days.reduce((a, b) => a + b, 0) / days.length, y: w.avg - weeks[i - 1].avg });
+  return out;
+}
+
+/** Junta por día lo que sirve para comparar. Lo que no se registró queda sin definir. */
+export function dayFacts(
+  program: Program,
+  data: AllData,
+  adjs: LoadAdjustment[],
+  o: { proteinMin: (d: DayKey) => number; waterL: number },
+): Map<DayKey, DayFacts> {
+  const out = new Map<DayKey, DayFacts>();
+  const at = (d: DayKey) => {
+    let f = out.get(d);
+    if (!f) out.set(d, (f = { kick: false, hardSparring: false }));
+    return f;
+  };
+  for (const p of sleepPoints(data)) at(p.date).sleepH = p.v;
+  for (const d of data.daily) if (d.bedTime) at(d.date).bed = minutesFromNoon(d.bedTime);
+  for (const p of waterPoints(data)) at(p.date).waterOk = p.v >= o.waterL;
+  for (const [d, g] of proteinByDay(data.food)) at(d).proteinOk = g >= o.proteinMin(d);
+  for (const k of data.kick) {
+    const f = at(k.date);
+    f.kick = true;
+    if (k.hardSparring) f.hardSparring = true;
   }
-  return [
-    sleepInsight(sleepPairs),
-    readinessInsight(readyPairs),
-    sparringInsight(sparPairs),
-    proteinInsight(protPairs, program.targets.proteinGDay[0]),
-  ].filter((x): x is Insight => !!x);
+  for (const c of data.checkins) {
+    // El check-in de un toque trae respuestas de un día normal: no dice cómo amaneciste.
+    if (!c.quick) at(c.date).body = bodyScore(c.answers);
+    if (c.answers.hardSparringYesterday) at(addDays(c.date, -1)).hardSparring = true;
+  }
+  for (const [d, v] of strengthByDay(program, data, adjs)) at(d).strength = v;
+  return out;
+}
+
+/* ---------- Tu semana contra lo tuyo ---------- */
+
+export interface MonitorRow extends Usual {
+  id: string;
+  label: string;
+  unit: string;
+  digits: number;
+  to: string;
+  /** Hacia dónde es mejor. Sin esto el cambio es neutro (comer, beber o entrenar más no es un premio). */
+  good?: 'alto' | 'bajo';
+}
+
+/** Cada medida de los últimos 7 días contra tu rango de siempre. Solo salen las que tienen datos. */
+export function weekMonitor(data: AllData, today: DayKey): MonitorRow[] {
+  const full = data.checkins.filter((c) => !c.quick);
+  const answers = (k: 'soreness' | 'stress' | 'motivation') =>
+    full.map((c) => ({ date: c.date, v: c.answers[k] }));
+  const entries = loadEntries(data);
+  const loads = entries.map((e) => ({ date: e.date, v: sRPE(e.minutes, e.rpe) }));
+  const rec = '/progreso?tab=recuperacion';
+  const food = '/progreso?tab=nutricion';
+  const rows: [Usual | null, Omit<MonitorRow, keyof Usual>][] = [
+    [
+      usualOf(sleepPoints(data), today, 0.25),
+      { id: 'sueno', label: 'Sueño', unit: 'h', digits: 1, to: rec, good: 'alto' },
+    ],
+    [
+      usualOf(
+        data.checkins.map((c) => ({ date: c.date, v: c.score })),
+        today,
+        3,
+      ),
+      { id: 'preparacion', label: 'Preparación', unit: 'de 100', digits: 0, to: rec, good: 'alto' },
+    ],
+    [
+      usualOf(answers('soreness'), today, 0.3),
+      { id: 'dolor', label: 'Dolor muscular', unit: 'de 5', digits: 1, to: rec, good: 'bajo' },
+    ],
+    [
+      usualOf(answers('stress'), today, 0.3),
+      { id: 'estres', label: 'Estrés', unit: 'de 5', digits: 1, to: rec, good: 'bajo' },
+    ],
+    [
+      usualOf(answers('motivation'), today, 0.3),
+      { id: 'ganas', label: 'Ganas de entrenar', unit: 'de 5', digits: 1, to: rec, good: 'alto' },
+    ],
+    [
+      usualSum(loads, loadDay(entries, today), 100),
+      { id: 'carga', label: 'Carga', unit: 'en 7 días', digits: 0, to: rec },
+    ],
+    [
+      usualOf(
+        [...proteinByDay(data.food)].filter(([d]) => d < today).map(([date, v]) => ({ date, v })),
+        today,
+        10,
+      ),
+      { id: 'proteina', label: 'Proteína', unit: 'g', digits: 0, to: food },
+    ],
+    [
+      usualOf(
+        waterPoints(data).filter((p) => p.date < today),
+        today,
+        0.25,
+      ),
+      { id: 'agua', label: 'Agua', unit: 'L', digits: 1, to: food },
+    ],
+  ];
+  return rows.flatMap(([u, r]) => (u ? [{ ...r, ...u }] : []));
 }
 
 /* ---------- Revisión semanal ---------- */

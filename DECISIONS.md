@@ -525,3 +525,18 @@ Requests (December 24), after using the first redesign: a better design, "Sin eq
 - **The map scale is one hue from dark to light**, checked for contrast and color blindness. Recovery uses green, amber and red, always with its name next to it.
 - **The charts are SVG written here** (`src/ui/Trend.tsx`), with a table for screen readers. uPlot stays for the charts with several lines.
 - **No change to the database.**
+
+## v0.19.0: an analysis that knows what it does not know
+
+Request (December 24): be self-critical, and make the data analysis as good as WHOOP's.
+
+- **First, measure how wrong it was.** Thousands of simulated people without any real change or relation went through the published analysis. It found something in most of them. More charts on top of that would only have made the errors look better.
+- **Every claim has a margin of error** (`src/domain/stats.ts`). Differences between groups use Welch's t-test and trends use the 90% interval of the slope. "Sube", "baja" and "sin subir" need the interval to agree; otherwise it says that it is not clear yet.
+- **Many comparisons at once find coincidences**, so patterns go through Benjamini-Hochberg at 10%. 5 days with and 5 without are needed in 90 days, the same minimum that WHOOP publishes for its journal.
+- **"Cómo amaneces" leaves out sleep and sparring.** The readiness score includes both, so comparing them with it would always find a relation. One-tap check-ins are left out too: their answers are those of a normal day.
+- **Your range, not a general one.** It is where the average of a normal week falls 95% of the time, from the previous 42 days. With 8 measures, one will fall outside by chance now and then; the screen says that it is a signal to look, not a problem.
+- **More protein, water or load is never shown as a prize**, and less is never a warning. Only sleep, readiness, soreness, stress and motivation have a better direction.
+- **Missing sleep counts only recorded nights**, and nights with extra sleep make up for short ones. Regularity is shown without a verdict: experts agree that it matters (Sletten et al., 2023), but a systematic review found no threshold (Chaput et al., 2020).
+- **The old comparison between protein and weight gain per week was removed**: it needed months of data to say anything.
+- **What Loop cannot do**: it has no sensor. It does not measure heart rate, heart rate variability or sleep stages, and it does not pretend to. It works with what the person records.
+- **No change to the database.**

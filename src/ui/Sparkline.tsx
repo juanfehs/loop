@@ -46,22 +46,16 @@ export function Sparkline({
             key={k}
             points={p}
             fill="none"
-            stroke="rgb(var(--c-accent-text))"
+            stroke="rgb(var(--c-data))"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         ) : (
-          <circle
-            key={k}
-            cx={p.split(',')[0]}
-            cy={p.split(',')[1]}
-            r={1.5}
-            fill="rgb(var(--c-accent-text))"
-          />
+          <circle key={k} cx={p.split(',')[0]} cy={p.split(',')[1]} r={1.5} fill="rgb(var(--c-data))" />
         ),
       )}
-      <circle cx={x(lastI)} cy={y(values[lastI]!)} r={3} fill="rgb(var(--c-accent-text))" />
+      <circle cx={x(lastI)} cy={y(values[lastI]!)} r={3} fill="rgb(var(--c-data))" />
     </svg>
   );
 }

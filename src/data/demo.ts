@@ -27,6 +27,16 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Horas ficticias de acostarse y levantarse que cuadran con lo dormido. */
+function bedAndWake(sleepH: number, r: number) {
+  const hhmm = (min: number) => {
+    const t = ((Math.round(min) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+  const wake = 6 * 60 + 30 + Math.round((r - 0.5) * 6) * 10;
+  return { bedTime: hhmm(wake - sleepH * 60), wakeTime: hhmm(wake) };
+}
+
 export async function hasRealData() {
   for (const t of TABLES) {
     if (t === 'settings' || t === 'backups' || t === 'files') continue;
@@ -48,6 +58,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
   await takeCopy('demo', { photos: false });
   const rnd = mulberry32(42);
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
+  const clock = mulberry32(7);
   const start = addDays(mondayOf(today), -42);
   const startKg = program.athlete.startWeightKg;
   const existingDaily = new Set(await db.dailyLogs.toCollection().primaryKeys());
@@ -69,6 +80,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
       const d: DailyLog = {
         date,
         demo: 1,
+        ...bedAndWake(sleepH, clock()),
         sleepH,
         sleepQuality: shortNight ? pick([2, 3]) : pick([3, 4, 4, 5]),
         creatine: rnd() < 0.9,
