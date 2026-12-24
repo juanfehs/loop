@@ -22,7 +22,7 @@ import {
   weightRate,
   weightTrend,
 } from './body';
-import { acwr, muscleVolume, sleepInsight, sRPE } from './training';
+import { acwr, muscleVolume, sRPE } from './training';
 import { evaluateSession, shouldSuggestDeload, type LoggedSet } from './progression';
 import { buildIcs } from './ics';
 import { addDays } from './dates';
@@ -254,17 +254,13 @@ describe('volumen y carga', () => {
     expect(acwr(e, '2027-02-28').ratio).toBeCloseTo(1, 5);
     expect(acwr([], '2027-02-28').ratio).toBeNull();
   });
-  it('insights exigen n ≥ 6', () => {
-    expect(
-      sleepInsight([
-        { x: 8, y: 1.03 },
-        { x: 6, y: 0.98 },
-      ]),
-    ).toBeNull();
-    const pairs = [8, 8, 8.5, 6, 6.5, 7].map((x, i) => ({ x, y: x >= 7.5 ? 1.03 : 0.99 + i * 0 }));
-    const ins = sleepInsight(pairs)!;
-    expect(ins.n).toBe(6);
-    expect(ins.text).toContain('n = 6');
+  it('con menos de 3 semanas de registros no hay ACWR: parecería un aumento brusco', () => {
+    const week = Array.from({ length: 7 }, (_, i) => ({
+      date: addDays('2027-02-22', i),
+      minutes: 60,
+      rpe: 5,
+    }));
+    expect(acwr(week, '2027-02-28').ratio).toBeNull();
   });
 });
 

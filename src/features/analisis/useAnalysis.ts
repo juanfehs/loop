@@ -1,11 +1,19 @@
 import { useMemo } from 'react';
-import { useCalendar, useCycle1, useLoadAdjustments, useProgram, useToday } from '../../app/context';
+import {
+  useCalendar,
+  useCycle1,
+  useLoadAdjustments,
+  useProgram,
+  useSport,
+  useToday,
+} from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
-import { computeInsights, loadEntries } from '../../data/analytics';
+import { bodyweightOn, dayFacts, loadEntries, sessionsWithoutLoad, weekMonitor } from '../../data/analytics';
 import { cycleOf, isReal, SE } from '../../data/sources';
 import { withSinEquipo } from '../../data/sinEquipo';
 import { analyze, trends, type AnalysisInput } from '../../domain/analysis';
 import { gymSessions, weekOf } from '../../domain/calendar';
+import { impacts as impactsOf } from '../../domain/impacts';
 import { effectiveRows } from '../../domain/program';
 import { plannedVolume } from '../../domain/training';
 import type { DayId } from '../../data/programSchema';
@@ -17,6 +25,7 @@ export function useAnalysis() {
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
+  const sport = useSport().name;
   const data = useAllData();
   const { current: bodyweight } = useTrend(today);
   return useMemo(() => {
@@ -41,6 +50,12 @@ export function useAnalysis() {
         planAhead = Object.fromEntries(Object.entries(sum).map(([m, v]) => [m, v / weeks.length]));
       }
     }
+    const bwFallback = program.athlete.startWeightKg;
+    const facts = dayFacts(program, data, adjs, {
+      proteinMin: (d) => bodyweightOn(data.daily, d, bwFallback) * program.targets.proteinGPerKg[0],
+      waterL: program.targets.waterLBase,
+    });
+    const impacts = impactsOf(facts, today, { sleepTarget: program.targets.sleepH[0], sport });
     const kbActive = !cal.cfg.kickboxingFrom || cal.cfg.kickboxingFrom <= today;
     const input: AnalysisInput = {
       today,
@@ -82,10 +97,11 @@ export function useAnalysis() {
       weightGainKgPerMonth: program.targets.weightGainKgPerMonth,
       planAhead,
       kickPerWeek: kbActive ? cal.cfg.schedule.filter((s) => s.type === 'kickboxing').length : 0,
-      insights: computeInsights(program, data, adjs),
+      impacts,
+      unrated: sessionsWithoutLoad(data, today),
     };
-    return { analysis: analyze(input), trends: trends(input) };
-  }, [data, cal, program, c1, adjs, today, bodyweight]);
+    return { analysis: analyze(input), trends: trends(input), monitor: weekMonitor(data, today), impacts };
+  }, [data, cal, program, c1, adjs, today, bodyweight, sport]);
 }
 
 const SEEN_KEY = 'loop.analisis.vistos';

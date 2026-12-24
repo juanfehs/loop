@@ -4,6 +4,7 @@ import {
   analyze,
   analyzeAdherence,
   analyzeAway,
+  analyzeBody,
   analyzeFood,
   analyzeMuscles,
   analyzeRecovery,
@@ -51,7 +52,7 @@ function input(over: Partial<AnalysisInput> = {}): AnalysisInput {
     weightGainKgPerMonth: 0.5,
     planAhead: null,
     kickPerWeek: 0,
-    insights: [],
+    impacts: [],
     ...over,
   };
 }
@@ -94,7 +95,8 @@ describe('constancia', () => {
 });
 
 describe('fuerza', () => {
-  it('pendiente en % por semana; necesita 3 sesiones en 2 semanas', () => {
+  it('pendiente en % por semana; necesita 4 entrenos en 2 semanas', () => {
+    expect(liftTrend(lift('banca', [ago(28), ago(14), ago(5)], 80, 2), 'banca', 'Banca', TODAY)).toBeNull();
     expect(liftTrend(lift('banca', [ago(10), ago(5)], 80, 2), 'banca', 'Banca', TODAY)).toBeNull();
     expect(liftTrend(lift('banca', [ago(12), ago(10), ago(5)], 80, 2), 'banca', 'Banca', TODAY)).toBeNull();
     const t = liftTrend(
@@ -116,6 +118,90 @@ describe('fuerza', () => {
     const down = analyzeStrength(input({ sets: lift('banca', dates, 90, -3) }), []);
     expect(down[0].id).toBe('fuerza-baja-banca');
     expect(down[0].tone).toBe('ajuste');
+  });
+});
+
+/** Azar reproducible, para medir cuánto se equivoca el análisis. */
+function noise(seed: number) {
+  let s = seed;
+  const u = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+}
+
+describe('no confunde ruido con hallazgos', () => {
+  const run = (n: number, pctPerWeek: number, seed: number) => {
+    const g = noise(seed);
+    const span = n <= 4 ? 21 : 42;
+    let up = 0;
+    let down = 0;
+    const N = 400;
+    for (let k = 0; k < N; k++) {
+      const sets = Array.from({ length: n }, (_, j) => {
+        const day = Math.round((j * span) / (n - 1));
+        return {
+          date: ago(span - day),
+          exerciseId: 'banca',
+          e1rm: 100 * (1 + (pctPerWeek / 100) * (day / 7) + 0.025 * g()),
+        };
+      });
+      const ids = analyzeStrength(input({ sets, mainIds: ['banca'] }), []).map((f) => f.id);
+      if (ids.includes('fuerza-sube')) up++;
+      if (ids.includes('fuerza-baja-banca')) down++;
+    }
+    return { up: up / N, down: down / N };
+  };
+
+  it('con fuerza estable casi nunca dice que sube o baja', () => {
+    for (const n of [4, 6, 9, 12]) {
+      const r = run(n, 0, 11 + n);
+      expect(r.up).toBeLessThan(0.09);
+      expect(r.down).toBeLessThan(0.09);
+    }
+  });
+
+  it('y ve la mayoría de los cambios de 1 % por semana con 12 entrenos', () => {
+    expect(run(12, 1, 5).up).toBeGreaterThan(0.7);
+    expect(run(12, -1, 5).down).toBeGreaterThan(0.7);
+  });
+});
+
+describe('por qué no sube', () => {
+  const dates = [ago(35), ago(28), ago(21), ago(14), ago(7)];
+  const sets = lift('banca', dates, 80, 0);
+  it('revisa tus datos y propone lo que falla', () => {
+    const daily = Array.from({ length: 28 }, (_, k) => ({ date: ago(k), sleepH: 6.2, weightKg: 70 }));
+    const f = analyzeStrength(input({ sets, daily }), []).find((x) => x.id === 'fuerza-plano-banca')!;
+    expect(f.checks?.find((c) => c.label === 'Sueño')).toMatchObject({ ok: false, value: '6.2 h de 7.5' });
+    expect(f.checks?.find((c) => c.label === 'Peso')?.ok).toBe(false);
+    expect(f.action).toMatch(/sueño/);
+  });
+  it('sin registros no inventa una causa', () => {
+    const f = analyzeStrength(input({ sets, exercises: {} }), []).find((x) =>
+      x.id.startsWith('fuerza-plano'),
+    )!;
+    expect(f.checks?.map((c) => c.label)).toEqual(['Repeticiones que te guardas']);
+    expect(f.action).toMatch(/registrados/);
+  });
+});
+
+describe('peso', () => {
+  const weigh = (perDay: number, every: number, sd: number) => {
+    const g = noise(3);
+    return Array.from({ length: Math.floor(42 / every) }, (_, k) => ({
+      date: ago(k * every),
+      weightKg: 70 - perDay * k * every + sd * g(),
+    }));
+  };
+  const peso = (daily: { date: DayKey; weightKg: number }[]) => analyzeBody(input({ daily }), [])[0];
+  it('dice el ritmo con su rango, y calla el veredicto si no alcanza', () => {
+    expect(peso(weigh(0.5 / 30.44, 1, 0.1))).toMatchObject({
+      tone: 'bien',
+      title: 'Subes al ritmo del plan',
+    });
+    expect(peso(weigh(-0.02, 2, 0.1)).tone).toBe('ajuste');
+    expect(peso(weigh(0.05, 1, 0.1)).title).toMatch(/más rápido/);
+    const loose = peso([0, 9, 18, 27].map((k, j) => ({ date: ago(k), weightKg: 70 + (j % 2 ? 0.8 : -0.8) })));
+    expect(loose).toMatchObject({ tone: 'dato', title: 'Tu ritmo de peso aún no está claro' });
   });
 });
 
@@ -268,12 +354,10 @@ describe('tendencias y conjunto', () => {
     const a = analyze(
       input({
         daily,
-        insights: [{ id: 'x', text: 'Rindes más tras dormir 8 h', n: 6 }],
       }),
     );
     expect(a.top[0].id).toBe('sueno');
     expect(a.top.some((f) => f.tone === 'dato')).toBe(false);
-    expect(a.findings.find((f) => f.id === 'asoc-x')?.confidence).toBe('baja');
   });
 });
 

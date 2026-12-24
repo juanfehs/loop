@@ -13,6 +13,7 @@ import { useAllData, useTrend } from '../../app/hooks';
 import {
   e1rmSeries,
   goalE1rm,
+  loadDay,
   loadEntries,
   planE1rmSeries,
   proteinByDay,
@@ -20,6 +21,7 @@ import {
   waterPoints,
   weekVolume,
   type AllData,
+  type MonitorRow,
 } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { C1, C2, cycleOf, isReal, sourceOf } from '../../data/sources';
@@ -61,6 +63,8 @@ import { MuscleGlance, Musculos, RangeBar } from './Musculos';
 import { TrendCard, TrendPlot } from '../../ui/Trend';
 import { trendSummary } from '../../domain/trend';
 import { useAnalysis } from '../analisis/useAnalysis';
+import { outText, toneOf } from '../analisis/Monitor';
+import { sleepRegularity, sleepShortfall } from '../../domain/sleep';
 import { Empty, Icon, Info, MiniRing, Page, Section } from '../../ui/ui';
 
 type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
@@ -98,7 +102,8 @@ function Overview() {
   const today = useToday();
   const data = useAllData();
   const trend = useTrend(today);
-  const analysis = useAnalysis()?.analysis;
+  const res = useAnalysis();
+  const analysis = res?.analysis;
   const finding = analysis?.counts.sets ? analysis.top[0] : undefined;
   // El básico con más entrenos reales: el que mejor cuenta tu historia.
   const lift = useMemo(() => {
@@ -111,7 +116,8 @@ function Overview() {
   }, [data, program]);
   const m = useMemo(() => {
     if (!data) return null;
-    const load = acwr(loadEntries(data), today);
+    const entries = loadEntries(data);
+    const load = acwr(entries, loadDay(entries, today));
     const ready = data.checkins.map((c) => ({ date: c.date, v: c.score }));
     const days = new Set(data.allSessions.filter((s) => s.status === 'done' && isReal(s)).map((s) => s.date));
     const monday = mondayOf(today);
@@ -165,7 +171,7 @@ function Overview() {
                 to="/progreso?tab=recuperacion"
                 label="Carga"
                 value={ratio === null ? null : n0(ratio * 100)}
-                sub={ratio === null ? 'Sin entrenos' : '% de lo usual'}
+                sub={ratio !== null ? '% de lo usual' : m.load.acute ? 'Faltan semanas' : 'Sin entrenos'}
                 pct={ratio ?? 0}
               />
             </div>
@@ -182,6 +188,7 @@ function Overview() {
             </span>
           </Link>
         )}
+        {res && res.monitor.length > 0 && <MonitorGlance rows={res.monitor} />}
         {data && <MuscleGlance data={data} />}
         {lift && lift.pts.length >= 2 ? (
           <TrendCard
@@ -264,6 +271,28 @@ function Overview() {
         </nav>
       </div>
     </Page>
+  );
+}
+
+/** Cuántas medidas están en tu rango. La lista completa vive en Análisis. */
+function MonitorGlance({ rows }: { rows: MonitorRow[] }) {
+  const inside = rows.filter((r) => r.state === 'normal').length;
+  return (
+    <Link to="/analisis" className="card block">
+      <span className="metric-label block">Tu semana contra lo tuyo</span>{' '}
+      <span className="mt-1 flex items-center justify-between gap-3">
+        <span className="num text-[34px] font-light leading-tight tracking-tight">
+          {inside}{' '}
+          <span className="text-[17px] tracking-normal text-muted">de {rows.length} en tu rango</span>
+        </span>
+        <span className="flex gap-1.5" aria-hidden>
+          {rows.map((r) => (
+            <span key={r.id} className={`h-6 w-1.5 rounded-full ${toneOf(r)}`} />
+          ))}
+        </span>
+      </span>{' '}
+      <span className="mt-1 block text-sm text-muted">{outText(rows)}</span>
+    </Link>
   );
 }
 
@@ -851,9 +880,11 @@ function Recuperacion({ data }: { data: AllData }) {
   const entries = loadEntries(data);
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(mondayOf(today), -7 * (7 - i)));
   const weekly = weeks.map((m) => ({ from: m, v: loadInWindow(entries, addDays(m, 6), 7) }));
-  const a = acwr(entries, today);
+  const a = acwr(entries, loadDay(entries, today));
   const zone = acwrZone(a.ratio);
   const sleep = program.targets.sleepH as [number, number];
+  const short = sleepShortfall(sleepPoints(data), today, sleep[0]);
+  const reg = sleepRegularity(data.daily, today);
   return (
     <>
       <TrendCard
@@ -865,7 +896,41 @@ function Recuperacion({ data }: { data: AllData }) {
         band={sleep}
         bandText={`Tu meta: ${sleep.join('-')} h`}
         empty="Registra tu sueño o haz el check-in."
-      />
+        info={
+          <Info label="Sueño que te falta y regularidad">
+            <p>
+              «Te falta» suma lo que quedó por debajo de tu meta en los últimos 7 días y descuenta lo que
+              dormiste de más. Solo cuenta las noches registradas.
+            </p>
+            <p>
+              La variación dice cuánto se mueve la hora de acostarte y de levantarte. Un panel de expertos
+              concluyó que la regularidad importa para la salud y el rendimiento (Sletten et al., 2023), pero
+              no hay un límite exacto. Se calcula cuando anotas las dos horas en + → Sueño.
+            </p>
+          </Info>
+        }
+      >
+        {(short || reg) && (
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
+            {short && (
+              <div>
+                <dt className="text-sm text-muted">Te falta, en 7 días</dt>
+                <dd className="num text-[24px] font-light tracking-tight">
+                  {fmtKg(short.hours)} <span className="text-sm text-muted">h</span>
+                </dd>
+              </div>
+            )}
+            {reg && (
+              <div>
+                <dt className="text-sm text-muted">Hora de acostarte</dt>
+                <dd className="num text-[24px] font-light tracking-tight">
+                  {reg.bed} <span className="text-sm text-muted">± {reg.bedSpread} min</span>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </TrendCard>
       <TrendCard
         title="Preparación"
         unit="de 100"
@@ -889,7 +954,8 @@ function Recuperacion({ data }: { data: AllData }) {
               </p>
               <p>
                 ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa
-                0.8-1.3.
+                0.8-1.3. Aparece con 3 semanas de registros: antes, cualquier semana parecería un aumento
+                brusco.
               </p>
               <p>
                 El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te

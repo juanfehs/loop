@@ -4,6 +4,35 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-24
+
+An analysis you can trust: it compares you with yourself, says how sure it is, and stays quiet when the data does not support an answer.
+
+### Added
+
+- **"Tu semana contra lo tuyo"**: sleep, readiness, soreness, stress, motivation, load, protein and water of the last 7 days against the range that is normal for you, worked out from your 6 previous weeks. What falls outside comes first. Progress shows the summary.
+- **"Qué te ayuda y qué te frena"**: compares your days with and without enough sleep, your usual bedtime, kickboxing, hard sparring, protein and water, for your strength and for how you wake up. Each one shows its margin of error, and what is still missing.
+- **Why a lift is not going up**: the analysis checks workouts, sleep, weight, protein, sets, effort and hard sparring for you, marks what is failing and suggests where to start.
+- **Sleep you are missing** in the last 7 days, and how much your bedtime moves.
+
+### Changed
+
+- **Analysis has three views**: "Tu semana", "Patrones" and "Tu plan", instead of one very long page.
+- What comes first depends on how much it matters: missing workouts, pain and sleep before creatine.
+- A change is shown in color only when it is larger than your normal variation.
+- Weight says its rate with a range, and says so when there are not enough weigh-ins to tell.
+
+### Fixed
+
+- **The analysis found patterns that were not there.** With simulated data without any relation, the old comparisons showed at least one "pattern" in 69-89% of cases; now it is 9%. With stable strength and 3 or 4 workouts, it said "subiendo" in about 35% of cases and "bajando" in about 20%; now each is about 6% or less. The price is waiting longer: at least 4 workouts of an exercise.
+- **Workouts without equipment did not count in the training load.** They do now, and the analysis says when a workout has no effort recorded.
+- In the first weeks the load ratio looked like a sudden increase. It now appears with 3 weeks of data.
+- The load no longer seems to drop every morning before training.
+
+### Tests
+
+- The statistics are checked against published values, and simulations keep the rate of false findings low on every run.
+
 ## [0.18.0] - 2026-12-24
 
 A new look, with your training and your data in plain view. Also phase 1, part 2 of 3, the server for accounts, which the app does not use yet.

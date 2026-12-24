@@ -20,6 +20,8 @@ const PAGES = [
   '#/checkin',
   '#/fotos',
   '#/analisis',
+  '#/analisis?ver=patrones',
+  '#/analisis?ver=plan',
   // Crea una sesión sin equipo y abre el modo entreno.
   '#/entreno/sin-equipo/C',
 ];
@@ -66,6 +68,7 @@ test('axe: sin violaciones graves ni críticas en las pantallas principales', as
     '#/progreso',
     '#/progreso?tab=musculos',
     '#/analisis',
+    '#/analisis?ver=patrones',
     '#/entreno/sin-equipo/C',
   ]) {
     await page.goto(`./${p}`);
