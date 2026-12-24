@@ -23,6 +23,7 @@ const paths: Record<string, string> = {
   back: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  turn: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5',
   swap: 'M7 7h13l-3-3M17 17H4l3 3',
   camera: 'M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   glove: 'M7 21h9v-5l3-4V7a2 2 0 0 0-4 0V5a2 2 0 0 0-4 0 2 2 0 0 0-4 0v8l-2-2a2 2 0 0 0-3 3l5 5z',

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BodyMap, MapScale } from '../../ui/BodyMap';
+import { MapScale } from '../../ui/BodyMap';
+import { BodyStage } from '../../ui/body3d/Body3D';
 import { Info } from '../../ui/ui';
 import {
   FATIGUE_WINDOW_DAYS,
@@ -42,6 +43,7 @@ export function StimulusCard({
   const [mode, setMode] = useState<'semana' | 'rec'>('semana');
   const [list, setList] = useState(!compact);
   const [sel, setSel] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
   const rec = mode === 'rec' && fatigue;
   const byMuscle = new Map(stimulus.map((m) => [m.muscle, m]));
   const recOf = (m: string) => recoveryOf(fatigue?.[m] ?? 0);
@@ -61,16 +63,18 @@ export function StimulusCard({
         .map((m) => `${MUSCLE_NAMES[m.muscle]}: ${fmt(m.done)} de ${fmt(m.planned)} series`)
         .join('; ')}.`;
 
-  const selected = sel ? byMuscle.get(sel) : undefined;
-  const detail = !sel
-    ? 'Toca un músculo para ver sus series.'
+  // Lo que está bajo el dedo manda sobre lo elegido.
+  const seen = hover ?? sel;
+  const selected = seen ? byMuscle.get(seen) : undefined;
+  const detail = !seen
+    ? 'Gira el cuerpo con el dedo y toca un músculo.'
     : rec
-      ? `${MUSCLE_NAMES[sel]}: ${REC_LABEL[recOf(sel)].toLowerCase()} (${fmt(Math.round((fatigue?.[sel] ?? 0) * 10) / 10)} series recientes ponderadas).`
+      ? `${MUSCLE_NAMES[seen]}: ${REC_LABEL[recOf(seen)].toLowerCase()} (${fmt(Math.round((fatigue?.[seen] ?? 0) * 10) / 10)} series recientes ponderadas).`
       : selected
         ? selected.planned > 0
-          ? `${MUSCLE_NAMES[sel]}: ${fmt(selected.done)} de ${fmt(selected.planned)} series del plan (${Math.round(selected.pct * 100)} %).${selected.pending > 0 ? ` Las sesiones que faltan traen ${fmt(selected.pending)}.` : ''}`
-          : `${MUSCLE_NAMES[sel]}: ${fmt(selected.done)} series (no está en el plan de esta semana).`
-        : `${MUSCLE_NAMES[sel]}: no está en el plan de esta semana.`;
+          ? `${MUSCLE_NAMES[seen]}: ${fmt(selected.done)} de ${fmt(selected.planned)} series del plan (${Math.round(selected.pct * 100)} %).${selected.pending > 0 ? ` Las sesiones que faltan traen ${fmt(selected.pending)}.` : ''}`
+          : `${MUSCLE_NAMES[seen]}: ${fmt(selected.done)} series (no está en el plan de esta semana).`
+        : `${MUSCLE_NAMES[seen]}: no está en el plan de esta semana.`;
 
   return (
     <section className="card space-y-3" aria-label={title}>
@@ -103,14 +107,15 @@ export function StimulusCard({
         </div>
       )}
 
-      <BodyMap
+      <BodyStage
         levels={levels}
         palette={rec ? 'rec' : 'stim'}
         selected={sel}
-        onSelect={(m) => setSel((x) => (x === m ? null : m))}
+        onSelect={setSel}
+        onHover={setHover}
         label={summary}
         names={MUSCLE_NAMES}
-        className="h-[300px]"
+        className="h-[340px]"
       />
 
       <MapScale

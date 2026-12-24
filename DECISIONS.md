@@ -540,3 +540,15 @@ Request (December 24): be self-critical, and make the data analysis as good as W
 - **The old comparison between protein and weight gain per week was removed**: it needed months of data to say anything.
 - **What Loop cannot do**: it has no sensor. It does not measure heart rate, heart rate variability or sleep stages, and it does not pretend to. It works with what the person records.
 - **No change to the database.**
+
+## v0.20.0: the body in 3D
+
+Request (December 24): muscles in 3D, very futuristic and clean, with a preview of the selected muscle.
+
+- **Real anatomy, not a drawing with volume.** The meshes come from BodyParts3D, © The Database Center for Life Science. Its current license is CC BY 4.0, which asks for credit: it is in the information of the muscle map and in the README. The copy that was used is an older one and still carries the previous notice, CC BY-SA 2.1 Japan, so the adapted file `public/body3d.bin` is also offered under those terms. The code of the app is separate.
+- **`scripts/body3d.mjs` builds the file** and can be run again. It smooths and simplifies the meshes, takes away what is never seen, works out the shade between muscles and stores only the right side. 300 MB become 342 KB.
+- **No 3D library.** The app needs one figure, not an engine: a small WebGL 2 renderer does it without a new dependency.
+- **One graphics context for all the figures.** Phones allow few of them. It draws off screen and copies to each canvas.
+- **It only draws when something moves**, to save battery, and follows the reduced motion setting.
+- **The selected muscle always stands out**, even without sets. Its number says the real value.
+- **The skin has no groin detail**: the app shows muscles.

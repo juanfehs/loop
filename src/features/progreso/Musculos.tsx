@@ -17,7 +17,8 @@ import {
 } from '../../domain/muscles';
 import { muscleFatigue, recoveryLevel, recoveryOf, type RecoveryState } from '../../domain/stimulus';
 import { MUSCLE_NAMES, MUSCLES, plannedVolume } from '../../domain/training';
-import { BodyMap, MapScale } from '../../ui/BodyMap';
+import { MapScale } from '../../ui/BodyMap';
+import { Body3D, BodyStage } from '../../ui/body3d/Body3D';
 import { TrendPlot } from '../../ui/Trend';
 import { Icon, Info, Sheet } from '../../ui/ui';
 import { ArmField } from '../registro/QuickSheet';
@@ -113,7 +114,7 @@ export function MuscleGlance({ data }: { data: AllData & { allSets: SetLog[] } }
   const h = headline('4sem', stats, (m) => recoveryOf(fatigue[m] ?? 0));
   return (
     <Link to="/progreso?tab=musculos" className="card flex items-center gap-4">
-      <BodyMap
+      <Body3D
         levels={Object.fromEntries(stats.map((m) => [m.muscle, setBand(m.avg4)]))}
         palette="stim"
         label=""
@@ -134,6 +135,10 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   const { program, today, exercises, stats, fatigue, hasAny } = useMuscles(data);
   const [mode, setMode] = useState<Mode>('4sem');
   const [sel, setSel] = useState<string | null>(null);
+  /** El que se ve encendido en el cuerpo, con su resumen; el detalle se abre aparte. */
+  const [pick, setPick] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const seen = hover ?? pick;
   const byMuscle = new Map(stats.map((m) => [m.muscle, m]));
   const recOf = (m: string) => recoveryOf(fatigue[m] ?? 0);
   const valueOf = (m: string) => (mode === 'semana' ? byMuscle.get(m)!.thisWeek : byMuscle.get(m)!.avg4);
@@ -169,16 +174,46 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
             </button>
           ))}
         </div>
-        <div className="flex items-start justify-between">
-          <div aria-live="polite">
-            <p className="num text-[40px] font-light leading-none tracking-tight">
-              {h.count} <span className="text-[17px] tracking-normal text-muted">{h.of}</span>
-            </p>
-            <p className="mt-1.5 text-sm text-muted">
-              {hasAny ? h.line : 'Aún no hay series registradas: el mapa se llena con lo que entrenes.'}
-            </p>
-          </div>
-          <span className="-mr-2 -mt-2">
+        {/* Sin elegir, lo que dice el mapa; con un músculo bajo el dedo o elegido, el suyo. Mide lo mismo. */}
+        <div className="flex min-h-[92px] items-start justify-between gap-3">
+          {seen ? (
+            <div key={seen} className="fade-in min-w-0 flex-1" aria-live="polite">
+              <p className="metric-label">{MUSCLE_NAMES[seen]}</p>
+              <p className="num mt-1.5 text-[40px] font-light leading-none tracking-tight">
+                {mode === 'rec' ? (
+                  <span className="text-[32px]">{REC_LABEL[recOf(seen)]}</span>
+                ) : (
+                  <>
+                    {fmt(valueOf(seen))}{' '}
+                    <span className="text-[17px] tracking-normal text-muted">series por semana</span>
+                  </>
+                )}
+              </p>
+              <p className="mt-1.5 text-sm text-muted">
+                {mode === 'rec'
+                  ? lastText(byMuscle.get(seen)!, today)
+                  : rangeText(valueOf(seen), mode === 'semana')}
+              </p>
+            </div>
+          ) : (
+            <div aria-live="polite">
+              <p className="num text-[40px] font-light leading-none tracking-tight">
+                {h.count} <span className="text-[17px] tracking-normal text-muted">{h.of}</span>
+              </p>
+              <p className="mt-1.5 text-sm text-muted">
+                {hasAny ? h.line : 'Aún no hay series registradas: el mapa se llena con lo que entrenes.'}
+              </p>
+            </div>
+          )}
+          {pick && (
+            <button
+              className="-mr-1 -mt-3 flex min-h-[44px] shrink-0 items-center gap-1 text-sm font-semibold text-accent-text"
+              onClick={() => setSel(pick)}
+            >
+              Ver detalle <Icon name="next" size={16} />
+            </button>
+          )}
+          <span className={pick ? 'hidden' : '-mr-2 -mt-2'}>
             <Info>
               <p>
                 <b>Series efectivas fraccionales</b>: cada serie con RIR ≤ 4 cuenta 1 en el músculo que
@@ -193,23 +228,31 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
               <p>
                 <b>Recuperación</b>: estimación con tus series de los últimos 3 días, no una medición.
               </p>
+              <p className="text-sm text-muted">
+                Cuerpo en 3D adaptado de BodyParts3D, © The Database Center for Life Science, con licencia CC
+                BY 4.0.
+              </p>
             </Info>
           </span>
         </div>
-        <BodyMap
+        <BodyStage
           levels={levels}
           palette={mode === 'rec' ? 'rec' : 'stim'}
-          onSelect={setSel}
+          selected={pick}
+          onSelect={setPick}
+          onHover={setHover}
           label={summary}
           names={MUSCLE_NAMES}
-          className="h-[320px]"
+          className="h-[400px]"
         />
         <div>
           <MapScale
             palette={mode === 'rec' ? 'rec' : 'stim'}
             labels={mode === 'rec' ? Object.values(REC_LABEL) : SET_BANDS}
           />
-          {mode !== 'rec' && <p className="mt-1 text-center text-sm text-muted">Series por semana</p>}
+          <p className="mt-1.5 text-center text-sm text-muted">
+            {mode === 'rec' ? 'Gira el cuerpo y toca un músculo' : 'Series por semana · gira y toca'}
+          </p>
         </div>
       </section>
 
@@ -270,6 +313,19 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   );
 }
 
+const lastText = (s: MuscleStats, today: DayKey) =>
+  s.lastDate ? `Último trabajo: ${agoText(diffDays(s.lastDate, today))}` : 'Sin series registradas';
+
+/** Dónde cae frente a la referencia. La semana en curso no se juzga: aún falta. */
+const rangeText = (v: number, open: boolean) =>
+  v >= REF[0]
+    ? v > REF[1]
+      ? `Por encima de ${REF.join('-')}`
+      : `En la referencia de ${REF.join('-')}`
+    : open
+      ? 'La semana sigue en curso'
+      : `Por debajo de la referencia de ${REF.join('-')}`;
+
 const agoText = (d: number) => (d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`);
 
 /** Dónde cae un valor frente a la franja de referencia. */
@@ -321,13 +377,13 @@ function MuscleDetail({
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <BodyMap
-          levels={{ [s.muscle]: 4 }}
+        <Body3D
+          levels={{ [s.muscle]: 3 }}
           palette="stim"
           label=""
           names={MUSCLE_NAMES}
           only={s.muscle}
-          className="h-[180px] w-[96px] shrink-0"
+          className="h-[190px] w-[136px] shrink-0"
         />
         <div className="min-w-0 flex-1" aria-live="polite">
           <p className="metric-label">Series por semana</p>

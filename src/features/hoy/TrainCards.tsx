@@ -28,7 +28,7 @@ import {
   type StimSet,
 } from '../../domain/stimulus';
 import { MUSCLE_NAMES, plannedVolume } from '../../domain/training';
-import { BodyMap } from '../../ui/BodyMap';
+import { Body3D } from '../../ui/body3d/Body3D';
 import { Icon, Sheet, toast } from '../../ui/ui';
 
 export interface TrainingState {
@@ -252,7 +252,7 @@ export function GymCard({
                 : (planNote ?? `Planeada el ${weekday(slot.date)}`)}
           </p>
         </div>
-        <BodyMap
+        <Body3D
           levels={levels}
           palette="stim"
           label={`Trabaja sobre todo ${focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}`}
