@@ -156,12 +156,14 @@ describe('batches', () => {
       { kind: 'sets', uid: 'n', op: 'erase' as never, at: 1 },
       { kind: 'sets', uid: 'n', op: 'put', at: 1, full: true },
       { kind: 'sets', uid: 'n', op: 'put', at: 1, full: true, set: [] as never },
+      { kind: 'sets', uid: 'ok1', op: 'put', at: 2, set: {}, unset: [null] as never },
+      { kind: 'sets', uid: 'n', op: 'put', at: 1, full: true, set: {}, unset: [['kg']] as never },
       'nada' as never,
       null as never,
       create('huge', 1, { big: 'x'.repeat(2 * 1024 * 1024) }),
       create('ok2', 1, { kg: 2 }),
     ]);
-    expect(statuses(r)).toEqual([...Array(9).fill('invalid'), 'too_big']);
+    expect(statuses(r)).toEqual([...Array(11).fill('invalid'), 'too_big']);
     expect((await row('ok1')).data).toEqual({ kg: 1 });
     expect((await row('ok2')).data).toEqual({ kg: 2 });
     expect(await row('n')).toBeUndefined();

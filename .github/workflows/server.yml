@@ -15,6 +15,7 @@ permissions:
 
 concurrency:
   group: server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SUPABASE_CLI: 3.8.0
@@ -36,8 +37,17 @@ jobs:
         with:
           version: ${{ env.SUPABASE_CLI }}
       - run: npm ci
-      - name: Start a local Supabase with the migrations
-        run: supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Start an empty local Supabase
+        run: |
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
+          supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          mv "$RUNNER_TEMP/migrations" supabase/migrations
+      - name: Apply the migrations with the same commands as the real project
+        run: |
+          export SUPABASE_DB_URL="$SERVER_DB_URL"
+          bash supabase/backup/recent.sh
+          supabase db push --yes --remote="$SUPABASE_DB_URL"
+          supabase migration list --remote="$SUPABASE_DB_URL"
       - name: Same tests as `npm run check`, on the real thing, and through the API
         run: |
           supabase status -o env > "$RUNNER_TEMP/local.env"
@@ -59,6 +69,10 @@ jobs:
           bash supabase/backup/recent.sh
           supabase db reset
           bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+          # Equal counts are not enough: a copy of the restored database must be the same, row by row.
+          bash supabase/backup/dump.sh "$RUNNER_TEMP/again"
+          rows() { grep -vE '^\\(un)?restrict ' "$1/data.sql" | LC_ALL=C sort; }
+          diff <(rows "$RUNNER_TEMP/copy") <(rows "$RUNNER_TEMP/again") > /dev/null
           if bash supabase/backup/recent.sh; then exit 1; fi
       - name: Check the functions
         if: ${{ !cancelled() }}

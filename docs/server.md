@@ -16,7 +16,7 @@ The owner does this. No key goes through a chat, a file or a pull request.
 
 1. **Project:** a Free organization, project `loop`, region East US (North Virginia), and a generated database password saved in the password manager. "Automatically expose new tables" off. The migrations close permissions either way.
 2. **Database address:** in the project, **Connect → Session pooler**. Copy the address and replace `[YOUR-PASSWORD]` with the password. GitHub cannot reach the direct address, because it is IPv6 only.
-3. **Secret in `loop`:** Settings → Environments → `supabase` → Environment secrets → `SUPABASE_DB_URL`.
+3. **Secret in `loop`:** Settings → Environments → `supabase`. Check that it has **Required reviewers** with the owner and allows only the `main` branch; then Environment secrets → `SUPABASE_DB_URL`. Never as a repository secret: other jobs could read it without approval.
 4. **Secret in `loop-data`:** Settings → Secrets and variables → Actions → `SUPABASE_DB_URL`, with the same address.
 5. **Variable in `loop`:** Settings → Secrets and variables → Actions → Variables → `SUPABASE_PROJECT_ID`, the code in the dashboard's address. It is public; it switches on the migration job.
 6. **Run it:** Actions → Server → Run workflow on `main`, and approve it.
@@ -63,8 +63,9 @@ The app calls eight functions with the person's session. Errors are short codes 
 | `too_big`       | More than 2 MB                                       | Tells the person                                    |
 | `invalid`       | Badly formed                                         | A bug in the app: report it                         |
 
-**Health data travels apart.** The health fields of a row go in a second item with the same `uid` and the kind `X.health`. The server refuses them in the ordinary kind (the list is in `private.kinds`), so a mistake in the app cannot upload them without permission. Two cases that the server cannot check, and the app must handle:
+**Health data travels apart.** The health fields of a row go in a second item with the same `uid` and the kind `X.health`. The server refuses them in the ordinary kind (the list is in `private.kinds`), so a mistake in the app cannot upload them without permission. What the server cannot check, and the app must handle:
 
+- Text cannot contain the NUL character (`\u0000`): Postgres refuses the whole batch. The app must remove it.
 - `e1rm` of a set that uses body weight reveals that weight: it goes in `sets.health`.
 - Each drink is an item of kind `water`, not a list inside `dailyLogs`.
 

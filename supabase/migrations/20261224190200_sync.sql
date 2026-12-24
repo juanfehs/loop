@@ -75,7 +75,9 @@ begin
        or coalesce(c ->> 'op', '') not in ('put', 'del')
        or (c ->> 'op' = 'put' and (
          jsonb_typeof(c -> 'set') is distinct from 'object'
-         or jsonb_typeof(coalesce(c -> 'unset', '[]')) <> 'array'
+         or not case when jsonb_typeof(coalesce(c -> 'unset', '[]')) = 'array' then not exists (
+              select 1 from jsonb_array_elements(coalesce(c -> 'unset', '[]')) u where jsonb_typeof(u) <> 'string')
+            else false end
          or jsonb_typeof(coalesce(c -> 'full', 'false')) <> 'boolean')) then
       v_status := 'invalid';
     elsif v_kind.health and not v_health then
