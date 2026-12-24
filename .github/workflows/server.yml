@@ -52,12 +52,14 @@ jobs:
           export SUPABASE_DB_URL="$SERVER_DB_URL"
           bash supabase/backup/dump.sh "$RUNNER_TEMP/copy"
           cat "$RUNNER_TEMP/copy/counts.tsv"
-          ! bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
+          # `!` alone would not stop the step if the script worked when it must refuse.
+          if bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"; then exit 1; fi
+          if bash supabase/backup/recent.sh; then exit 1; fi
           bash supabase/backup/mark.sh "$RUNNER_TEMP/copy"
           bash supabase/backup/recent.sh
           supabase db reset
           bash supabase/backup/restore.sh "$RUNNER_TEMP/copy"
-          ! bash supabase/backup/recent.sh
+          if bash supabase/backup/recent.sh; then exit 1; fi
       - name: Check the functions
         if: ${{ !cancelled() }}
         run: supabase db lint --schema public,private --level warning --fail-on warning
