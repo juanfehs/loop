@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
@@ -382,6 +382,18 @@ function WeekView() {
     });
   };
 
+  // Mover otra vez la misma sesión cambia ese ajuste; no deja dos.
+  const moveTo = async (from: string, to: string) => {
+    const old = cal.cfg.adjustments.filter((a) => a.kind === 'move' && a.from === from).pop();
+    if (!old || old.kind !== 'move') return addCal({ kind: 'move', from, to, createdAt: Date.now() });
+    const before = old.to;
+    await db.calendarAdjustments.put({ ...old, to });
+    toast('Calendario actualizado', {
+      label: 'Deshacer',
+      run: () => void db.calendarAdjustments.put({ ...old, to: before }),
+    });
+  };
+
   return (
     <Page title={`Semana ${t.week}`} back={() => nav('/plan')}>
       <div className="space-y-4">
@@ -456,7 +468,7 @@ function WeekView() {
       <MoveSheet
         from={moveFrom}
         onClose={() => setMoveFrom(null)}
-        onMove={(to) => moveFrom && addCal({ kind: 'move', from: moveFrom, to, createdAt: Date.now() })}
+        onMove={(to) => moveFrom && void moveTo(moveFrom, to)}
       />
     </Page>
   );
@@ -471,7 +483,17 @@ function MoveSheet({
   onClose: () => void;
   onMove: (to: string) => void;
 }) {
+  const cal = useCalendar();
   const [to, setTo] = useState('');
+  useEffect(() => setTo(''), [from]);
+  /** Día de gimnasio en esa fecha, sin contar la sesión que estás moviendo. */
+  const gymOn = (d: string) => {
+    const p = cal && planFor(d, cal.cfg, cal.timeline);
+    return p?.kind === 'gym' && d !== from && p.movedFrom !== from ? p.day : undefined;
+  };
+  const valid = isValidKey(to) && to !== from;
+  const busy = valid ? gymOn(to) : undefined;
+  const near = valid && !busy && (gymOn(addDays(to, -1)) ?? gymOn(addDays(to, 1)));
   return (
     <Sheet open={!!from} onClose={onClose} title="Mover sesión">
       <p className="mb-3 text-sm text-muted">Nunca juntes dos días de gimnasio seguidos.</p>
@@ -486,9 +508,16 @@ function MoveSheet({
         min={from ?? undefined}
         onChange={(e) => setTo(e.target.value)}
       />
+      <p className="mt-2 text-sm text-warn" aria-live="polite">
+        {busy
+          ? `Ese día ya tiene el Día ${busy}. Elige otro.`
+          : near
+            ? `Queda pegada al Día ${near}: sin descanso en medio.`
+            : ''}
+      </p>
       <button
         className="btn-primary mt-3 w-full"
-        disabled={!isValidKey(to) || to === from}
+        disabled={!valid || !!busy}
         onClick={() => {
           onMove(to);
           onClose();

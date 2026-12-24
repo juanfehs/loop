@@ -40,10 +40,20 @@ export function linearSlope(xs: number[], ys: number[]): number {
   return den === 0 ? 0 : num / den;
 }
 
-/** Ritmo de la tendencia de los últimos 21 días en kg/semana y kg/mes. */
-export function weightRate(trend: { date: DayKey; trend: number }[], days = 21) {
-  const tail = trend.slice(-days);
-  if (tail.length < 7) return null;
+/** Pesajes mínimos para hablar de un ritmo, y días sin pesarte tras los que ya no se sabe. */
+export const RATE_MIN_WEIGHTS = 4;
+export const RATE_MAX_GAP = 14;
+
+/**
+ * Ritmo de la tendencia de los últimos 21 días en kg/semana y kg/mes. Los días sin pesaje la tendencia
+ * se repite: por eso se mide hasta el último pesaje. Con pocos o viejos, null: no se sabe, no es "0".
+ */
+export function weightRate(trend: { date: DayKey; trend: number; kg?: number }[], days = 21) {
+  let end = trend.length;
+  while (end > 0 && trend[end - 1].kg === undefined) end--;
+  if (trend.length - end > RATE_MAX_GAP) return null;
+  const tail = trend.slice(Math.max(0, end - days), end);
+  if (tail.length < 7 || tail.filter((t) => t.kg !== undefined).length < RATE_MIN_WEIGHTS) return null;
   const x0 = tail[0].date;
   const slope = linearSlope(
     tail.map((t) => diffDays(x0, t.date)),

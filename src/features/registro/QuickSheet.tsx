@@ -13,7 +13,7 @@ import {
   undoWater,
   uniqueFoods,
 } from '../../data/repo';
-import { addDays, parseNum, type DayKey } from '../../domain/dates';
+import { addDays, inRange, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
 import { CHECKIN_ANCHORS } from '../../domain/readiness';
 import { sRPE } from '../../domain/training';
@@ -78,8 +78,8 @@ export function QuickSheet({
   useEffect(() => {
     if (open && initial === 'agua' && ml && handled.current !== ml) {
       handled.current = ml;
-      void addWater(today, ml).then(() =>
-        toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) }),
+      void addWater(today, ml).then((ts) =>
+        toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today, ts) }),
       );
     }
     if (!open) handled.current = undefined;
@@ -162,8 +162,8 @@ function Water() {
   const bottle = useBottleMl();
   const [custom, setCustom] = useState('');
   const add = async (ml: number) => {
-    await addWater(today, ml);
-    toast(`+${ml} ml`, { label: 'Deshacer', run: () => void undoWater(today) });
+    const ts = await addWater(today, ml);
+    toast(`+${ml} ml`, { label: 'Deshacer', run: () => void undoWater(today, ts) });
   };
   return (
     <>
@@ -188,7 +188,9 @@ function Water() {
           className="btn-ghost"
           disabled={!(parseNum(custom) > 0)}
           onClick={() => {
-            void add(Math.round(parseNum(custom)));
+            const ml = Math.round(parseNum(custom));
+            if (!inRange(ml, 1, 5000)) return toast('Escribe entre 1 y 5000 ml');
+            void add(ml);
             setCustom('');
           }}
         >
@@ -236,8 +238,12 @@ function SimpleNumber({
   const save = async () => {
     const n = parseNum(v);
     if (!(n >= min && n <= max)) return toast('Valor no válido');
+    const before = daily?.[field];
     await patchDaily(today, { [field]: n });
-    toast(`${label}: ${n} ${suffix}`);
+    toast(`${label}: ${n} ${suffix}`, {
+      label: 'Deshacer',
+      run: () => void patchDaily(today, { [field]: before }),
+    });
     onDone();
   };
   return (
@@ -441,6 +447,8 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
         disabled={rpe === null || !(parseNum(min) > 0)}
         onClick={async () => {
           const m = parseNum(min);
+          if (!inRange(m, 1, 600)) return toast('Escribe una duración entre 1 y 600 minutos');
+          if (rounds && !inRange(parseNum(rounds), 0, 100)) return toast('Revisa las rondas');
           await db.kickboxing.add({
             date: today,
             minutes: m,
@@ -488,15 +496,12 @@ function FoodPanel({ text }: { text?: string }) {
     .filter((f): f is Food => !!f && f.source !== 'plantilla');
 
   const add = async (f: Food) => {
-    await logFood(date, f.id!);
+    const id = await logFood(date, f.id!);
     toast(
       `${f.name}: +${f.proteinG} g${showKcal && f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ''}`,
       {
         label: 'Deshacer',
-        run: async () => {
-          const last = await db.foodEntries.where('date').equals(date).last();
-          if (last?.id) await db.foodEntries.delete(last.id);
-        },
+        run: () => void (id && db.foodEntries.delete(id)),
       },
     );
   };
@@ -731,7 +736,7 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
             </button>
             <button
               className="btn-primary flex-1"
-              disabled={!(parseNum(k) >= 0) || k === ''}
+              disabled={!inRange(parseNum(k), 0, 5000)}
               onClick={async () => {
                 const n = await setFoodKcal(edit.id!, parseNum(k));
                 toast(n ? `Guardado · completé ${n} registros sin kcal` : 'Guardado');
@@ -777,7 +782,9 @@ function CreateFood({ onCreated }: { onCreated: () => void }) {
       </label>
       <button
         className="btn-primary w-full"
-        disabled={!name.trim() || !(parseNum(p) >= 0)}
+        disabled={
+          !name.trim() || !inRange(parseNum(p), 0, 300) || (k !== '' && !inRange(parseNum(k), 0, 5000))
+        }
         onClick={async () => {
           await db.foods.add({
             name: name.trim(),

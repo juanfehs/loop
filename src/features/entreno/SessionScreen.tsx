@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ProgramScope, useLoadAdjustments, usePlateSetup, useProgram, useSettings } from '../../app/context';
 import { useTrend } from '../../app/hooks';
@@ -25,7 +25,7 @@ import {
   supersetOf,
   type EffectiveRow,
 } from '../../domain/program';
-import { SE, cycleOf } from '../../data/sources';
+import { C2, SE, cycleOf } from '../../data/sources';
 import { takesBackpack } from '../../data/sinEquipo';
 import { jointWarnings } from '../../domain/readiness';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
@@ -42,12 +42,20 @@ export default function SessionScreen() {
   const { id } = useParams();
   const sid = Number(id);
   const [params] = useSearchParams();
-  const session = useLiveQuery(() => db.sessions.get(sid), [sid], null as Session | undefined | null);
+  const session = useLiveQuery(
+    async () => (Number.isInteger(sid) ? db.sessions.get(sid) : undefined),
+    [sid],
+    null as Session | undefined | null,
+  );
   if (session === null) return null;
   if (!session)
     return (
       <main className="pt-chrome-4 px-6">
-        <p>No encontré esa sesión.</p>
+        <h1 className="h1">No encontré esa sesión</h1>
+        <p className="mt-2 text-muted">Puede que la hayas borrado.</p>
+        <Link to="/" className="btn-ghost mt-4">
+          Volver a Hoy
+        </Link>
       </main>
     );
   return (
@@ -88,16 +96,17 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const exIdOf = (r: EffectiveRow) => subs[r.index] ?? r.exerciseId;
 
+  const isC2 = cycleOf(session) === C2;
   const lastLoads =
     useLiveQuery(async () => {
       const out: Record<string, number | undefined> = {};
       for (const r of rows) {
         const id = subs[r.index] ?? r.exerciseId;
         if (r.load.type === 'auto' || id !== r.exerciseId || takesBackpack(r.exercise))
-          out[id] = await lastLoadFor(id);
+          out[id] = await lastLoadFor(id, isC2 ? session.week : undefined);
       }
       return out;
-    }, [rows, subs]) ?? {};
+    }, [rows, subs, isC2, session.week]) ?? {};
 
   const testRef = useMemo(() => {
     const out: Record<string, number> = {};
@@ -716,7 +725,11 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           await finishSession(program, session.id!, rpe, notes);
           setFinishing(false);
         }}
-        done={doneCount}
+        onDiscard={() => {
+          setFinishing(false);
+          setDiscarding(true);
+        }}
+        done={sets.length}
         planned={allSlots.length}
       />
     </div>
@@ -934,12 +947,14 @@ function FinishSheet({
   open,
   onClose,
   onFinish,
+  onDiscard,
   done,
   planned,
 }: {
   open: boolean;
   onClose: () => void;
   onFinish: (rpe: number, notes?: string) => void;
+  onDiscard: () => void;
   done: number;
   planned: number;
 }) {
@@ -947,9 +962,18 @@ function FinishSheet({
   const [notes, setNotes] = useState('');
   return (
     <Sheet open={open} onClose={onClose} title="Terminar sesión">
-      <p className="mb-3 text-sm text-muted">
-        Hiciste {done} de {planned} series.
-      </p>
+      {done ? (
+        <p className="mb-3 text-sm text-muted">
+          Hiciste {done} de {planned} series.
+        </p>
+      ) : (
+        <div className="mb-4 space-y-3">
+          <p>No anotaste ninguna serie. Si no la hiciste, descártala: así no cuenta como entreno.</p>
+          <button className="btn-line" onClick={onDiscard}>
+            No la hice: descartar
+          </button>
+        </div>
+      )}
       <p className="label">RPE de la sesión (1 = muy fácil, 10 = máximo)</p>
       <ChipScale label="RPE de la sesión" value={rpe} onChange={setRpe} options={range(1, 10)} />
       <label htmlFor="notes" className="label mt-4">

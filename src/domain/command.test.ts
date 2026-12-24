@@ -26,6 +26,10 @@ describe('la barra entiende lo que escribes', () => {
     ['medio litro de agua', 500],
     ['me tomé un termo', 600],
     ['termo', 600],
+    ['litro y medio de agua', 1500],
+    ['1 litro y medio', 1500],
+    ['un termo y medio', 900],
+    ['cinco vasos de agua', 1250],
   ])('agua: %s', (t, ml) => expect(p(t)).toEqual({ do: 'agua', ml }));
 
   it.each(['30 g de proteína', '30g proteina', 'proteína 30', '30 gramos de proteína'])('proteína: %s', (t) =>
@@ -40,10 +44,12 @@ describe('la barra entiende lo que escribes', () => {
   it.each([
     ['peso 78,4', 78.4],
     ['pesé 78.4 kg', 78.4],
+    ['78,4 kg', 78.4],
   ])('peso: %s', (t, kg) => expect(p(t)).toEqual({ do: 'peso', kg }));
 
   it.each([
     ['dormí 7 h', 7],
+    ['dormí siete horas', 7],
     ['dormí 7 horas y media', 7.5],
     ['Dormí 7:30', 7.5],
     ['8 horas de sueño', 8],
@@ -84,5 +90,14 @@ describe('la barra entiende lo que escribes', () => {
   it('el botón dice lo que va a hacer', () => {
     expect(commandLabel({ do: 'peso', kg: 78.4 })).toBe('Anotar peso de 78,4 kg');
     expect(commandLabel({ do: 'ir', to: '/fotos', label: 'Fotos' })).toBe('Abrir Fotos');
+  });
+
+  it('medidas, deporte y entreno abren lo suyo; lo ambiguo no se anota', () => {
+    expect(p('brazo 36')).toEqual({ do: 'abrir', kind: 'brazo' });
+    expect(p('grasa 14%')).toEqual({ do: 'abrir', kind: 'grasa' });
+    expect(p('fui a kickboxing')).toEqual({ do: 'abrir', kind: 'kickboxing' });
+    expect(p('entrenar')).toMatchObject({ do: 'ir', to: '/' });
+    expect(p('ayer dormí 7 h')).toBeNull();
+    expect(p('litro y medio de leche')?.do).not.toBe('agua');
   });
 });

@@ -281,7 +281,7 @@ html.sim-iphone17pro {
   background: var(--raised);
 }
 .segmented > * {
-  @apply min-h-[38px] flex-1 whitespace-nowrap rounded-full px-1.5 text-sm font-semibold text-muted transition;
+  @apply min-h-[44px] flex-1 whitespace-nowrap rounded-full px-1.5 text-sm font-semibold text-muted transition;
 }
 .segmented > [aria-selected='true'],
 .segmented > [aria-checked='true'],
@@ -292,6 +292,11 @@ html.sim-iphone17pro {
 }
 
 /* ---------- Campos ---------- */
+
+/* Junto a un texto largo no se aplastan. */
+input[type='checkbox'] {
+  @apply shrink-0;
+}
 
 .field {
   @apply w-full rounded-2xl px-3.5 py-3 text-fg outline-none transition;
@@ -463,8 +468,8 @@ html.sim-iphone17pro {
 
 /* ---------- Guía ---------- */
 
-.prose-guide h1 {
-  @apply mb-4 text-[28px] font-bold leading-tight;
+.prose-guide h2.guide-title {
+  @apply mb-4 mt-0 text-[28px] font-bold leading-tight;
   letter-spacing: -0.03em;
 }
 .prose-guide h2 {

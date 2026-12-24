@@ -270,12 +270,14 @@ describe('respaldo en GitHub', () => {
 });
 
 describe('demo', () => {
-  it('genera 6 semanas marcadas como demo y se borra sin tocar datos reales', async () => {
+  it('genera 6 semanas y los días de esta, marcadas como demo y se borra sin tocar datos reales', async () => {
     await db.settings.put({ ...defaultSettings('2026-10-26'), onboarded: true });
     await db.dailyLogs.put({ date: '2026-11-20', weightKg: 90 });
     await loadDemo(program, '2026-12-03');
     const sessions = await db.sessions.toArray();
-    expect(sessions.length).toBe(18);
+    expect(sessions.length).toBe(20);
+    // Llega hasta ayer (jueves 3 de diciembre: lunes y miércoles de esta semana incluidos).
+    expect((await db.checkins.orderBy('date').last())!.date).toBe('2026-12-02');
     expect(sessions.every((s) => s.demo === 1)).toBe(true);
     expect(await db.sets.where('demo').equals(1).count()).toBeGreaterThan(300);
     const prot = await db.foodEntries.toArray();

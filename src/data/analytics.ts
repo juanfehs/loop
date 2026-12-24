@@ -390,7 +390,7 @@ export function weeklyReview(
   };
 }
 
-export function reviewMarkdown(r: WeeklyReview): string {
+export function reviewMarkdown(r: WeeklyReview, sport = 'Kickboxing'): string {
   const f = (n: number | undefined, d = 1) => (n === undefined ? '–' : n.toFixed(d));
   const lines = [
     `## Revisión semanal${r.week ? ` · Semana ${r.week}` : ''} (desde ${r.monday})`,
@@ -411,7 +411,7 @@ export function reviewMarkdown(r: WeeklyReview): string {
     `- Peso promedio: ${f(r.weightAvg, 2)} kg (semana anterior ${f(r.weightPrevAvg, 2)} kg)`,
     `- Regla de nutrición: ${r.decision.text} (${r.decision.reason})`,
     `- Proteína promedio: ${f(r.proteinAvg, 0)} g · Agua: ${f(r.waterAvgL, 2)} L · Sueño: ${f(r.sleepAvg, 1)} h · Readiness: ${f(r.readinessAvg, 0)}`,
-    `- Kickboxing: ${r.kickClasses} clases, carga ${r.kickLoad} UA · ACWR ${r.acwr === null ? '–' : r.acwr.toFixed(2)}`,
+    `- ${sport}: ${r.kickClasses} clases, carga ${r.kickLoad} UA · ACWR ${r.acwr === null ? '–' : r.acwr.toFixed(2)}`,
   ];
   if (r.nextWeek) {
     lines.push('', `### Próxima semana (S${r.nextWeek.week})`);

@@ -3,7 +3,16 @@ import { useOwnProgram, useProgram } from '../../app/context';
 import { db, defaultSettings } from '../../data/db';
 import { importAll, parseExport } from '../../data/dataio';
 import { BASE_LIFTS, personalize, readOwnFile, saveUserFile, type Mark } from '../../data/userProgram';
-import { dayKey, isoWeekday, isValidKey, mondayOf, parseNum, formatDateLong } from '../../domain/dates';
+import {
+  dayKey,
+  formatDateLong,
+  inRange,
+  isoWeekday,
+  isValidKey,
+  mondayOf,
+  parseNum,
+  validStart,
+} from '../../domain/dates';
 import { NumberInput, toast } from '../../ui/ui';
 
 export function Onboarding() {
@@ -21,12 +30,13 @@ export function Onboarding() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const save = async () => {
-    if (!isValidKey(start)) return setErr('La fecha de inicio no es válida.');
+    if (!validStart(start)) return setErr('La fecha de inicio no es válida. Revisa el año.');
     const h = parseNum(height);
     const w = parseNum(weight);
     const t = parseNum(target);
     if (!(h > 120 && h < 230)) return setErr('Revisa la estatura.');
     if (!own && !(w > 30 && w < 250)) return setErr('Escribe tu peso de hoy.');
+    if (target.trim() && !inRange(t, 30, 250)) return setErr('Revisa el peso meta.');
     const goal = t > 0 ? t : own ? program.athlete.targetWeightKg : w;
     const startDate = isoWeekday(start) === 1 ? start : mondayOf(start);
     const s = defaultSettings(startDate, h, goal);
@@ -38,6 +48,7 @@ export function Onboarding() {
       for (const { id } of BASE_LIFTS) {
         const kg = parseNum(marks[id]?.kg ?? '');
         const reps = parseNum(marks[id]?.reps ?? '');
+        if (kg > 500 || reps > 30) return setErr('Revisa tus cargas: hasta 500 kg y 30 repeticiones.');
         if (kg > 0 && reps >= 1) m[id] = { kg, reps: Math.round(reps) };
       }
       const mine = personalize(program, {

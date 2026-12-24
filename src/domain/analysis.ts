@@ -47,7 +47,7 @@ export interface Gap {
 export const AREA_LABEL: Record<Area, string> = {
   constancia: 'Constancia',
   fuerza: 'Fuerza',
-  atleta: 'Potencia y kickboxing',
+  atleta: 'Potencia y deporte',
   musculos: 'Músculos',
   brazos: 'Brazos',
   cuerpo: 'Cuerpo',
@@ -146,6 +146,8 @@ export interface AnalysisInput {
   planAhead: Record<string, number> | null;
   /** Clases de kickboxing por semana en tu semana tipo (0 si aún no empiezas). */
   kickPerWeek: number;
+  /** Nombre del otro deporte de la persona. */
+  sport?: string;
   /** Qué te ayuda y qué te frena, ya calculado. */
   impacts: Impact[];
   /** Entrenos de 28 días sin esfuerzo o duración: no entran en la carga. */
@@ -530,7 +532,7 @@ export function analyzeAthlete(i: AnalysisInput, gaps: Gap[]): Finding[] {
           id: 'kick-frecuencia',
           area: 'atleta',
           tone: perWeek >= i.kickPerWeek * 0.75 ? 'bien' : 'dato',
-          title: `Kickboxing: ${fmt(perWeek)} clases por semana`,
+          title: `${i.sport ?? 'Kickboxing'}: ${fmt(perWeek)} clases por semana`,
           detail: `${k.length} clases en 4 semanas (tu semana tipo tiene ${i.kickPerWeek})${hard ? `, ${hard} con sparring fuerte` : ''}.`,
           confidence: 'media',
           n: k.length,
@@ -971,7 +973,7 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
           title: fell
             ? `Tu readiness bajó ${Math.round(drop)} puntos esta semana`
             : `Readiness bajo: ${Math.round(avg)} de promedio`,
-          detail: `${ck.length} check-ins en 2 semanas. Suele ser sueño, estrés o carga acumulada (gym + kickboxing).`,
+          detail: `${ck.length} check-ins en 2 semanas. Suele ser sueño, estrés o carga acumulada de todo lo que entrenas.`,
           action:
             'Si sigue así una semana más, adelanta la descarga desde el Plan. Una semana suave no hace perder músculo.',
           confidence: 'media',

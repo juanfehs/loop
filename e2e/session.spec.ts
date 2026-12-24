@@ -753,3 +753,60 @@ test('tendencias: el número cambia con el periodo y al tocar la gráfica', asyn
   await water.locator('svg').last().click();
   await expect(water.getByText('Lunes 15 feb').first()).toBeVisible();
 });
+
+test('terminar sin haber anotado series ofrece descartar', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await expect(page.getByText('No anotaste ninguna serie.', { exact: false })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'No la hice: descartar' }).click();
+  await page.getByRole('button', { name: 'Descartar sesión' }).click();
+  await expect(page.getByText('Sesión descartada')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Empezar Día A/ })).toBeVisible();
+});
+
+test('un enlace a una sesión que no existe lo dice y deja volver', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  for (const id of ['99999', 'otra']) {
+    await page.goto(`./#/entreno/${id}`);
+    await expect(page.getByRole('heading', { name: 'No encontré esa sesión' })).toBeVisible();
+    await page.getByRole('link', { name: 'Volver a Hoy' }).click();
+    await expect(page.getByRole('heading', { name: 'Tu día' })).toBeVisible();
+  }
+});
+
+test('mover una sesión: no deja taparla con otra y moverla dos veces no la duplica', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const monday = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const plus = (n: number) =>
+    new Date(Date.parse(`${monday}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  await page.goto(`./#/plan/s/${monday}`);
+  const sheet = page.getByRole('dialog', { name: 'Mover sesión' });
+  const open = () =>
+    page
+      .getByRole('button', { name: /^Mover la sesión/ })
+      .first()
+      .click();
+  await open();
+  await sheet.getByLabel('Nuevo día').fill(plus(2));
+  await expect(sheet.getByText('Ese día ya tiene el Día B.', { exact: false })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Mover' })).toBeDisabled();
+  for (const day of [1, 3]) {
+    if (day === 3) await open();
+    await sheet.getByLabel('Nuevo día').fill(plus(day));
+    await sheet.getByRole('button', { name: 'Mover' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Día A' })).toHaveCount(1);
+  }
+  await expect(page.getByRole('button', { name: /^Mover la sesión/ })).toHaveCount(3);
+});

@@ -87,7 +87,7 @@ function FindingBody({ f }: { f: Finding }) {
       <div className="flex items-center justify-between gap-2">
         <Meta f={f} />
         {f.link && (
-          <Link to={f.link.to} className="hud-link !min-h-[36px]">
+          <Link to={f.link.to} className="hud-link !min-h-[44px]">
             {f.link.label} <Icon name="next" size={14} />
           </Link>
         )}

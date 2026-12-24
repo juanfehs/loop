@@ -30,6 +30,7 @@ export interface CommandContext {
 }
 
 const PLACES: { to: string; label: string; words: string[] }[] = [
+  { to: '/', label: 'tu entreno', words: ['entrenar', 'entreno', 'sin equipo', 'gimnasio', 'gym'] },
   { to: '/checkin', label: 'Check-in', words: ['check-in', 'checkin', 'check in', 'como estoy'] },
   { to: '/progreso?tab=musculos', label: 'Músculos', words: ['musculos'] },
   { to: '/progreso?tab=fuerza', label: 'Fuerza', words: ['fuerza', 'records', 'marcas'] },
@@ -59,6 +60,12 @@ const WORDS: Record<string, string> = {
   dos: '2',
   tres: '3',
   cuatro: '4',
+  cinco: '5',
+  seis: '6',
+  siete: '7',
+  ocho: '8',
+  nueve: '9',
+  diez: '10',
   medio: '0.5',
   media: '0.5',
 };
@@ -70,7 +77,7 @@ const WATER = [
   re(`agua ${N}()`),
 ];
 const PROTEIN = [re(`${N} ?(?:g|gr|gramos?)?(?: de)? proteinas?`), re(`proteinas? ${N} ?(?:g|gr|gramos?)?`)];
-const WEIGHT = re(`(?:peso|pese|pesaje)(?: de)? ${N} ?(?:kg|kilos?)?`);
+const WEIGHT = [re(`(?:peso|pese|pesaje)(?: de)? ${N} ?(?:kg|kilos?)?`), re(`${N} ?(?:kg|kilos?)`)];
 const SLEEP = [
   re(`(?:dormi|sueno)(?: de)? ${N} ?(?:h|horas?)?( y 0\\.5)?`),
   re(`${N} ?(?:h|horas?)( y 0\\.5)? de sueno`),
@@ -88,16 +95,21 @@ function clean(text: string): string {
     prev = t;
     t = t
       .replace(
-        /^(?:\+ ?|(?:anotar?|registrar?|agregar?|sumar?|me|ya|hoy|tome|bebi|ver|abrir|abre|ir a) )/,
+        /^(?:\+ ?|(?:anotar?|registrar?|agregar?|sumar?|me|ya|hoy|tome|bebi|hice|fui a|ver|abrir|abre|ir a) )/,
         '',
       )
       .replace(/ (?:hoy|ya|anoche|por favor)$/, '')
       .trim();
   }
-  return t
-    .split(' ')
-    .map((w) => WORDS[w] ?? w)
-    .join(' ');
+  return (
+    t
+      .split(' ')
+      .map((w) => WORDS[w] ?? w)
+      .join(' ')
+      // "litro y medio" es un litro y medio; "1 termo y 0.5", 1.5 termos.
+      .replace(/^(litro|vaso|termo)\b/, '1 $1')
+      .replace(/^(\d+) (litros?|vasos?|termos?) y 0\.5\b/, '$1.5 $2')
+  );
 }
 
 const between = (n: number, a: number, b: number) => n >= a && n <= b;
@@ -137,7 +149,7 @@ export function parseCommand(text: string, ctx: CommandContext): Command | null 
   }
   if (re(`(?:la |mi )?(?:${N} ?g (?:de )?)?creatina`).test(t)) return { do: 'creatina' };
 
-  const w = t.match(WEIGHT);
+  const w = WEIGHT.map((r) => t.match(r)).find(Boolean);
   if (w) {
     const kg = Number(w[1]);
     return between(kg, 30, 250) ? { do: 'peso', kg } : { do: 'abrir', kind: 'peso' };
@@ -153,7 +165,10 @@ export function parseCommand(text: string, ctx: CommandContext): Command | null 
   if (sport && (t === sport || t.startsWith(`${sport} `) || re(`(?:1 )?clase(?: de ${sport})?`).test(t)))
     return { do: 'abrir', kind: 'kickboxing' };
   for (const [kind, words] of FORMS)
-    if (words.includes(t) || (kind === 'cintura' && re(`cintura ${N}(?: ?cm)?`).test(t)))
+    if (
+      words.includes(t) ||
+      (['cintura', 'brazo', 'grasa'].includes(kind) && re(`${kind} ${N} ?(?:cm|%)?`).test(t))
+    )
       return { do: 'abrir', kind };
 
   const place = PLACES.find((p) => p.words.some((x) => x === t || (t.length >= 4 && x.startsWith(t))));

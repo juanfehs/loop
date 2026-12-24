@@ -29,7 +29,8 @@ export function unlockAudio() {
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       audioCtx = new Ctx();
     }
-    if (audioCtx.state === 'suspended') void audioCtx.resume();
+    // En iPhone, tras una llamada o bloquear la pantalla queda 'interrupted', no 'suspended'.
+    if (audioCtx.state !== 'running') void audioCtx.resume();
   } catch {
     /* sin audio */
   }

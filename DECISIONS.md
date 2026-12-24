@@ -31,6 +31,8 @@ Log of decisions and deviations from the specification, with the reason for each
 
 - Displayed loads are exactly those in the JSON; they only change if the user **accepts** a suggestion, and they are stored as an adjustment (delta or absolute per week range) that can be undone.
 - The general rule "top set at RIR 3 or more → +2.5 kg" is **not** applied in week 1: it is a re-entry week with a target RIR of 3-4. Instead the manual's rule for incline and military press applies: if they end at RIR 4 or more in week 1, +2.5 kg is suggested for weeks 2 to 4.
+- No suggestion changes the deload week, and the deload itself suggests nothing (v0.21.0). The rules of the program do not mention it, but "repeat this load" after week 7 put +20 kg in a week that is light on purpose, and an easy deload says nothing about the next load. What applied to week 8 applies to week 9. In week 7 the top set follows only its own rule (block 3).
+- The length of a session leaves out more than an hour without sets at the end: the session was left open. The length multiplies the training load, so one forgotten night would distort it for four weeks.
 - One-tap logging uses the first value of the target as RIR (`rirTarget[0]`).
 - e1RM = load × (1 + (reps + RIR) / 30), only for 1 to 12 reps. For the weighted pull-up, body weight (trend) + added weight is used, and the equivalent added weight is shown.
 
