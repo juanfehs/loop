@@ -84,7 +84,7 @@ export interface UserFile {
   id: 'program' | 'history';
   json: unknown;
   /** De dónde salió: la plantilla ajustada en la bienvenida o un archivo importado. */
-  origin: 'plantilla' | 'importado';
+  origin: 'plantilla' | 'importado' | 'creador';
   updatedAt: number;
 }
 

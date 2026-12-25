@@ -34,7 +34,7 @@ const DAYS: DayId[] = ['A', 'B', 'C'];
 describe('programa', () => {
   it('valida con Zod y tiene 16 semanas × 3 días y 602 prescripciones', () => {
     let n = 0;
-    for (const w of program.weeks) for (const d of DAYS) n += w.days[d].length;
+    for (const w of program.weeks) for (const d of DAYS) n += (w.days[d] ?? []).length;
     expect(program.weeks).toHaveLength(16);
     expect(n).toBe(602);
   });
@@ -44,8 +44,8 @@ describe('programa', () => {
       for (const d of DAYS) {
         const rows = effectiveRows(program, w.week, d, []);
         rows.forEach((r, i) => {
-          expect(displayPrescription(r)).toBe(w.days[d][i].raw);
-          expect(r.plannedKg).toBe(w.days[d][i].load.kg);
+          expect(displayPrescription(r)).toBe(w.days[d]![i].raw);
+          expect(r.plannedKg).toBe(w.days[d]![i].load.kg);
         });
       }
   });
@@ -53,7 +53,7 @@ describe('programa', () => {
   it('series×reps y carga reconstruyen raw', () => {
     for (const w of program.weeks)
       for (const d of DAYS)
-        for (const r of w.days[d]) {
+        for (const r of w.days[d] ?? []) {
           const sr = setsRepsText(r);
           if (r.load.type === 'test') {
             expect(r.raw).toBe('Single RPE 9');
@@ -69,7 +69,7 @@ describe('programa', () => {
   it('todas las cargas son múltiplos de 2.5 kg', () => {
     for (const w of program.weeks)
       for (const d of DAYS)
-        for (const r of w.days[d]) if (r.load.kg !== undefined) expect((r.load.kg * 2) % 5).toBe(0);
+        for (const r of w.days[d] ?? []) if (r.load.kg !== undefined) expect((r.load.kg * 2) % 5).toBe(0);
   });
 
   it('un ajuste cambia solo la carga y deja el resto de raw', () => {

@@ -32,6 +32,7 @@ import { addDays, isoWeekday, mondayOf, parseNum, validStart } from '../../domai
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
 import { attempt, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
+import { dayTemplateOf } from '../../data/programSchema';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
 
@@ -303,7 +304,7 @@ function CalendarioIcs({ s }: { s: Settings }) {
     if (!cal) return;
     const events: IcsEvent[] = [];
     for (const g of gymSessions(cal.cfg)) {
-      const t = program.dayTemplates[g.day];
+      const t = dayTemplateOf(program, g.day);
       const mains = effectiveRows(program, g.week, g.day, [])
         .filter((r) => r.exercise.main)
         .map((r) => `${r.exercise.name} ${setsRepsText(r)}`);

@@ -11,6 +11,7 @@ import { bodyScore, type DayFacts } from '../domain/impacts';
 import { minutesFromNoon } from '../domain/sleep';
 import { isReal } from './sources';
 import { usualOf, usualSum, type Usual } from '../domain/usual';
+import { dayTemplateOf } from './programSchema';
 
 export interface AllData {
   /** Del ciclo 2. */
@@ -380,7 +381,7 @@ export function weeklyReview(
           week: nextPlanned[0].week,
           days: nextPlanned.map((p) => ({
             day: p.day,
-            name: program.dayTemplates[p.day].name,
+            name: dayTemplateOf(program, p.day).name,
             mains: effectiveRows(program, p.week, p.day, adjs)
               .filter((r) => r.exercise.main)
               .map((r) => `${r.exercise.name} ${r.raw}`),

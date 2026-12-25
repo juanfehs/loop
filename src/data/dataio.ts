@@ -4,6 +4,7 @@ import { fromB64, toB64 } from './crypto';
 import { writeVerbatim } from './changes';
 import { planMerge, type MergePlan, type Tables } from './merge';
 import { copyTables, openAsIs, takeCopy, type CopyInfo } from './safety';
+import { DAY_IDS } from './programSchema';
 
 /** Tablas que viajan en una exportación (el registro de respaldos es del dispositivo y no viaja). */
 export const EXPORT_TABLES = [
@@ -40,7 +41,7 @@ const tableSchemas = {
       id,
       date: key,
       week: z.number(),
-      day: z.enum(['A', 'B', 'C']),
+      day: z.enum(DAY_IDS),
       status: z.enum(['active', 'paused', 'done']),
     }),
   ),

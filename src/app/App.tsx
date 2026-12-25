@@ -37,6 +37,7 @@ const Checkin = lazy(() => import('../features/registro/CheckinPage'));
 const Fotos = lazy(() => import('../features/fotos/Fotos'));
 const Reloj = lazy(() => import('../features/reloj/Reloj'));
 const Analisis = lazy(() => import('../features/analisis/Analisis'));
+const CrearPage = lazy(() => import('../features/crear/CrearPage'));
 
 export function App() {
   return (
@@ -108,6 +109,7 @@ function Shell() {
             <Route path="/fotos" element={<Fotos />} />
             <Route path="/reloj" element={<Reloj />} />
             <Route path="/analisis" element={<Analisis />} />
+            <Route path="/crear" element={<CrearPage />} />
             <Route
               path="/registro/:tipo"
               element={<RegistroRoute onOpen={(kind, ml) => setQuick({ open: true, kind, ml })} />}

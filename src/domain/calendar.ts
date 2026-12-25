@@ -30,11 +30,11 @@ export type DayType = ScheduleEntry['type'];
 
 /**
  * Semana tipo a partir del tipo de cada día (índice 0 = lunes). Los días de gimnasio reciben
- * A, B y C en orden. Devuelve null si no hay exactamente 3 días de gimnasio.
+ * los días del programa en orden (A, B y C, o hasta F). Devuelve null si el número de días de
+ * gimnasio no es el del programa.
  */
-export function buildSchedule(types: DayType[]): ScheduleEntry[] | null {
-  if (types.length !== 7 || types.filter((t) => t === 'gym').length !== 3) return null;
-  const ids: DayId[] = ['A', 'B', 'C'];
+export function buildSchedule(types: DayType[], ids: DayId[] = ['A', 'B', 'C']): ScheduleEntry[] | null {
+  if (types.length !== 7 || types.filter((t) => t === 'gym').length !== ids.length) return null;
   let i = 0;
   return types.map((type, k) =>
     type === 'gym' ? { weekday: k + 1, type, day: ids[i++] } : { weekday: k + 1, type },

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-const dayId = z.enum(['A', 'B', 'C']);
+/** Days of the week plan. A–C are always there; D–F only in plans of 4 to 6 days (routine builder). */
+export const DAY_IDS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+const dayId = z.enum(DAY_IDS);
 const rirPair = z.tuple([z.number(), z.number()]);
 
 export const loadSchema = z.object({
@@ -118,7 +120,15 @@ export const programSchema = z
         testProtocol: z.string().optional(),
       }),
     ),
-    dayTemplates: z.object({ A: dayTemplate, B: dayTemplate, C: dayTemplate }),
+    dayTemplates: z.object({
+      A: dayTemplate,
+      B: dayTemplate,
+      /** Optional only for plans of 2 days. */
+      C: dayTemplate.optional(),
+      D: dayTemplate.optional(),
+      E: dayTemplate.optional(),
+      F: dayTemplate.optional(),
+    }),
     weeklySchedule: z.array(
       z.object({
         weekday: z.number().int().min(1).max(7),
@@ -170,6 +180,18 @@ export const programSchema = z
     ),
     progressionRules: z.array(z.object({ when: z.string(), then: z.string() })),
     exercises: z.record(exerciseSchema),
+    /** Present when the routine builder made this program. */
+    builder: z
+      .object({
+        version: z.number().int(),
+        createdAt: z.string(),
+        answers: z.record(z.unknown()),
+        gentle: z.boolean(),
+        reasons: z.array(
+          z.object({ id: z.string(), title: z.string(), text: z.string(), source: z.string() }),
+        ),
+      })
+      .optional(),
     weeks: z.array(
       z.object({
         week: z.number().int(),
@@ -178,11 +200,24 @@ export const programSchema = z
         deload: z.boolean(),
         test: z.boolean(),
         /** Solo historial: nombre del día cuando cambia según la semana. */
-        dayNames: z.object({ A: z.string(), B: z.string(), C: z.string() }).partial().optional(),
+        dayNames: z
+          .object({
+            A: z.string(),
+            B: z.string(),
+            C: z.string(),
+            D: z.string(),
+            E: z.string(),
+            F: z.string(),
+          })
+          .partial()
+          .optional(),
         days: z.object({
           A: z.array(prescriptionSchema),
           B: z.array(prescriptionSchema),
           C: z.array(prescriptionSchema),
+          D: z.array(prescriptionSchema).optional(),
+          E: z.array(prescriptionSchema).optional(),
+          F: z.array(prescriptionSchema).optional(),
         }),
       }),
     ),
@@ -210,3 +245,24 @@ export type Exercise = z.infer<typeof exerciseSchema>;
 export type DayId = z.infer<typeof dayId>;
 export type ProgramWeek = Program['weeks'][number];
 export type Block = Program['blocks'][number];
+export type DayTemplate = Program['dayTemplates']['A'];
+export type BuilderInfo = NonNullable<Program['builder']>;
+
+/** The days this program uses, in order: A–C, plus D–F when it has them. */
+export function dayIdsOf(program: Pick<Program, 'dayTemplates'>): DayId[] {
+  return DAY_IDS.filter((d) => program.dayTemplates[d]);
+}
+
+/** A day's template; a day the program does not have gets a plain name instead of failing. */
+export function dayTemplateOf(program: Pick<Program, 'dayTemplates'>, day: DayId): DayTemplate {
+  return (
+    program.dayTemplates[day] ?? {
+      weekday: 1,
+      weekdayName: '',
+      name: `Día ${day}`,
+      warmup: 'A',
+      optionalCardio: false,
+      optionalNeck: false,
+    }
+  );
+}

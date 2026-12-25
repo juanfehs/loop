@@ -16,7 +16,7 @@ import { gymSessions, weekOf } from '../../domain/calendar';
 import { impacts as impactsOf } from '../../domain/impacts';
 import { effectiveRows } from '../../domain/program';
 import { plannedVolume } from '../../domain/training';
-import type { DayId } from '../../data/programSchema';
+import { dayIdsOf } from '../../data/programSchema';
 
 /** Arma la entrada del analista con tus datos reales y corre el análisis (en el dispositivo). */
 export function useAnalysis() {
@@ -41,7 +41,7 @@ export function useAnalysis() {
       if (weeks.length) {
         const sum: Record<string, number> = {};
         for (const w of weeks) {
-          const rows = (['A', 'B', 'C'] as DayId[]).flatMap((d) =>
+          const rows = dayIdsOf(program).flatMap((d) =>
             effectiveRows(program, w.week, d, adjs).map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
           );
           for (const [m, v] of Object.entries(plannedVolume(rows, program.exercises)))

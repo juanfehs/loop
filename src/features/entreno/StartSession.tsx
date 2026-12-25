@@ -18,6 +18,7 @@ import { db } from '../../data/db';
 import { activeSession, startSession } from '../../data/repo';
 import { planFor } from '../../domain/calendar';
 import { formatDayShort } from '../../domain/dates';
+import { dayIdsOf } from '../../data/programSchema';
 
 /** #/entreno/hoy: crea (o retoma) la sesión de hoy y abre el modo sesión. */
 export function StartTodaySession() {
@@ -91,7 +92,7 @@ export function StartChosenSession() {
   const [msg, setMsg] = useState('Preparando la sesión…');
   useEffect(() => {
     const w = Number(week);
-    if (!Number.isInteger(w) || w < 1 || w > program.meta.weeks || !['A', 'B', 'C'].includes(day ?? '')) {
+    if (!Number.isInteger(w) || w < 1 || w > program.meta.weeks || !(dayIdsOf(program) as string[]).includes(day ?? '')) {
       setMsg('No encontré esa sesión.');
       return;
     }

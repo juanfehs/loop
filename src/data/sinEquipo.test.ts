@@ -48,7 +48,7 @@ describe('programa sin equipo', () => {
   });
 
   it('cada ejercicio de las sesiones tiene al menos una variante para cambiarlo, salvo los únicos', () => {
-    const used = new Set(se.weeks.flatMap((w) => DAYS.flatMap((d) => w.days[d].map((r) => r.exerciseId))));
+    const used = new Set(se.weeks.flatMap((w) => DAYS.flatMap((d) => (w.days[d] ?? []).map((r) => r.exerciseId))));
     const single = new Set([
       'se_calf',
       'se_prone_yt',

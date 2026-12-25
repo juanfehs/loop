@@ -1,6 +1,6 @@
 # Phase 2 design: a routine builder grounded in research
 
-Status: **proposed on 2026-12-24, waiting for the owner's approval.** No code yet.
+Status: **approved on 2026-12-25, with additions.** The owner asked for health questions and for the science behind short sessions by level. Part 1 (the builder) is in 0.23.0; part 2 (the next block) has no code yet.
 
 ## Goal
 
@@ -24,16 +24,17 @@ A language model (Claude through a server function) can come later as an optiona
 
 One per screen, big buttons, a back arrow, and a default already selected where one is safe.
 
-| #   | Question                        | Answers                                                                                                      |
-| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| 1   | ¿Qué quieres lograr?            | Ganar músculo · Ganar fuerza · Ambas · Estar en forma y con salud · Rendir en mi deporte                     |
-| 2   | ¿Cuánto llevas entrenando?      | Empiezo o volví hace poco · Entre 6 meses y 2 años · Más de 2 años                                           |
-| 3   | ¿Qué días puedes entrenar?      | Seven day chips; 2 to 6 days                                                                                 |
-| 4   | ¿Cuánto tiempo tienes por día?  | 30 · 45 · 60 · 75+ minutos                                                                                   |
-| 5   | ¿Dónde entrenas?                | Gimnasio completo · Gimnasio básico (barras, mancuernas, banco) · Casa con mancuernas · Sin equipo · Elegir  |
-| 6   | ¿Haces otro deporte? (optional) | Free name and its days, as today                                                                             |
-| 7   | ¿Algo que evitar? (optional)    | Hombro · Rodilla · Zona lumbar · Muñeca · Nada. Only removes or swaps exercises; never a diagnosis or a cure |
-| 8   | ¿Algo que priorizar? (optional) | One muscle group, or none                                                                                    |
+| #   | Question                        | Answers                                                                                                                                             |
+| --- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | ¿Qué quieres lograr?            | Ganar músculo · Ganar fuerza · Ambas · Estar en forma y con salud · Rendir en mi deporte                                                            |
+| 2   | ¿Cuánto llevas entrenando?      | Empiezo o volví hace poco · Entre 6 meses y 2 años · Más de 2 años                                                                                  |
+| 3   | ¿Qué días puedes entrenar?      | Seven day chips; 2 to 6 days                                                                                                                        |
+| 4   | ¿Cuánto tiempo tienes por día?  | 30 · 45 · 60 · 75+ minutos                                                                                                                          |
+| 5   | ¿Dónde entrenas?                | Gimnasio completo · Gimnasio básico (barras, mancuernas, banco) · Casa con mancuernas · Sin equipo · Elegir                                         |
+| 6   | ¿Haces otro deporte? (optional) | Free name and its days, as today                                                                                                                    |
+| 6b  | Health (PAR-Q+ topics)          | Seven yes/no questions in Loop's words. Any yes → a gentle plan; chest pain, fainting or supervision → see a doctor first. Never stored in the plan |
+| 7   | ¿Algo que evitar? (optional)    | Hombro · Rodilla · Zona lumbar · Muñeca · Nada. Only removes or swaps exercises; never a diagnosis or a cure                                        |
+| 8   | ¿Algo que priorizar? (optional) | One muscle group, or none                                                                                                                           |
 
 Then one screen, **Tu rutina**: the week at a glance, each day's exercises, and three or four "Por qué" lines. One button: **Empezar**. "Ajustar" goes back to any question.
 
@@ -127,4 +128,8 @@ Approve this design, or say what to change. Nothing to create or pay.
 - Grgic et al. (2021). Effects of resistance training performed to repetition failure or non-failure on muscular strength and hypertrophy. _Journal of Sport and Health Science._
 - Refalo et al. (2022). Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy. _Sports Medicine._
 - Bell et al. (2023). Integrating deloading into strength and physique sports training programmes: an international Delphi consensus approach. _Sports Medicine – Open._
+- Warburton et al. (2011). The Physical Activity Readiness Questionnaire for Everyone (PAR-Q+) and electronic Physical Activity Readiness Medical Examination (ePARmed-X+). _Health & Fitness Journal of Canada._
+- Nuzzo et al. (2024). Resistance exercise minimal dose strategies for increasing muscle strength in the general population: an overview. _Sports Medicine._
+- Behm et al. (2023). Minimalist training: is lower dosage or intensity resistance training effective to improve physical fitness? _Sports Medicine._
+- Schoenfeld et al. (2019). Resistance training volume enhances muscle hypertrophy but not strength in trained men. _Medicine & Science in Sports & Exercise._
 - Rogerson et al. (2024). Deloading practices in strength and physique sports: a cross-sectional survey. _Sports Medicine – Open._
