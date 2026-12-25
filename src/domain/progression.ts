@@ -30,7 +30,10 @@ export interface SuggestionDraft {
 
 const DAYS: DayId[] = ['A', 'B', 'C'];
 
-function nextRow(
+export const isDeload = (program: Program, week: number) =>
+  !!program.weeks.find((w) => w.week === week)?.deload;
+
+export function nextRow(
   program: Program,
   adjustments: LoadAdjustment[],
   week: number,
@@ -38,6 +41,8 @@ function nextRow(
   role: LoggedSet['role'],
 ) {
   for (let w = week + 1; w <= program.meta.weeks; w++) {
+    // La descarga es suave a propósito: ninguna sugerencia le sube la carga, pasa a la semana de después.
+    if (isDeload(program, w)) continue;
     for (const d of DAYS) {
       const rows = effectiveRows(program, w, d, adjustments).filter(
         (r) => r.exerciseId === exerciseId && !r.test,
@@ -69,6 +74,8 @@ export function evaluateSession(
   adjustments: LoadAdjustment[],
   prevSetsOf: (exerciseId: string) => LoggedSet[] | undefined,
 ): SuggestionDraft[] {
+  // En la descarga todo debe sentirse fácil: que sobre no dice nada sobre la carga que sigue.
+  if (isDeload(program, session.week)) return [];
   const out: SuggestionDraft[] = [];
   const rows = effectiveRows(program, session.week, session.day, adjustments);
   const seen = new Set<string>();
@@ -99,7 +106,7 @@ export function evaluateSession(
             exerciseId: r.exerciseId,
             week: nxt.week,
             day: nxt.day,
-            text: `${ex.name}: repite la carga de esta semana (${used} kg) la próxima`,
+            text: `${ex.name}: repite la carga de esta semana (${used} kg) ${nxt.week === session.week + 1 ? 'la próxima' : `en la semana ${nxt.week}`}`,
             detail: 'Top set a RIR 0 o técnica rota.',
             adjustment:
               delta !== 0
@@ -136,6 +143,8 @@ export function evaluateSession(
           });
         } else if (
           session.week !== 1 &&
+          // El top set de la semana 7 tiene su propia regla (todo el bloque 3): no se suma dos veces.
+          !(session.week === 7 && key.role === 'top') &&
           key.rir !== undefined &&
           key.rir !== null &&
           key.rir >= 3 &&
@@ -218,16 +227,18 @@ export function evaluateSession(
       const lastKg = [...doneSets].reverse().find((s) => s.kg)?.kg;
       if (atTop && rirOk && lastKg) {
         const nxt = nextRow(program, adjustments, session.week, r.exerciseId, 'straight');
+        // Sin otra sesión con ese ejercicio en el programa no hay nada que subir.
+        if (!nxt) continue;
         out.push({
           kind: 'accessory',
           exerciseId: r.exerciseId,
-          week: nxt?.week ?? session.week + 1,
-          day: nxt?.day,
+          week: nxt.week,
+          day: nxt.day,
           text: `${ex.name}: sube a ${lastKg + 2.5} kg (o la siguiente mancuerna) y vuelve al mínimo del rango`,
           detail: `Todas las series llegaron a ${r.repsMax} reps con el RIR indicado.`,
           adjustment: {
             exerciseId: r.exerciseId,
-            fromWeek: nxt?.week ?? session.week + 1,
+            fromWeek: nxt.week,
             absoluteKg: lastKg + 2.5,
           },
         });

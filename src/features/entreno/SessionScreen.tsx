@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ProgramScope, useLoadAdjustments, usePlateSetup, useProgram, useSettings } from '../../app/context';
 import { useTrend } from '../../app/hooks';
@@ -25,27 +25,40 @@ import {
   supersetOf,
   type EffectiveRow,
 } from '../../domain/program';
-import { SE, cycleOf } from '../../data/sources';
+import { C2, SE, cycleOf } from '../../data/sources';
 import { takesBackpack } from '../../data/sinEquipo';
+import { nextSetLoad, type NextLoad } from '../../domain/nextSet';
+import { isDeload } from '../../domain/progression';
 import { jointWarnings } from '../../domain/readiness';
-import { kgToLb, lbToKg, nearestLoadable, rampSets } from '../../domain/strength';
+import { kgToLb, lbToKg, nearestLoadable } from '../../domain/strength';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 import { fmtClock, unlockAudio, useRestTimer, useWakeLock } from './timer';
 import { PlatesSheet } from './Plates';
 import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
+import { FocusView } from './Focus';
+import { loadLabel, pendingFrom, plannedFor, type Planned, type Slot } from './planned';
+import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
 
 export default function SessionScreen() {
   const { id } = useParams();
   const sid = Number(id);
   const [params] = useSearchParams();
-  const session = useLiveQuery(() => db.sessions.get(sid), [sid], null as Session | undefined | null);
+  const session = useLiveQuery(
+    async () => (Number.isInteger(sid) ? db.sessions.get(sid) : undefined),
+    [sid],
+    null as Session | undefined | null,
+  );
   if (session === null) return null;
   if (!session)
     return (
       <main className="pt-chrome-4 px-6">
-        <p>No encontré esa sesión.</p>
+        <h1 className="h1">No encontré esa sesión</h1>
+        <p className="mt-2 text-muted">Puede que la hayas borrado.</p>
+        <Link to="/" className="btn-ghost mt-4">
+          Volver a Hoy
+        </Link>
       </main>
     );
   return (
@@ -59,61 +72,6 @@ export default function SessionScreen() {
   );
 }
 
-interface Planned {
-  reps?: number;
-  repsLabel?: string;
-  kg?: number | null;
-  rir?: number | null;
-  seconds?: number;
-  meters?: number;
-}
-
-function plannedFor(
-  row: EffectiveRow,
-  setIndex: number,
-  lastLoads: Record<string, number | undefined>,
-  testRef: Record<string, number>,
-  exerciseId: string,
-): Planned {
-  let reps = row.repsMin;
-  let repsLabel = row.reps ? `${row.reps}${row.perSide ? '/lado' : ''}` : undefined;
-  if (row.components) {
-    let acc = 0;
-    for (const c of row.components) {
-      if (setIndex < acc + c.sets) {
-        reps = Number(c.reps);
-        repsLabel = `${c.reps}${c.perSide ? '/lado' : ''}`;
-        break;
-      }
-      acc += c.sets;
-    }
-  }
-  let kg: number | null | undefined = null;
-  if (row.load.type === 'kg' || row.load.type === 'bw_plus') kg = row.plannedKg;
-  else if (row.load.type === 'test') kg = testRef[row.exerciseId];
-  else if (row.load.type === 'auto') kg = lastLoads[exerciseId];
-  else if (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad) kg = 0;
-  else if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) kg = lastLoads[exerciseId] ?? null;
-  if (exerciseId !== row.exerciseId && row.load.type !== 'auto') kg = lastLoads[exerciseId] ?? null;
-  return {
-    reps,
-    repsLabel,
-    kg,
-    rir: row.rirTarget ? row.rirTarget[0] : null,
-    seconds: row.durationMin,
-    meters: row.distanceMin,
-  };
-}
-
-function loadLabel(row: EffectiveRow, kg: number | null | undefined) {
-  if (row.load.type === 'bodyweight' && takesBackpack(row.exercise)) return kg ? `mochila ${kg} kg` : 'PC';
-  if (row.load.type === 'bw_plus' || (row.load.type === 'bodyweight' && row.exercise.bodyweightLoad))
-    return kg ? `+${kg} kg` : 'PC';
-  if (kg === null || kg === undefined)
-    return row.load.type === 'bodyweight' ? 'PC' : row.load.type === 'test' ? 'test' : '— kg';
-  return `${kg} kg`;
-}
-
 /**
  * La sesión en curso. Con edit (sesión terminada) es el mismo formulario sin reloj de descanso:
  * corriges series, agregas extras, cambias la fecha o la borras.
@@ -123,8 +81,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const settings = useSettings();
   const adjs = useLoadAdjustments();
   const nav = useNavigate();
-  const sets =
-    useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]) ?? [];
+  const saved = useLiveQuery(() => db.sets.where('sessionId').equals(session.id!).toArray(), [session.id]);
+  const loaded = saved !== undefined;
+  const sets = saved ?? [];
   const checkin = useLiveQuery(() => db.checkins.get(session.date), [session.date]);
   const kickYesterday =
     useLiveQuery(
@@ -140,16 +99,17 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const exIdOf = (r: EffectiveRow) => subs[r.index] ?? r.exerciseId;
 
+  const isC2 = cycleOf(session) === C2;
   const lastLoads =
     useLiveQuery(async () => {
       const out: Record<string, number | undefined> = {};
       for (const r of rows) {
         const id = subs[r.index] ?? r.exerciseId;
         if (r.load.type === 'auto' || id !== r.exerciseId || takesBackpack(r.exercise))
-          out[id] = await lastLoadFor(id);
+          out[id] = await lastLoadFor(id, isC2 ? session.week : undefined);
       }
       return out;
-    }, [rows, subs]) ?? {};
+    }, [rows, subs, isC2, session.week]) ?? {};
 
   const testRef = useMemo(() => {
     const out: Record<string, number> = {};
@@ -169,6 +129,10 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const [warmOpen, setWarmOpen] = useState(!(session.warmupDone ?? []).length);
   const [discarding, setDiscarding] = useState(false);
   const elapsed = useElapsed(session);
+  const [view, setView] = useView();
+  const ps = usePlateSetup();
+  /** Cargas elegidas para una serie que viene ("fila-serie"): mandan sobre el plan. */
+  const [chosen, setChosen] = useState<Record<string, number>>({});
 
   const tmpl = program.dayTemplates[session.day];
   const warm = program.warmups[tmpl.warmup];
@@ -196,11 +160,70 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const lastOf = (ri: number) =>
     sets.filter((x) => x.rowIndex === ri).sort((a, b) => b.setIndex - a.setIndex)[0];
 
+  const slotKey = (s: Slot) => `${s.rowIndex}-${s.setIndex}`;
+  const choose = (s: Slot, kg: number) => setChosen((c) => ({ ...c, [slotKey(s)]: kg }));
+  /** Tu última serie de ese ejercicio en esa línea del plan: la siguiente parte de su carga. */
+  const lastIn = (ri: number) =>
+    sets.filter((x) => x.rowIndex === ri && x.exerciseId === exIdOf(rows[ri])).sort((a, b) => b.ts - a.ts)[0];
+
+  /** Lo que pide una serie, con la carga que elegiste para ella si la cambiaste. */
+  const plannedAt = (row: EffectiveRow, si: number): Planned => {
+    const p = plannedFor(row, si, lastLoads, testRef, exIdOf(row));
+    const ri = row.index;
+    // Si cambiaste la carga de una serie, las que le siguen en esa línea continúan con ella.
+    const from = Object.keys(chosen)
+      .map((k) => k.split('-').map(Number))
+      .filter(([r, s]) => r === ri && s <= si)
+      .sort((a, b) => b[1] - a[1])[0]?.[1];
+    const kg =
+      from === undefined
+        ? undefined
+        : setAt(ri, from)
+          ? lastIn(ri)?.kg
+          : chosen[slotKey({ rowIndex: ri, setIndex: from })];
+    return kg == null ? p : { ...p, kg };
+  };
+
+  /** Si la serie anterior se apartó del plan, con qué carga haría la siguiente (domain/nextSet.ts). */
+  const proposalFor = (sl: Slot): NextLoad | null => {
+    const row = rows[sl.rowIndex];
+    if (edit || setAt(sl.rowIndex, sl.setIndex) || row.load.type === 'test' || takesBackpack(row.exercise))
+      return null;
+    const exId = exIdOf(row);
+    const same = lastIn(sl.rowIndex);
+    const top =
+      row.role === 'backoff'
+        ? sets
+            .filter((x) => x.exerciseId === exId && x.role === 'top' && x.rowIndex !== row.index)
+            .sort((a, b) => b.ts - a.ts)[0]
+        : undefined;
+    const last = same ?? top;
+    if (!last) return null;
+    return nextSetLoad({
+      last,
+      base: same ? same.kg : plannedFor(row, sl.setIndex, lastLoads, testRef, exId).kg,
+      sameRow: !!same,
+      canRaise:
+        !(isC2 && isDeload(program, session.week)) &&
+        // Una sola subida por ejercicio: si hoy ya cambió la carga, no sube más.
+        new Set(sets.filter((x) => x.rowIndex === row.index && x.exerciseId === exId).map((x) => x.kg))
+          .size <= 1 &&
+        !(checkin && checkin.color !== 'verde') &&
+        !hardSparring &&
+        !jointWarnings(row.exerciseId, knee, back).length,
+      fit:
+        ps.unit === 'lb' && program.exercises[exId].equipment === 'barra'
+          ? (kg) => Math.round(lbToKg(nearestLoadable(kgToLb(kg), ps.bar, ps.plates)) * 10) / 10
+          : undefined,
+    });
+  };
+
   /** "Press banca · serie 2 · 77.5 kg × 8": lo que sigue, para leerlo durante el descanso. */
-  const describe = (sl: { rowIndex: number; setIndex: number }) => {
+  const describe = (sl: Slot) => {
     const row = rows[sl.rowIndex];
     const exId = exIdOf(row);
-    const p = plannedFor(row, sl.setIndex, lastLoads, testRef, exId);
+    const plan = plannedAt(row, sl.setIndex);
+    const p = { ...plan, kg: chosen[slotKey(sl)] ?? lastIn(sl.rowIndex)?.kg ?? plan.kg };
     const load = p.kg !== null && p.kg !== undefined ? ` · ${loadLabel(row, p.kg)}` : '';
     const reps = p.repsLabel ? ` × ${p.repsLabel}` : '';
     return `${program.exercises[exId].name} · serie ${sl.setIndex + 1}${load}${reps}`;
@@ -210,37 +233,40 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     row: EffectiveRow,
     setIndex: number,
     v: Planned & { broken?: boolean },
-    existing?: SetLog,
+    { existing, keepExisting = false }: { existing?: SetLog; keepExisting?: boolean } = {},
   ) => {
     unlockAudio();
     const exId = exIdOf(row);
     const ex = program.exercises[exId];
     const isBw = ex.bodyweightLoad || row.load.type === 'bw_plus';
-    await saveSet({
-      id: existing?.id,
-      sessionId: session.id!,
-      date: session.date,
-      week: session.week,
-      exerciseId: exId,
-      plannedExerciseId: exId !== row.exerciseId ? row.exerciseId : undefined,
-      rowIndex: row.index,
-      setIndex,
-      role: row.role,
-      targetReps: row.repsMin,
-      targetRepsMax: row.repsMax,
-      targetKg: row.plannedKg,
-      targetRir: row.rirTarget,
-      reps: v.reps ?? null,
-      kg: v.kg ?? null,
-      bodyweightKg: isBw ? Math.round(bw * 10) / 10 : undefined,
-      rir: v.rir ?? null,
-      seconds: v.seconds ?? null,
-      meters: v.meters ?? null,
-      broken: v.broken,
-      extra: setIndex >= row.sets || undefined,
-      // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
-      ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
-    });
+    await saveSet(
+      {
+        id: existing?.id,
+        sessionId: session.id!,
+        date: session.date,
+        week: session.week,
+        exerciseId: exId,
+        plannedExerciseId: exId !== row.exerciseId ? row.exerciseId : undefined,
+        rowIndex: row.index,
+        setIndex,
+        role: row.role,
+        targetReps: row.repsMin,
+        targetRepsMax: row.repsMax,
+        targetKg: row.plannedKg,
+        targetRir: row.rirTarget,
+        reps: v.reps ?? null,
+        kg: v.kg ?? null,
+        bodyweightKg: isBw ? Math.round(bw * 10) / 10 : undefined,
+        rir: v.rir ?? null,
+        seconds: v.seconds ?? null,
+        meters: v.meters ?? null,
+        broken: v.broken,
+        extra: setIndex >= row.sets || undefined,
+        // Editando una sesión pasada, una serie nueva no debe pasar por "lo último que hiciste".
+        ts: existing?.ts ?? (edit ? (session.endedAt ?? session.startedAt) : Date.now()),
+      },
+      { keepExisting },
+    );
     if (existing || edit) return;
     const idx = allSlots.findIndex((sl) => sl.rowIndex === row.index && sl.setIndex === setIndex);
     const next = [...allSlots.slice(idx + 1), ...allSlots.slice(0, idx)].find(
@@ -256,12 +282,32 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     timer.start(rest, label);
   };
 
+  // El descanso dice lo que sigue con la carga de verdad, aunque la cambies mientras corre.
+  const lastSet = [...sets].sort((a, b) => b.ts - a.ts)[0];
+  const upNext = pendingFrom(
+    allSlots,
+    (s) => !!setAt(s.rowIndex, s.setIndex),
+    Math.max(
+      0,
+      allSlots.findIndex((s) => s.rowIndex === lastSet?.rowIndex && s.setIndex === lastSet?.setIndex),
+    ),
+  );
+  const resting =
+    timer.timer && upNext && timer.timer.label.startsWith('Ahora:')
+      ? { ...timer, timer: { ...timer.timer, label: `Ahora: ${describe(upNext)}` } }
+      : timer;
+
   const toggleWarm = async (step: string) => {
     unlockAudio();
     const cur = new Set(session.warmupDone ?? []);
     if (cur.has(step)) cur.delete(step);
     else cur.add(step);
     await db.sessions.update(session.id!, { warmupDone: [...cur] });
+  };
+
+  const pause = async () => {
+    await pauseSession(session.id!);
+    nav('/');
   };
 
   if (session.status === 'paused')
@@ -285,56 +331,53 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       </main>
     );
 
-  return (
-    <div className={`pt-chrome min-h-[100dvh] ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
+  const focus = !edit && view === 'foco';
+  const list = (
+    <>
       <header className="glass-bar top-chrome sticky z-20 border-b border-line">
-        <div className="mx-auto flex max-w-xl items-center gap-2 px-4 py-2">
-          <div className="flex-1">
+        <div className="mx-auto max-w-xl px-4 pb-2 pt-2">
+          <div className="flex items-center gap-2">
             {edit ? (
-              <p className="text-xs text-muted">
-                Editando · Semana {session.week} · {formatDate(session.date)} · {seriesText}
-              </p>
+              <>
+                <span className="flex-1" />
+                <button
+                  className="btn-primary btn-sm"
+                  onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
+                >
+                  Listo
+                </button>
+              </>
             ) : (
-              <p className="text-xs text-muted">
-                {cycleOf(session) === SE && 'Sin equipo · '}
-                Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}{' '}
-                {wake ? '· pantalla encendida' : ''}
-              </p>
+              <>
+                <button className="btn-icon" onClick={pause} aria-label="Pausar sesión">
+                  <Icon name="pause" size={18} />
+                </button>
+                <button className="btn-icon" onClick={() => setPresets(true)} aria-label="Descanso a mano">
+                  <Icon name="timer" size={18} />
+                </button>
+                <span className="flex-1" />
+                <button className="btn-ghost btn-sm" onClick={() => setView('foco')}>
+                  Una a una
+                </button>
+                <button className="btn-ghost btn-sm" onClick={() => setFinishing(true)}>
+                  Terminar
+                </button>
+              </>
             )}
-            <h1 className="text-lg font-bold">
-              Día {session.day} – {dayName(program, session.week, session.day)}
-            </h1>
           </div>
+          <h1 className="mt-1 truncate text-[18px] font-semibold">
+            Día {session.day} – {dayName(program, session.week, session.day)}
+          </h1>
           {edit ? (
-            <button
-              className="btn-primary btn-sm"
-              onClick={() => nav(`/entreno/${session.id}`, { replace: true })}
-            >
-              Listo
-            </button>
+            <p className="text-sm text-muted">
+              Editando · Semana {session.week} · {formatDate(session.date)} · {seriesText}
+            </p>
           ) : (
-            <>
-              <button
-                className="btn-ghost btn-sm"
-                onClick={() => setPresets(true)}
-                aria-label="Descanso a mano"
-              >
-                <Icon name="timer" />
-              </button>
-              <button
-                className="btn-ghost btn-sm"
-                onClick={async () => {
-                  await pauseSession(session.id!);
-                  nav('/');
-                }}
-                aria-label="Pausar sesión"
-              >
-                <Icon name="pause" />
-              </button>
-              <button className="btn-primary btn-sm" onClick={() => setFinishing(true)}>
-                Terminar
-              </button>
-            </>
+            <p className="text-sm text-muted">
+              {cycleOf(session) === SE && 'Sin equipo · '}
+              Semana {session.week} · <span className="num">{fmtClock(elapsed)}</span> · {seriesText}
+              {wake && <span className="sr-only"> · pantalla encendida</span>}
+            </p>
           )}
         </div>
       </header>
@@ -399,7 +442,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
         {groups.map((g, gi) => (
           <section key={gi} className={`space-y-3 ${g.group ? 'rounded-2xl border-l-4 border-b2 pl-2' : ''}`}>
             {g.group && g.rows.length > 1 && (
-              <p className="text-xs font-bold uppercase tracking-wide text-accent-text">
+              <p className="text-xs font-bold text-accent-text">
                 Superserie {g.group}: alterna serie a serie
               </p>
             )}
@@ -505,7 +548,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                       {indicesOf(ri).map((si, pos) => {
                         const done = setAt(ri, si);
                         const extra = isExtra(ri, si);
-                        const p = plannedFor(row, si, lastLoads, testRef, exId);
+                        const p = plannedAt(row, si);
                         const shown = done
                           ? {
                               reps: done.reps ?? undefined,
@@ -550,14 +593,18 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                               {extra && <span className="text-xs text-accent-text">extra</span>}
                             </button>
                             <button
-                              className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink shadow-[0_4px_14px_-4px_rgb(var(--c-ok)/0.7)]' : 'border-2 border-line text-muted'}`}
+                              className={`flex h-12 w-12 items-center justify-center rounded-full transition ${done ? 'bg-ok text-ink' : 'border-2 border-line text-muted'}`}
                               aria-label={
                                 done
                                   ? `Serie ${pos + 1} registrada`
                                   : `Registrar serie ${pos + 1} como planeada`
                               }
                               aria-pressed={!!done}
-                              onClick={() => (done ? setEditing({ row: ri, set: si }) : log(row, si, p))}
+                              onClick={() =>
+                                done
+                                  ? setEditing({ row: ri, set: si })
+                                  : log(row, si, p, { keepExisting: true })
+                              }
                             >
                               <Icon name="check" />
                             </button>
@@ -565,6 +612,17 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                         );
                       })}
                     </ul>
+                    {(() => {
+                      const si = indicesOf(ri).find((x) => !setAt(ri, x));
+                      const p = si === undefined ? null : proposalFor({ rowIndex: ri, setIndex: si });
+                      return p ? (
+                        <NextLoadCard
+                          p={p}
+                          using={plannedAt(row, si!).kg === p.kg}
+                          onPick={(kg) => choose({ rowIndex: ri, setIndex: si! }, kg)}
+                        />
+                      ) : null;
+                    })()}
                     <button
                       className="btn-ghost btn-sm w-full"
                       onClick={() => setEditing({ row: ri, set: nextExtraIndex(ri) })}
@@ -618,10 +676,65 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           </>
         )}
       </main>
+      {!edit && <RestBar timer={resting} onExpand={() => setBigClock(true)} />}
+    </>
+  );
+
+  return (
+    <div className={`pt-chrome min-h-[100dvh] ${timer.flash ? 'flash' : ''}`} onPointerDown={unlockAudio}>
+      {focus ? (
+        <FocusView
+          title={`Día ${session.day} · ${fmtClock(elapsed)}`}
+          sessionId={session.id!}
+          warm={warm}
+          warmupDone={session.warmupDone ?? []}
+          onWarm={toggleWarm}
+          rows={rows}
+          slots={allSlots}
+          sets={sets}
+          loaded={loaded}
+          exerciseOf={(row) => program.exercises[exIdOf(row)]}
+          planned={(row, si) => plannedFor(row, si, lastLoads, testRef, exIdOf(row))}
+          chosen={(s) => chosen[slotKey(s)]}
+          onChoose={choose}
+          proposalFor={proposalFor}
+          warningsOf={(row) => jointWarnings(row.exerciseId, knee, back)}
+          notice={
+            hardSparring
+              ? 'Sparring duro ayer: quita 1 serie a cada ejercicio, menos al core.'
+              : checkin && checkin.color !== 'verde'
+                ? checkin.recommendation
+                : undefined
+          }
+          rampSteps={program.warmups.rampSets}
+          barKg={settings?.barKg ?? 20}
+          cooldown={
+            <>
+              <b className="font-semibold text-fg">{program.warmups.cooldown.name}</b> (
+              {program.warmups.cooldown.durationMin} min): {program.warmups.cooldown.steps.join(' · ')}
+              {tmpl.optionalNeck && `. ${program.optional.neck.label}: ${program.optional.neck.prescription}`}
+              {tmpl.optionalCardio &&
+                !program.optional.cardio.skipWeeks.includes(session.week) &&
+                `. ${program.optional.cardio.label}: ${program.optional.cardio.prescription}`}
+            </>
+          }
+          timer={resting}
+          log={log}
+          onEdit={(row, set) => setEditing({ row, set })}
+          onExtra={(row) => setEditing({ row, set: nextExtraIndex(row) })}
+          onSubstitute={setSubFor}
+          onPlates={setPlates}
+          onPresets={() => setPresets(true)}
+          onList={() => setView('lista')}
+          onPause={pause}
+          onFinish={() => setFinishing(true)}
+        />
+      ) : (
+        list
+      )}
 
       <DeleteSessionSheet session={session} open={discarding} onClose={() => setDiscarding(false)} />
-      {!edit && <RestBar timer={timer} onExpand={() => setBigClock(true)} />}
-      {bigClock && <BigRestClock timer={timer} onClose={() => setBigClock(false)} />}
+      {bigClock && <BigRestClock timer={resting} onClose={() => setBigClock(false)} />}
       <RestPresetsSheet
         open={presets}
         onClose={() => setPresets(false)}
@@ -654,13 +767,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                 seconds: last.seconds ?? undefined,
                 meters: last.meters ?? undefined,
               };
-            const p = plannedFor(
-              rows[editing.row],
-              editing.set,
-              lastLoads,
-              testRef,
-              exIdOf(rows[editing.row]),
-            );
+            const p = plannedAt(rows[editing.row], editing.set);
             return d
               ? {
                   reps: d.reps ?? p.reps,
@@ -675,7 +782,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           existing={setAt(editing.row, editing.set)}
           onClose={() => setEditing(null)}
           onSave={async (v) => {
-            await log(rows[editing.row], editing.set, v, setAt(editing.row, editing.set));
+            await log(rows[editing.row], editing.set, v, {
+              existing: setAt(editing.row, editing.set),
+            });
             setEditing(null);
           }}
         />
@@ -691,6 +800,10 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
             if (exId === rows[subFor].exerciseId) delete next[subFor];
             else next[subFor] = exId;
             await db.sessions.update(session.id!, { substitutions: next });
+            // Otro ejercicio, otra carga: lo elegido para el anterior ya no vale.
+            setChosen((c) =>
+              Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith(`${subFor}-`))),
+            );
             setSubFor(null);
             toast('Sustitución registrada');
           }}
@@ -704,11 +817,41 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           await finishSession(program, session.id!, rpe, notes);
           setFinishing(false);
         }}
-        done={doneCount}
+        onDiscard={() => {
+          setFinishing(false);
+          setDiscarding(true);
+        }}
+        done={sets.length}
         planned={allSlots.length}
       />
     </div>
   );
+}
+
+const VIEW_KEY = 'loop.entreno.vista';
+type View = 'foco' | 'lista';
+
+/** Cómo ves el entreno: una serie a la vez o la lista completa. Se recuerda en este dispositivo. */
+function useView(): [View, (v: View) => void] {
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'lista' ? 'lista' : 'foco';
+    } catch {
+      return 'foco';
+    }
+  });
+  return [
+    view,
+    (v) => {
+      setView(v);
+      window.scrollTo(0, 0);
+      try {
+        localStorage.setItem(VIEW_KEY, v);
+      } catch {
+        /* sin almacenamiento: vale para esta vez */
+      }
+    },
+  ];
 }
 
 function useElapsed(session: Session) {
@@ -723,70 +866,6 @@ function useElapsed(session: Session) {
     return () => clearTimeout(t);
   }, []);
   return Math.max(0, now - session.startedAt - (session.pausedMs ?? 0));
-}
-
-function Ramp({
-  topKg,
-  barKg,
-  steps,
-}: {
-  topKg: number;
-  barKg: number;
-  steps: { pct: number; reps: number | string; label?: string }[];
-}) {
-  const [open, setOpen] = useState(false);
-  const ps = usePlateSetup();
-  const lb = ps.unit === 'lb';
-  // En libras: la misma rampa del programa, llevada a la carga en lb más cercana que puedes armar.
-  const r = (lb ? rampSets(topKg, steps, lbToKg(ps.bar)) : rampSets(topKg, steps, barKg))
-    .map((x) => ({ ...x, v: lb ? nearestLoadable(kgToLb(x.kg), ps.bar, ps.plates) : x.kg }))
-    .filter((x, i, all) => i === 0 || x.v !== all[i - 1].v);
-  const unit = lb ? 'lb' : 'kg';
-  const topLb = nearestLoadable(kgToLb(topKg), ps.bar, ps.plates);
-  return (
-    <div>
-      <button
-        className="text-sm font-semibold text-accent-text"
-        onClick={() => setOpen((x) => !x)}
-        aria-expanded={open}
-      >
-        Series de aproximación {open ? '▴' : '▾'}
-      </button>
-      {open && (
-        <ol className="num mt-1 flex flex-wrap gap-2 text-sm">
-          {r.map((x, i) => (
-            <li key={i} className="rounded-lg bg-raised px-2 py-1">
-              {x.v} {unit} × {x.reps}
-            </li>
-          ))}
-          <li className="rounded-lg bg-accent px-2 py-1 text-accent-fg">
-            Top {lb ? `${topLb} lb (${topKg} kg)` : `${topKg} kg`}
-          </li>
-        </ol>
-      )}
-    </div>
-  );
-}
-
-/** En un gimnasio en libras: cuánto es en lb y, con barra, la carga que puedes armar y sus kg exactos. */
-function LbHint({ kg, barbell, onUse }: { kg: number; barbell: boolean; onUse: (kg: number) => void }) {
-  const ps = usePlateSetup();
-  const f = (x: number) => x.toLocaleString('es-CO', { maximumFractionDigits: 1 });
-  if (!barbell) return <p className="num mt-1 text-center text-sm text-muted">≈ {f(kgToLb(kg))} lb</p>;
-  const onBar = nearestLoadable(kgToLb(kg), ps.bar, ps.plates);
-  const exact = Math.round(lbToKg(onBar) * 10) / 10;
-  return (
-    <div className="mt-1 flex items-center justify-center gap-2 text-sm text-muted">
-      <span className="num">
-        En la barra: {f(onBar)} lb = {f(exact)} kg
-      </span>
-      {Math.abs(exact - kg) >= 0.1 && (
-        <button className="btn-ghost btn-sm" onClick={() => onUse(exact)}>
-          Usar {f(exact)} kg
-        </button>
-      )}
-    </div>
-  );
 }
 
 function SetEditor({
@@ -960,12 +1039,14 @@ function FinishSheet({
   open,
   onClose,
   onFinish,
+  onDiscard,
   done,
   planned,
 }: {
   open: boolean;
   onClose: () => void;
   onFinish: (rpe: number, notes?: string) => void;
+  onDiscard: () => void;
   done: number;
   planned: number;
 }) {
@@ -973,9 +1054,18 @@ function FinishSheet({
   const [notes, setNotes] = useState('');
   return (
     <Sheet open={open} onClose={onClose} title="Terminar sesión">
-      <p className="mb-3 text-sm text-muted">
-        Hiciste {done} de {planned} series.
-      </p>
+      {done ? (
+        <p className="mb-3 text-sm text-muted">
+          Hiciste {done} de {planned} series.
+        </p>
+      ) : (
+        <div className="mb-4 space-y-3">
+          <p>No anotaste ninguna serie. Si no la hiciste, descártala: así no cuenta como entreno.</p>
+          <button className="btn-line" onClick={onDiscard}>
+            No la hice: descartar
+          </button>
+        </div>
+      )}
       <p className="label">RPE de la sesión (1 = muy fácil, 10 = máximo)</p>
       <ChipScale label="RPE de la sesión" value={rpe} onChange={setRpe} options={range(1, 10)} />
       <label htmlFor="notes" className="label mt-4">

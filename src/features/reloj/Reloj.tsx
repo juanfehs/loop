@@ -28,14 +28,22 @@ const load = <T,>(k: string, fallback: T): T => {
   }
 };
 
+/** Los rounds en marcha. Los que terminaron hace más de 10 minutos ya no se muestran. */
+function loadRun(): IntervalRun | null {
+  const run = load<IntervalRun | null>(RUN_KEY, null);
+  if (run && !run.pausedAt && phaseAt(run, Date.now() - 600_000).phase === 'done') {
+    localStorage.removeItem(RUN_KEY);
+    return null;
+  }
+  return run;
+}
+
 /** Reloj suelto: descanso entre series o rounds de kickboxing. Funciona sin una sesión abierta. */
 export default function Reloj() {
   const nav = useNavigate();
   const settings = useSettings();
   const sound = settings?.sound ?? true;
-  const [mode, setMode] = useState<'descanso' | 'rounds'>(() =>
-    localStorage.getItem(RUN_KEY) ? 'rounds' : 'descanso',
-  );
+  const [mode, setMode] = useState<'descanso' | 'rounds'>(() => (loadRun() ? 'rounds' : 'descanso'));
   return (
     <Page title="Reloj" back={() => nav(-1)}>
       <div className="space-y-4" onPointerDown={unlockAudio}>
@@ -164,7 +172,7 @@ function TimeField({
 
 function RoundsMode({ sound }: { sound: boolean }) {
   const [cfg, setCfg] = useState<IntervalConfig>(() => load(CFG_KEY, KICKBOXING_DEFAULT));
-  const [run, setRunState] = useState<IntervalRun | null>(() => load<IntervalRun | null>(RUN_KEY, null));
+  const [run, setRunState] = useState<IntervalRun | null>(loadRun);
   const [now, setNow] = useState(Date.now());
   const [big, setBig] = useState(false);
   const [flash, setFlash] = useState(false);

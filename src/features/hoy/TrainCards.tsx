@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSettings, useSport } from '../../app/context';
@@ -8,7 +8,7 @@ import { C2, cycleOf, isReal } from '../../data/sources';
 import { withSinEquipo } from '../../data/sinEquipo';
 import type { DayId, Program } from '../../data/programSchema';
 import { weekSlots, weekOf, type WeekSlot } from '../../domain/calendar';
-import { coachToday, type CoachResult, type Verdict } from '../../domain/coach';
+import { coachToday, type CoachResult } from '../../domain/coach';
 import {
   addDays,
   formatDateLong,
@@ -27,7 +27,8 @@ import {
   type MuscleWeek,
   type StimSet,
 } from '../../domain/stimulus';
-import { MUSCLE_NAMES } from '../../domain/training';
+import { MUSCLE_NAMES, plannedVolume } from '../../domain/training';
+import { Body3D } from '../../ui/body3d/Body3D';
 import { Icon, Sheet, toast } from '../../ui/ui';
 
 export interface TrainingState {
@@ -131,59 +132,18 @@ const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
 export const startPath = (s: WeekSlot, today: DayKey) =>
   s.date === today ? '/entreno/hoy' : `/entreno/hacer/${s.week}/${s.day}`;
 
-export const VERDICT: Record<Verdict, { icon: string; label: string; cls: string }> = {
-  entrena: { icon: 'play', label: 'Entrena', cls: 'bg-ok/15 text-ok' },
-  suave: { icon: 'heart', label: 'Suave', cls: 'bg-warn/15 text-warn' },
-  descansa: { icon: 'moon', label: 'Descansa', cls: 'bg-[#0A84FF]/15 text-[#0A84FF] dark:text-[#64B5FF]' },
-  hecho: { icon: 'check', label: 'Hecho', cls: 'bg-ok/15 text-ok' },
-};
-
 export const SOURCE: Record<string, string> = {
   programa: 'Programa',
   'check-in': 'Check-in',
   'tus datos': 'Tus datos',
 };
 
-/** La recomendación del día: veredicto, título y por qué (cada razón dice de dónde sale). */
-function CoachHeader({ coach }: { coach: CoachResult }) {
-  const [more, setMore] = useState(false);
-  const v = VERDICT[coach.verdict];
-  const shown = more ? coach.advice : coach.advice.slice(0, 2);
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${v.cls}`}
-        >
-          <Icon name={v.icon} size={14} /> {v.label}
-        </span>
-        <p className="font-semibold">{coach.title}</p>
-      </div>
-      <ul className="space-y-1.5 text-sm">
-        {shown.map((a) => (
-          <li key={a.id} className="flex gap-2">
-            <span className="mt-0.5 shrink-0 self-start rounded-md bg-[var(--raised)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
-              {SOURCE[a.source]}
-            </span>
-            <span>{a.text}</span>
-          </li>
-        ))}
-      </ul>
-      {coach.advice.length > 2 && (
-        <button className="text-sm font-semibold text-accent-text" onClick={() => setMore((x) => !x)}>
-          {more ? 'Ver menos' : `Ver ${coach.advice.length - 2} más`}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** En Hoy la tarjeta va compacta: la recomendación ya está arriba y el detalle, en la sesión. */
-export const CompactTrain = createContext(false);
+/** Cuántos ejercicios se adelantan en la tarjeta: los básicos primero. */
+const PREVIEW = 4;
 
 /**
- * Tu entreno de la semana: las 3 sesiones a la vista; empiezas la que quieras, cuando quieras.
- * Arriba, la recomendación del día.
+ * Tu entreno: eliges la sesión de la semana, ves qué vas a hacer y empiezas. Se puede hacer cualquiera,
+ * cualquier día.
  */
 export function GymCard({
   slots,
@@ -198,11 +158,11 @@ export function GymCard({
   slots: WeekSlot[];
   today: DayKey;
   coach?: CoachResult;
-  /** Encabezado propio cuando no hay recomendación (antes de empezar el ciclo). */
+  /** Encabezado propio cuando no es la semana normal del ciclo. */
   head?: ReactNode;
   /** Texto en lugar de "Planeada el …". */
   planNote?: string | ((s: WeekSlot) => string);
-  /** Si está, "Empezar entreno" llama a esto en vez de ir directo a la sesión. */
+  /** Si está, el botón llama a esto en vez de ir directo a la sesión. */
   onStart?: (s: WeekSlot) => void;
   /** Otro programa (el del ciclo 1 o el sin equipo); sin ajustes de carga. */
   program?: Program;
@@ -213,34 +173,43 @@ export function GymCard({
   const c2Adjs = useLoadAdjustments();
   const program = programOverride ?? c2;
   const adjs = programOverride ? [] : c2Adjs;
-  const compact = useContext(CompactTrain);
   const [pick, setPick] = useState<DayId | null>(null);
   const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
   const slot = slots.find((s) => s.day === pick) ?? fallback;
   if (!slot) return null;
   const rows = effectiveRows(program, slot.week, slot.day, adjs);
-  const mains = new Map<string, string[]>();
-  for (const r of rows)
-    if (r.exercise.main)
-      mains.set(r.exercise.name, [...(mains.get(r.exercise.name) ?? []), displayPrescription(r)]);
+  // Un ejercicio por línea: el top y sus series de descarga van juntos.
+  const byName = new Map<string, { main: boolean; presc: string[] }>();
+  for (const r of rows) {
+    const x = byName.get(r.exercise.name) ?? { main: !!r.exercise.main, presc: [] };
+    byName.set(r.exercise.name, { ...x, presc: [...x.presc, displayPrescription(r)] });
+  }
+  const all = [...byName];
+  const shown = [...all.filter(([, x]) => x.main), ...all.filter(([, x]) => !x.main)].slice(0, PREVIEW);
   const focus = topMuscles(
     rows.map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
     program.exercises,
   );
+  // El cuerpo se ilumina según las series de la sesión: 6 o más, el tono más claro.
+  const sets = plannedVolume(
+    rows.map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
+    program.exercises,
+  );
+  const levels = Object.fromEntries(
+    Object.entries(sets).map(([m, v]) => [m, v >= 6 ? 4 : v >= 4 ? 3 : v >= 2 ? 2 : v > 0 ? 1 : 0]),
+  );
   const doneCount = slots.filter((s) => s.doneId).length;
-  const calm = coach && (coach.verdict === 'descansa' || coach.verdict === 'hecho');
+  // Si hoy no toca, el botón no empuja. Tampoco si ya entrenaste hoy (con cualquier programa).
+  const calm = coach
+    ? coach.verdict === 'descansa' || coach.verdict === 'hecho'
+    : slots.some((s) => s.doneDate === today);
+  const startCls = calm ? 'btn-line' : 'btn-main';
+  const startText = calm ? `Hacer el Día ${slot.day} de todas formas` : `Empezar Día ${slot.day}`;
   return (
-    <section className="card space-y-4" aria-label="Tu entreno">
-      {coach && !compact && <CoachHeader coach={coach} />}
+    <section className="card space-y-3.5" aria-label="Tu entreno">
       {head}
-      <div>
-        <div className="mb-2 flex items-baseline justify-between text-sm">
-          <span className="font-semibold">Sesiones de la semana</span>
-          <span className="num text-muted">
-            {doneCount}/{slots.length} hechas
-          </span>
-        </div>
-        <div className="segmented [&>*]:min-h-[44px]" role="radiogroup" aria-label="Elige la sesión">
+      <div className="flex items-center gap-3">
+        <div className="flex flex-1 gap-2" role="radiogroup" aria-label="Elige la sesión">
           {slots.map((s) => (
             <button
               key={s.day}
@@ -248,60 +217,77 @@ export function GymCard({
               aria-checked={s.day === slot.day}
               aria-label={`Día ${s.day}${s.doneId ? ', hecha' : s.openId ? ', empezada' : ''}`}
               onClick={() => setPick(s.day)}
+              className={`relative flex h-12 w-12 items-center justify-center rounded-full text-[17px] font-semibold transition active:scale-95 ${
+                s.day === slot.day ? 'bg-fg text-ink' : s.doneId ? 'bg-raised text-data' : 'bg-raised'
+              }`}
             >
-              <span className="inline-flex items-center gap-1">
-                Día {s.day}
-                {s.doneId ? (
-                  <Icon name="check" size={14} className="text-ok" />
-                ) : s.openId ? (
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent-text" aria-hidden />
-                ) : null}
-              </span>
+              {s.doneId && s.day !== slot.day ? <Icon name="check" size={20} /> : s.day}
+              {s.openId && (
+                <span
+                  className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-card bg-accent"
+                  aria-hidden
+                />
+              )}
             </button>
           ))}
         </div>
+        <span className="num text-sm text-muted">
+          {doneCount}/{slots.length} hechas
+        </span>
       </div>
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="h2">
-            <span className="text-accent-text">Día {slot.day}</span> – {dayName(program, slot.week, slot.day)}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[24px] font-semibold leading-tight tracking-tight">
+            <span className="block text-sm font-medium tracking-normal text-muted">
+              Día {slot.day}
+              <span className="num"> · {estimateMinutes(rows, overheadMin)} min</span>
+            </span>
+            {dayName(program, slot.week, slot.day)}
           </h2>
-          <span className="num shrink-0 text-sm text-muted">~{estimateMinutes(rows, overheadMin)} min</span>
+          <p className="mt-1 text-sm text-muted">
+            {slot.doneDate
+              ? `Hecha el ${weekday(slot.doneDate)}`
+              : typeof planNote === 'function'
+                ? planNote(slot)
+                : (planNote ?? `Planeada el ${weekday(slot.date)}`)}
+          </p>
         </div>
-        <p className="text-xs text-muted">
-          {slot.doneDate
-            ? `Hecha el ${weekday(slot.doneDate)}`
-            : typeof planNote === 'function'
-              ? planNote(slot)
-              : (planNote ?? `Planeada el ${weekday(slot.date)} · hazla el día que quieras de esta semana`)}
-          {focus.length > 0 && <> · Foco: {focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}</>}
-        </p>
+        <Body3D
+          levels={levels}
+          palette="stim"
+          label={`Trabaja sobre todo ${focus.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(', ')}`}
+          names={MUSCLE_NAMES}
+          className="h-[116px] w-[118px] shrink-0"
+        />
       </div>
-      <ul className={`space-y-1 text-sm ${compact ? 'hidden' : ''}`}>
-        {[...mains].map(([name, presc]) => (
-          <li key={name} className="flex justify-between gap-2">
-            <span>{name}</span>
-            <span className="num text-right font-semibold">{presc.join(' + ')}</span>
-          </li>
-        ))}
-      </ul>
       {slot.doneId ? (
-        <Link to={`/entreno/${slot.doneId}`} className="btn-ghost w-full">
-          <Icon name="check" /> Sesión completada · ver resumen
+        <Link to={`/entreno/${slot.doneId}`} className="btn-line">
+          <Icon name="check" className="text-data" /> Hecha · ver resumen
         </Link>
       ) : slot.openId ? (
-        <Link to={`/entreno/${slot.openId}`} className="btn-primary w-full text-lg">
-          <Icon name="play" /> Continuar entreno
+        <Link to={`/entreno/${slot.openId}`} className="btn-main">
+          Continuar Día {slot.day}
         </Link>
       ) : onStart ? (
-        <button className="btn-primary w-full text-lg" onClick={() => onStart(slot)}>
-          <Icon name="play" /> Empezar entreno
+        <button className={startCls} onClick={() => onStart(slot)}>
+          {startText}
         </button>
       ) : (
-        <Link to={startPath(slot, today)} className={`${calm ? 'btn-ghost' : 'btn-primary text-lg'} w-full`}>
-          <Icon name="play" /> {calm ? `Empezar el Día ${slot.day} de todas formas` : 'Empezar entreno'}
+        <Link to={startPath(slot, today)} className={startCls}>
+          {startText}
         </Link>
       )}
+      <ul className="space-y-2.5">
+        {shown.map(([name, x]) => (
+          <li key={name} className="flex items-baseline justify-between gap-3 text-[16px]">
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <span className="num shrink-0 text-right text-muted">{x.presc[0]}</span>
+          </li>
+        ))}
+        {all.length > shown.length && (
+          <li className="text-sm text-muted">y {all.length - shown.length} ejercicios más</li>
+        )}
+      </ul>
     </section>
   );
 }
@@ -388,13 +374,11 @@ export function PreCycleTrainCard({ today }: { today: DayKey }) {
         today={today}
         head={
           <div>
-            <p className="eyebrow text-accent-text">Ciclo 2 · Semana 1</p>
-            <p className="text-sm text-muted">
-              ¿Vas al gym? Elige la sesión y empieza. Al empezar, el Ciclo 2 arranca esta semana.
-            </p>
+            <p className="eyebrow">Ciclo 2 · Semana 1</p>
+            <p className="text-sm text-muted">Al empezar una sesión, el Ciclo 2 arranca esta semana.</p>
           </div>
         }
-        planNote="Semana 1 del Ciclo 2 · A, B y C en el orden y los días que puedas"
+        planNote="En el orden y los días que puedas"
         onStart={setChosen}
       />
       <StartCycle2Sheet slot={chosen} today={today} onClose={() => setChosen(null)} />

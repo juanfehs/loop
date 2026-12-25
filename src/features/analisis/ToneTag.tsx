@@ -10,9 +10,7 @@ const TONE_CLS: Record<Tone, string> = {
 /** Tono de un hallazgo: siempre con palabra, el color solo acompaña. */
 export function ToneTag({ tone }: { tone: Tone }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider ${TONE_CLS[tone]}`}
-    >
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${TONE_CLS[tone]}`}>
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {TONE_LABEL[tone]}
     </span>

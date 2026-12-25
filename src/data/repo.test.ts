@@ -100,6 +100,61 @@ const set = (sessionId: number, over: Partial<SetLog> = {}) =>
     ...over,
   });
 
+describe('una serie por lugar de la sesión', () => {
+  const planned = (sessionId: number, over: Partial<SetLog> = {}) => ({
+    sessionId,
+    date: '2026-12-08',
+    week: 1,
+    exerciseId: 'barbell_curl',
+    rowIndex: 0,
+    setIndex: 0,
+    role: 'straight' as const,
+    reps: 10,
+    kg: 30,
+    rir: 2,
+    ts: 1,
+    ...over,
+  });
+
+  it('una ráfaga de toques guarda una sola serie', async () => {
+    const id = await startSession('2026-12-08', 1, 'C');
+    const ids = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => saveSet(planned(id, { ts: i + 1 }), { keepExisting: true })),
+    );
+    expect(new Set(ids).size).toBe(1);
+    expect(await db.sets.toArray()).toEqual([expect.objectContaining({ reps: 10, kg: 30, ts: 1 })]);
+  });
+
+  it('el toque de «como planeada» no pisa el peso real que ya estaba', async () => {
+    const id = await startSession('2026-12-08', 1, 'C');
+    const sid = await saveSet(planned(id, { kg: 35, reps: 8 }));
+    const before = await db.sets.get(sid);
+    expect(await saveSet(planned(id, { ts: 2 }), { keepExisting: true })).toBe(sid);
+    expect(await db.sets.toArray()).toEqual([before]);
+  });
+
+  it('guardar otra vez desde la hoja corrige la misma serie: conserva identidad y hora', async () => {
+    const id = await startSession('2026-12-08', 1, 'C');
+    const sid = await saveSet(planned(id));
+    const before = await db.sets.get(sid);
+    expect(await saveSet(planned(id, { kg: 32.5, ts: 9 }))).toBe(sid);
+    const all = await db.sets.toArray();
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ kg: 32.5, ts: 1, uid: before!.uid, source: 'registrado' });
+    expect(all[0].e1rm).toBeGreaterThan(before!.e1rm!);
+  });
+
+  it('otra serie, otro ejercicio y otra sesión siguen siendo filas distintas', async () => {
+    const a = await startSession('2026-12-08', 1, 'C');
+    await saveSet(planned(a));
+    await saveSet(planned(a, { setIndex: 1 }));
+    await saveSet(planned(a, { rowIndex: 1 }));
+    await saveSet(planned(a + 1));
+    await saveSet(planned(a, { setIndex: 4, extra: true }));
+    expect(await db.sets.count()).toBe(5);
+  });
+});
+
 describe('editar y borrar sesiones', () => {
   it('borrar quita la sesión, sus series y sus sugerencias pendientes; deshacer lo devuelve igual', async () => {
     const id = await startSession('2026-12-08', 1, 'C');
@@ -253,5 +308,59 @@ describe('sueño y check-in sincronizados', () => {
     await saveSleep('2026-12-11', { sleepH: 7.2 }, 7.5);
     expect(await db.checkins.count()).toBe(0);
     expect(await db.dailyLogs.get('2026-12-11')).toMatchObject({ weightKg: 82.5, sleepH: 7.2 });
+  });
+});
+
+describe('check-in de un toque', () => {
+  const day = '2026-12-14';
+  beforeEach(async () => {
+    await db.checkins.clear();
+    await db.dailyLogs.clear();
+    await db.kickboxing.clear();
+  });
+
+  it('guarda un día normal sin inventar un registro de sueño', async () => {
+    const { saveQuickCheckin } = await import('./repo');
+    const row = await saveQuickCheckin(day, 7.5);
+    expect(row).toMatchObject({ quick: true, sleepAssumed: true, score: 85, color: 'verde' });
+    expect(await db.dailyLogs.get(day)).toBeUndefined();
+  });
+
+  it('usa el sueño y el sparring que ya registraste', async () => {
+    const { saveQuickCheckin } = await import('./repo');
+    await db.dailyLogs.put({ date: day, sleepH: 5 });
+    await db.kickboxing.add({
+      date: '2026-12-13',
+      minutes: 60,
+      rpe: 9,
+      sparring: true,
+      hardSparring: true,
+      srpe: 540,
+    });
+    const row = await saveQuickCheckin(day, 7.5);
+    expect(row?.answers).toMatchObject({ sleepH: 5, hardSparringYesterday: true });
+    expect(row?.sleepAssumed).toBeUndefined();
+    expect(row?.color).toBe('amarillo');
+  });
+
+  it('no pisa un check-in que ya hiciste, y deshacer solo borra el suyo', async () => {
+    const { saveQuickCheckin, undoQuickCheckin } = await import('./repo');
+    const row = (await saveQuickCheckin(day, 7.5))!;
+    expect(await saveQuickCheckin(day, 7.5)).toBeUndefined();
+    await db.checkins.put({ ...row, quick: undefined, score: 60, ts: row.ts + 1 });
+    await undoQuickCheckin(row);
+    expect((await db.checkins.get(day))?.score).toBe(60);
+    await db.checkins.put(row);
+    await undoQuickCheckin(row);
+    expect(await db.checkins.get(day)).toBeUndefined();
+  });
+
+  it('registrar el sueño después lo vuelve real', async () => {
+    const { saveQuickCheckin, saveSleep } = await import('./repo');
+    await saveQuickCheckin(day, 7.5);
+    await saveSleep(day, { sleepH: 6.5 }, 7.5);
+    const row = await db.checkins.get(day);
+    expect(row?.answers.sleepH).toBe(6.5);
+    expect(row?.sleepAssumed).toBeUndefined();
   });
 });

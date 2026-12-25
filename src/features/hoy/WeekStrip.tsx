@@ -1,0 +1,61 @@
+import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useCalendar } from '../../app/context';
+import { db } from '../../data/db';
+import { isReal } from '../../data/sources';
+import { planFor } from '../../domain/calendar';
+import { addDays, mondayOf, type DayKey } from '../../domain/dates';
+import { Icon } from '../../ui/ui';
+
+const LETTER = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+/** Tu semana de un vistazo: lo hecho, lo que viene y hoy. Lleva al Plan. */
+export function WeekStrip({ today }: { today: DayKey }) {
+  const cal = useCalendar();
+  const monday = mondayOf(today);
+  const sunday = addDays(monday, 6);
+  const done = useLiveQuery(async () => {
+    const [sessions, kick] = await Promise.all([
+      db.sessions.where('date').between(monday, sunday, true, true).toArray(),
+      db.kickboxing.where('date').between(monday, sunday, true, true).toArray(),
+    ]);
+    return new Set([
+      ...sessions.filter((s) => s.status === 'done' && isReal(s)).map((s) => s.date),
+      ...kick.map((k) => k.date),
+    ]);
+  }, [monday, sunday]);
+  if (!cal) return null;
+  const n = done?.size ?? 0;
+  return (
+    <Link to="/plan" className="mb-4 flex justify-between">
+      <span className="sr-only">
+        Tu semana: {n === 1 ? '1 día entrenado' : `${n} días entrenados`}. Ver el plan
+      </span>
+      {LETTER.map((l, i) => {
+        const d = addDays(monday, i);
+        const plan = planFor(d, cal.cfg, cal.timeline);
+        const ok = done?.has(d);
+        return (
+          <span key={d} className="flex w-11 flex-col items-center gap-1" aria-hidden>
+            <span className={`text-xs ${d === today ? 'font-semibold text-fg' : 'text-muted'}`}>{l}</span>
+            <span
+              className={`num flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold ${
+                ok ? 'bg-data text-ink' : d > today || d === today ? 'bg-card' : 'text-muted'
+              } ${d === today ? 'ring-2 ring-fg' : ''}`}
+            >
+              {ok ? (
+                <Icon name="check" size={18} />
+              ) : plan.kind === 'gym' ? (
+                plan.day
+              ) : plan.kind === 'kickboxing' ? (
+                <Icon name="glove" size={17} className="text-muted" />
+              ) : (
+                <span className="h-1 w-1 rounded-full bg-muted" />
+              )}
+            </span>
+          </span>
+        );
+      })}
+    </Link>
+  );
+}

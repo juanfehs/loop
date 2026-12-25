@@ -7,6 +7,7 @@ import { cycleOf, SE } from '../../data/sources';
 import { SE_WEEKS, sinEquipoSlots } from '../../data/sinEquipo';
 import type { WeekSlot } from '../../domain/calendar';
 import type { DayKey } from '../../domain/dates';
+import { Info } from '../../ui/ui';
 import { GymCard } from './TrainCards';
 
 export type Where = 'gym' | 'sin-equipo';
@@ -59,34 +60,37 @@ export function SinEquipoCard({ today, gymDay }: { today: DayKey; gymDay: boolea
       today={today}
       overheadMin={9}
       head={
-        <div>
-          <p className="eyebrow text-accent-text">
-            Sin equipo · Semana {week} de {SE_WEEKS} · {wk?.name}
+        <div className="-my-2 flex items-center justify-between gap-2">
+          <p className="eyebrow">
+            Semana {week} de {SE_WEEKS} · {wk?.name}
           </p>
-          <p className="text-sm text-muted">
-            Donde estés: el piso, una silla o la cama y una mesa firme. Una mochila con botellas de agua te
-            sirve de peso. Lleva cada serie cerca del fallo: con tu peso, ahí está el estímulo.
-          </p>
-          <p className="mt-2 text-xs text-muted">
-            ¿Poco tiempo? Haz solo las superseries (las filas con 3a/3b y 4a/4b): unos 20-25 min que mantienen
-            lo ganado.
-          </p>
-          {gymDay && (
-            <p className="mt-2 text-xs text-muted">
-              ¿Toda la semana fuera?{' '}
-              <Link to="/plan" className="underline">
-                Pausa la semana en Plan
-              </Link>{' '}
-              y el ciclo 2 te espera.
+          <Info label="Entrenar sin equipo">
+            <p>
+              Donde estés: el piso, una silla o la cama y una mesa firme. Una mochila con botellas de agua te
+              sirve de peso. Lleva cada serie cerca del fallo: con tu peso, ahí está el estímulo.
             </p>
-          )}
+            <p>
+              ¿Poco tiempo? Haz solo las superseries (las filas con 3a/3b y 4a/4b): unos 20-25 min que
+              mantienen lo ganado.
+            </p>
+            <p>
+              {week === SE_WEEKS
+                ? 'La semana 4 se repite hasta que vuelvas al gimnasio.'
+                : 'Tres por semana, mejor con un día entre ellas.'}
+            </p>
+            {gymDay && (
+              <p>
+                ¿Toda la semana fuera?{' '}
+                <Link to="/plan" className="underline">
+                  Pausa la semana en Plan
+                </Link>{' '}
+                y el ciclo 2 te espera.
+              </p>
+            )}
+          </Info>
         </div>
       }
-      planNote={
-        week === SE_WEEKS
-          ? 'Tres por semana, el día que puedas. La semana 4 se repite hasta que vuelvas al gimnasio'
-          : 'Tres por semana, el día que puedas; mejor con un día entre ellas'
-      }
+      planNote="El día que puedas"
       onStart={(s) => nav(`/entreno/sin-equipo/${s.day}`)}
     />
   );

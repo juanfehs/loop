@@ -1,5 +1,6 @@
 import {
   db,
+  type Checkin,
   type DailyLog,
   type FoodEntry,
   type SetLog,
@@ -15,13 +16,18 @@ import { buildTimeline, mondayOfWeek, planFor, type CalendarConfig } from '../do
 import { addDays, dayKey, keyToDate, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
-import { readiness } from '../domain/readiness';
+import { NORMAL_DAY, readiness } from '../domain/readiness';
 import { weightTrend } from '../domain/body';
+import { isRaise, outcomeOf, pausedRaises, rollbackDraft } from '../domain/followup';
+import { followSets } from './followup';
 import {
   evaluateSession,
+  isDeload,
+  nextRow,
   performanceRatio,
   shouldSuggestDeload,
   type LoggedSet,
+  type SuggestionDraft,
 } from '../domain/progression';
 
 export async function getSettings(): Promise<Settings | undefined> {
@@ -70,7 +76,53 @@ export async function saveSleep(
       ...(patch.sleepQuality ? { sleepQuality: patch.sleepQuality } : {}),
     };
     const r = readiness(answers, { sleepTargetH });
-    await db.checkins.put({ ...ck, answers, score: r.score, color: r.color, recommendation: r.message });
+    await db.checkins.put({
+      ...ck,
+      answers,
+      score: r.score,
+      color: r.color,
+      recommendation: r.message,
+      sleepAssumed: undefined,
+    });
+  });
+}
+
+/**
+ * Check-in de un toque: "Bien" es un día normal (NORMAL_DAY) con el sueño y el sparring que ya
+ * registraste. Si hoy ya hay check-in no lo toca. Devuelve lo que guardó, para poder deshacerlo.
+ */
+export async function saveQuickCheckin(date: DayKey, sleepTargetH: number): Promise<Checkin | undefined> {
+  return db.transaction('rw', db.dailyLogs, db.checkins, db.kickboxing, async () => {
+    if (await db.checkins.get(date)) return undefined;
+    const daily = await db.dailyLogs.get(date);
+    const yesterday = await db.kickboxing.where('date').equals(addDays(date, -1)).toArray();
+    const answers = {
+      ...NORMAL_DAY,
+      sleepH: daily?.sleepH ?? sleepTargetH,
+      sleepQuality: daily?.sleepQuality ?? NORMAL_DAY.sleepQuality,
+      hardSparringYesterday: yesterday.some((k) => k.hardSparring),
+    };
+    const r = readiness(answers, { sleepTargetH });
+    const row: Checkin = {
+      date,
+      answers,
+      score: r.score,
+      color: r.color,
+      recommendation: r.message,
+      ts: Date.now(),
+      quick: true,
+      sleepAssumed: daily?.sleepH === undefined || undefined,
+    };
+    await db.checkins.put(row);
+    return row;
+  });
+}
+
+/** Deshace el check-in de un toque, solo si sigue siendo el mismo. */
+export async function undoQuickCheckin(row: Checkin) {
+  await db.transaction('rw', db.checkins, async () => {
+    const cur = await db.checkins.get(row.date);
+    if (cur?.quick && cur.ts === row.ts) await db.checkins.delete(row.date);
   });
 }
 
@@ -81,18 +133,27 @@ export async function patchDaily(date: DayKey, patch: Partial<DailyLog>) {
   });
 }
 
-export async function addWater(date: DayKey, ml: number) {
-  await db.transaction('rw', db.dailyLogs, async () => {
+/** Suma agua y devuelve su marca de tiempo, para poder deshacer justo ese toque. */
+export async function addWater(date: DayKey, ml: number): Promise<number> {
+  return db.transaction('rw', db.dailyLogs, async () => {
     const cur = (await db.dailyLogs.get(date)) ?? { date };
-    await db.dailyLogs.put({ ...cur, waterEvents: [...(cur.waterEvents ?? []), { ts: Date.now(), ml }] });
+    const events = cur.waterEvents ?? [];
+    const ts = Math.max(Date.now(), ...events.map((e) => e.ts + 1));
+    await db.dailyLogs.put({ ...cur, waterEvents: [...events, { ts, ml }] });
+    return ts;
   });
 }
 
-export async function undoWater(date: DayKey) {
+/** Quita un registro de agua: el de `ts` o, sin ts, el último. */
+export async function undoWater(date: DayKey, ts?: number) {
   await db.transaction('rw', db.dailyLogs, async () => {
     const cur = await db.dailyLogs.get(date);
     if (!cur?.waterEvents?.length) return;
-    await db.dailyLogs.put({ ...cur, waterEvents: cur.waterEvents.slice(0, -1) });
+    await db.dailyLogs.put({
+      ...cur,
+      waterEvents:
+        ts === undefined ? cur.waterEvents.slice(0, -1) : cur.waterEvents.filter((e) => e.ts !== ts),
+    });
   });
 }
 
@@ -143,10 +204,10 @@ export function uniqueFoods<T extends { id?: number; source?: string; templateId
     });
 }
 
-export async function logFood(date: DayKey, foodId: number, qty = 1) {
+export async function logFood(date: DayKey, foodId: number, qty = 1): Promise<number | undefined> {
   const f = await db.foods.get(foodId);
-  if (!f) return;
-  await db.foodEntries.add({
+  if (!f) return undefined;
+  return db.foodEntries.add({
     date,
     ts: Date.now(),
     foodId,
@@ -219,7 +280,11 @@ export async function trendOn(date: DayKey, fallback: number): Promise<number> {
 /* ---------- Sesiones ---------- */
 
 export async function activeSession(): Promise<Session | undefined> {
-  return db.sessions.where('status').anyOf('active', 'paused').last();
+  const open = await db.sessions.where('status').anyOf('active', 'paused').toArray();
+  // La que está en curso va antes que una en pausa, y la más reciente antes que una olvidada.
+  return open.sort(
+    (a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.startedAt - a.startedAt,
+  )[0];
 }
 
 export async function startSession(
@@ -324,45 +389,93 @@ export function setE1rm(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'bodyweightKg'>)
   return e1rm(load, s.reps ?? 0, s.rir ?? 0);
 }
 
-export async function saveSet(set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number }) {
-  if (!set.cycleId) {
-    // Al corregir una serie se conserva su ciclo y su origen (antes se perdían y pasaba al ciclo 2).
-    const prev = set.id ? await db.sets.get(set.id) : undefined;
-    const s = prev?.cycleId ? undefined : await db.sessions.get(set.sessionId);
-    set = {
-      ...set,
-      cycleId: prev?.cycleId ?? (s ? cycleOf(s) : C2),
-      source: set.source ?? prev?.source ?? 'registrado',
-    };
-  }
-  // Sin equipo: el kg es el de la mochila, no una carga de gimnasio; un 1RM estimado no tendría sentido.
-  const e = set.cycleId === SE ? null : setE1rm(set);
-  if (set.id) {
-    await db.sets.put({ ...set, id: set.id, e1rm: e });
-    return set.id;
-  }
-  return db.sets.add({ ...set, e1rm: e });
+/**
+ * Guarda una serie. Cada lugar de la sesión (ejercicio y número de serie) tiene una sola: dos toques
+ * seguidos llegan antes de que la pantalla se entere del primero, y sin esto la serie quedaba repetida.
+ * Con keepExisting (el toque de «como planeada») gana la que ya está: puede tener el peso real.
+ */
+export async function saveSet(
+  set: Omit<SetLog, 'id' | 'e1rm'> & { id?: number },
+  { keepExisting = false }: { keepExisting?: boolean } = {},
+): Promise<number> {
+  return db.transaction('rw', [db.sets, db.sessions], async () => {
+    // toArray y no un filtro de Dexie: el filtro lee fila por fila y en WebKit más que duplicaba la espera.
+    const prev = set.id
+      ? await db.sets.get(set.id)
+      : (await db.sets.where('sessionId').equals(set.sessionId).toArray()).find(
+          (x) => x.rowIndex === set.rowIndex && x.setIndex === set.setIndex,
+        );
+    if (prev && !set.id) {
+      if (keepExisting) return prev.id!;
+      set = { ...set, id: prev.id, ts: prev.ts };
+    }
+    if (!set.cycleId) {
+      // Al corregir una serie se conserva su ciclo y su origen (antes se perdían y pasaba al ciclo 2).
+      const s = prev?.cycleId ? undefined : await db.sessions.get(set.sessionId);
+      set = {
+        ...set,
+        cycleId: prev?.cycleId ?? (s ? cycleOf(s) : C2),
+        source: set.source ?? prev?.source ?? 'registrado',
+      };
+    }
+    // Sin equipo: el kg es el de la mochila, no una carga de gimnasio; un 1RM estimado no tendría sentido.
+    const e = set.cycleId === SE ? null : setE1rm(set);
+    if (set.id) {
+      await db.sets.put({ ...set, id: set.id, e1rm: e });
+      return set.id;
+    }
+    return db.sets.add({ ...set, e1rm: e });
+  });
 }
 
-/** Última carga usada en un ejercicio (para pre-llenar accesorios). Respeta sugerencias aceptadas. */
-export async function lastLoadFor(exerciseId: string): Promise<number | undefined> {
-  const sets = await db.sets.where('exerciseId').equals(exerciseId).sortBy('ts');
+/**
+ * Última carga usada en un ejercicio (para pre-llenar accesorios). Respeta las sugerencias aceptadas:
+ * con `week` (del ciclo 2), solo desde la semana en que empiezan. Lo estimado no cuenta.
+ */
+export async function lastLoadFor(exerciseId: string, week?: number): Promise<number | undefined> {
+  const sets = (await db.sets.where('exerciseId').equals(exerciseId).sortBy('ts')).filter(isReal);
   const last = [...sets].reverse().find((s) => s.kg);
   const adjs = (await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray()).filter(
-    (a) => a.absoluteKg,
+    (a) => a.absoluteKg && (week === undefined || a.fromWeek <= week),
   );
   const lastAdj = adjs.sort((a, b) => b.createdAt - a.createdAt)[0];
-  if (lastAdj && (!last || lastAdj.createdAt > last.ts)) return lastAdj.absoluteKg;
+  const before = last && cycleOf(last) === C2 && last.week < (lastAdj?.fromWeek ?? 0);
+  if (lastAdj && (!last || before || lastAdj.createdAt > last.ts)) return lastAdj.absoluteKg;
   return last?.kg ?? undefined;
+}
+
+/** Más de una hora sin anotar series: la sesión se quedó abierta y ya habías terminado. */
+export const IDLE_MS = 60 * 60_000;
+
+/**
+ * Minutos de una sesión sin las pausas. Si quedó abierta, cuenta hasta la última serie: la duración
+ * multiplica la carga, y una noche entera la dañaría por semanas. Sin series y muy larga, no se sabe.
+ */
+export function sessionMinutes(
+  s: Pick<Session, 'startedAt' | 'pausedMs'>,
+  endedAt: number,
+  setTimes: number[],
+): number | undefined {
+  const active = endedAt - s.startedAt - (s.pausedMs ?? 0);
+  const last = Math.max(...setTimes, s.startedAt);
+  const idle = endedAt - last - (s.pausedMs ?? 0);
+  if (idle <= IDLE_MS) return Math.max(1, Math.round(active / 60_000));
+  return setTimes.length ? Math.max(1, Math.round((last - s.startedAt) / 60_000)) : undefined;
 }
 
 /** Cierra la sesión: guarda RPE, evalúa reglas y crea sugerencias. */
 export async function finishSession(program: Program, sessionId: number, rpe: number, notes?: string) {
-  const s = await db.sessions.get(sessionId);
-  if (!s) return [];
   const endedAt = Date.now();
-  const durationMin = Math.max(1, Math.round((endedAt - s.startedAt - (s.pausedMs ?? 0)) / 60000));
-  await db.sessions.update(sessionId, { status: 'done', endedAt, rpe, notes, durationMin });
+  // En una transacción: un doble toque no la cierra dos veces ni repite sugerencias.
+  const s = await db.transaction('rw', [db.sessions, db.sets], async () => {
+    const cur = await db.sessions.get(sessionId);
+    if (!cur || cur.status === 'done') return undefined;
+    const times = (await db.sets.where('sessionId').equals(sessionId).toArray()).map((x) => x.ts);
+    const durationMin = sessionMinutes(cur, endedAt, times);
+    await db.sessions.update(sessionId, { status: 'done', endedAt, rpe, notes, durationMin });
+    return cur;
+  });
+  if (!s) return [];
   // Las reglas de progresión son del ciclo 2: una sesión del ciclo 1 no genera sugerencias.
   if (cycleOf(s) !== C2) return [];
 
@@ -402,9 +515,15 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     }
     prevSetsCache.set(exId, found);
   }
+  const now = Date.now();
+  const settings = await getSettings();
+  const past = await db.suggestions.toArray();
+  // Si ya dijiste dos veces que no a subir un ejercicio, no insiste (ver domain/followup.ts).
+  const paused = pausedRaises(past, now, settings?.raisesResumed);
   const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) =>
     prevSetsCache.get(id),
-  );
+  ).filter((d) => !(isRaise(d.kind) && d.exerciseId && paused.has(d.exerciseId)));
+  drafts.push(...(await rollbacks(program, s, sets, past)));
 
   // Descarga anticipada
   const ratios = await recentPerformanceRatios(program, 2, s.date);
@@ -412,7 +531,6 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     await db.checkins.where('date').between(addDays(s.date, -1), s.date, true, true).sortBy('date')
   ).map((c) => c.color);
   const deloadReason = shouldSuggestDeload(ratios, colors.length === 2 ? colors : []);
-  const now = Date.now();
   const out: Suggestion[] = drafts.map((d) => ({ ...d, status: 'pendiente', sessionId, createdAt: now }));
   if (deloadReason && s.week < 8) {
     out.push({
@@ -432,6 +550,44 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   );
   if (fresh.length) await db.suggestions.bulkAdd(fresh);
   return fresh;
+}
+
+/** Accesorios que aceptaste subir y no salieron en esta sesión, la primera con esa carga. */
+async function rollbacks(
+  program: Program,
+  session: Session,
+  sets: SetLog[],
+  past: Suggestion[],
+): Promise<SuggestionDraft[]> {
+  if (isDeload(program, session.week)) return [];
+  const ids = new Set(sets.map((x) => x.exerciseId));
+  const asked = past.filter(
+    (p) => p.kind === 'accessory' && p.status === 'aceptada' && p.exerciseId && ids.has(p.exerciseId),
+  );
+  if (!asked.length) return [];
+  const real = followSets(await db.sets.toArray(), await db.sessions.toArray());
+  const out: SuggestionDraft[] = [];
+  for (const p of asked) {
+    const o = outcomeOf(p, real);
+    const nxt = nextRow(program, [], session.week, p.exerciseId!, 'straight');
+    if (!o || o.sessionId !== session.id || !nxt || out.some((d) => d.exerciseId === p.exerciseId)) continue;
+    // La carga con la que salió la sugerencia: la de la sesión que la generó.
+    const before = Math.max(
+      0,
+      ...real
+        .filter((x) => x.sessionId === p.sessionId && x.exerciseId === p.exerciseId)
+        .map((x) => x.kg ?? 0),
+    );
+    const d = rollbackDraft(
+      p,
+      o,
+      program.exercises[p.exerciseId!]?.name ?? p.exerciseId!,
+      before || undefined,
+      nxt.week,
+    );
+    if (d) out.push({ ...d, day: nxt.day });
+  }
+  return out;
 }
 
 /** Ratio e1RM real / planeado del top set de básicos en las últimas sesiones (más reciente al final). */
@@ -480,50 +636,60 @@ export async function sessionRatio(
 
 /* ---------- Sugerencias y ajustes ---------- */
 
+const SUGGESTION_TABLES = [db.suggestions, db.loadAdjustments, db.calendarAdjustments, db.settings];
+
+/** Acepta una sugerencia. En una transacción: un doble toque no suma la carga dos veces. */
 export async function acceptSuggestion(program: Program, id: number) {
-  const s = await db.suggestions.get(id);
-  if (!s || s.status !== 'pendiente') return;
-  const patch: Partial<Suggestion> = { status: 'aceptada', resolvedAt: Date.now() };
-  if (s.kind === 'deload') {
-    const settings = await getSettings();
-    const calAdjs = await db.calendarAdjustments.toArray();
-    const cfg = calendarConfig(settings!, program, calAdjs);
-    // Inserta la descarga el próximo lunes
-    const today = dayKey();
-    const tl = buildTimeline(cfg);
-    const nextMonday = tl.map((t) => t.monday).find((m) => m > today) ?? addDays(today, 7);
-    patch.calendarAdjustmentId = await db.calendarAdjustments.add({
-      kind: 'deload',
-      monday: nextMonday,
-      createdAt: Date.now(),
-      note: s.detail,
-    });
-  } else if (s.adjustment) {
-    patch.loadAdjustmentId = await db.loadAdjustments.add({
-      ...s.adjustment,
-      reason: s.text,
-      createdAt: Date.now(),
-      suggestionId: id,
-    });
-  }
-  await db.suggestions.update(id, patch);
-  void program;
+  await db.transaction('rw', SUGGESTION_TABLES, async () => {
+    const s = await db.suggestions.get(id);
+    if (!s || s.status !== 'pendiente') return;
+    const patch: Partial<Suggestion> = { status: 'aceptada', resolvedAt: Date.now() };
+    if (s.kind === 'deload') {
+      const settings = await getSettings();
+      const calAdjs = await db.calendarAdjustments.toArray();
+      const cfg = calendarConfig(settings!, program, calAdjs);
+      // Inserta la descarga el próximo lunes
+      const today = dayKey();
+      const tl = buildTimeline(cfg);
+      const nextMonday = tl.map((t) => t.monday).find((m) => m > today) ?? addDays(today, 7);
+      patch.calendarAdjustmentId = await db.calendarAdjustments.add({
+        kind: 'deload',
+        monday: nextMonday,
+        createdAt: Date.now(),
+        note: s.detail,
+      });
+    } else if (s.adjustment) {
+      patch.loadAdjustmentId = await db.loadAdjustments.add({
+        ...s.adjustment,
+        reason: s.text,
+        createdAt: Date.now(),
+        suggestionId: id,
+      });
+    }
+    await db.suggestions.update(id, patch);
+  });
 }
 
 export async function ignoreSuggestion(id: number) {
-  await db.suggestions.update(id, { status: 'ignorada', resolvedAt: Date.now() });
+  await db.transaction('rw', db.suggestions, async () => {
+    const s = await db.suggestions.get(id);
+    if (s?.status === 'pendiente')
+      await db.suggestions.update(id, { status: 'ignorada', resolvedAt: Date.now() });
+  });
 }
 
 export async function undoSuggestion(id: number) {
-  const s = await db.suggestions.get(id);
-  if (!s) return;
-  if (s.loadAdjustmentId) await db.loadAdjustments.delete(s.loadAdjustmentId);
-  if (s.calendarAdjustmentId) await db.calendarAdjustments.delete(s.calendarAdjustmentId);
-  await db.suggestions.update(id, {
-    status: 'pendiente',
-    resolvedAt: undefined,
-    loadAdjustmentId: undefined,
-    calendarAdjustmentId: undefined,
+  await db.transaction('rw', SUGGESTION_TABLES, async () => {
+    const s = await db.suggestions.get(id);
+    if (!s) return;
+    if (s.loadAdjustmentId) await db.loadAdjustments.delete(s.loadAdjustmentId);
+    if (s.calendarAdjustmentId) await db.calendarAdjustments.delete(s.calendarAdjustmentId);
+    await db.suggestions.update(id, {
+      status: 'pendiente',
+      resolvedAt: undefined,
+      loadAdjustmentId: undefined,
+      calendarAdjustmentId: undefined,
+    });
   });
 }
 

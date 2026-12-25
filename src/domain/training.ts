@@ -76,11 +76,16 @@ export function loadInWindow(entries: LoadEntry[], end: DayKey, days: number) {
     .reduce((a, e) => a + sRPE(e.minutes, e.rpe), 0);
 }
 
-/** ACWR = carga 7 d / (carga 28 d / 4). Null si no hay carga crónica. */
+/**
+ * ACWR = carga 7 d / (carga 28 d / 4). Null sin carga crónica o con menos de 3 semanas de registros:
+ * con una sola semana la cuenta daría 4 y parecería un aumento brusco.
+ */
 export function acwr(entries: LoadEntry[], end: DayKey) {
   const acute = loadInWindow(entries, end, 7);
   const chronic = loadInWindow(entries, end, 28) / 4;
-  if (!(chronic > 0)) return { acute, chronic, ratio: null as number | null };
+  const from = addDays(end, -20);
+  if (!(chronic > 0) || !entries.some((e) => e.date <= from))
+    return { acute, chronic, ratio: null as number | null };
   return { acute, chronic, ratio: acute / chronic };
 }
 
@@ -90,84 +95,6 @@ export function acwrZone(r: number | null): 'sin datos' | 'baja' | 'óptima' | '
   if (r <= 1.3) return 'óptima';
   if (r <= 1.5) return 'alta';
   return 'muy alta';
-}
-
-/* ---------- Insights (3.2-C) ---------- */
-
-export interface Pair {
-  x: number;
-  y: number;
-}
-
-export interface Insight {
-  id: string;
-  text: string;
-  n: number;
-  diffPct?: number;
-}
-
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
-/** Diferencia de promedios de `y` entre el grupo x ≥ umbral y x < umbral. Null si n < 6 o algún grupo < 3. */
-export function groupDiff(pairs: Pair[], threshold: number, minN = 6) {
-  if (pairs.length < minN) return null;
-  const hi = pairs.filter((p) => p.x >= threshold).map((p) => p.y);
-  const lo = pairs.filter((p) => p.x < threshold).map((p) => p.y);
-  if (hi.length < 3 || lo.length < 3) return null;
-  return { hi: mean(hi), lo: mean(lo), nHi: hi.length, nLo: lo.length, n: pairs.length };
-}
-
-/** Diferencias de menos de 1 % son ruido: se dicen como tal, sin dirección. */
-const SMALL = 1;
-const amount = (d: number, more: string, less: string) =>
-  Math.abs(d) < SMALL
-    ? `prácticamente igual (diferencia menor a ${SMALL} %)`
-    : `en promedio ${Math.abs(d).toFixed(1)} % ${d >= 0 ? more : less}`;
-
-export function sleepInsight(pairs: Pair[]): Insight | null {
-  const g = groupDiff(pairs, 7.5);
-  if (!g) return null;
-  const d = (g.hi - g.lo) * 100;
-  return {
-    id: 'sueño',
-    n: g.n,
-    diffPct: d,
-    text: `Cuando duermes 7.5 h o más, tu top set rinde ${amount(d, 'más', 'menos')} respecto al plan (n = ${g.n}).`,
-  };
-}
-
-export function readinessInsight(pairs: Pair[]): Insight | null {
-  const g = groupDiff(pairs, 75);
-  if (!g) return null;
-  const d = (g.hi - g.lo) * 100;
-  return {
-    id: 'readiness',
-    n: g.n,
-    diffPct: d,
-    text: `Con readiness verde (≥ 75), tu top set rinde ${amount(d, 'más', 'menos')} que con amarillo o rojo (n = ${g.n}).`,
-  };
-}
-
-export function sparringInsight(pairs: Pair[]): Insight | null {
-  const g = groupDiff(pairs, 0.5);
-  if (!g) return null;
-  const d = (g.lo - g.hi) * 100;
-  return {
-    id: 'sparring',
-    n: g.n,
-    diffPct: d,
-    text: `El día después de sparring fuerte tu top set rinde ${amount(d, 'menos', 'más')} (n = ${g.n}).`,
-  };
-}
-
-export function proteinInsight(pairs: Pair[], threshold = 150): Insight | null {
-  const g = groupDiff(pairs, threshold);
-  if (!g) return null;
-  return {
-    id: 'proteína',
-    n: g.n,
-    text: `Las semanas con proteína promedio ≥ ${threshold} g subiste ${g.hi.toFixed(2)} kg/sem; por debajo, ${g.lo.toFixed(2)} kg/sem (n = ${g.n} semanas).`,
-  };
 }
 
 /* ---------- Utilidades ---------- */

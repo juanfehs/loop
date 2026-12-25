@@ -76,6 +76,12 @@ export function formatDayShort(key: DayKey): string {
   return `${WEEKDAYS[isoWeekday(key) - 1]} ${d} ${MONTHS[m - 1]}`;
 }
 
+/** "15 feb" */
+export function formatDayMonth(key: DayKey): string {
+  const { m, d } = parseKey(key);
+  return `${d} ${MONTHS[m - 1]}`;
+}
+
 /** "15 feb 2027" */
 export function formatDate(key: DayKey): string {
   const { y, m, d } = parseKey(key);
@@ -103,6 +109,13 @@ export function parseNum(s: string): number {
   if (t === '') return NaN;
   return Number(t);
 }
+
+/** ¿Un número escrito a mano es creíble? Un dedo de más no debe dañar las cuentas de semanas. */
+export const inRange = (n: number, min: number, max: number) => n >= min && n <= max;
+
+/** Fecha de inicio de ciclo creíble: hasta un año y medio antes o después de hoy. */
+export const validStart = (d: string, today: DayKey = dayKey()) =>
+  isValidKey(d) && Math.abs(diffDays(today, d)) <= 548;
 
 export function fmtKg(n: number | undefined | null, digits = 1): string {
   if (n === undefined || n === null || Number.isNaN(n)) return '–';

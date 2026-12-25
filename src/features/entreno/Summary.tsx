@@ -8,7 +8,7 @@ import { cycleOf, SE, sourceOf } from '../../data/sources';
 import { formatDate, fmtKg } from '../../domain/dates';
 import { dayName, effectiveRows } from '../../domain/program';
 import { Icon, Page } from '../../ui/ui';
-import { SuggestionsCard } from './Suggestions';
+import { SuggestionsCard, TriedToday } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
 import { DeleteSessionSheet, SetsDone } from './SessionEdit';
 
@@ -123,7 +123,7 @@ export function Summary({ session }: { session: Session }) {
 
         {mains.length > 0 && (
           <section className="card">
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted">e1RM de hoy</h2>
+            <h2 className="mb-2 text-sm font-bold text-muted">e1RM de hoy</h2>
             <ul className="num space-y-1 text-sm">
               {mains.map((id) => {
                 const best = sets
@@ -146,10 +146,11 @@ export function Summary({ session }: { session: Session }) {
         )}
 
         <section className="card space-y-2" aria-label="Lo que hiciste">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Lo que hiciste</h2>
+          <h2 className="text-sm font-bold text-muted">Lo que hiciste</h2>
           <SetsDone sets={sets} rows={rows} />
         </section>
 
+        <TriedToday sessionId={session.id!} />
         <SuggestionsCard sessionId={session.id} />
         {session.notes && <p className="card text-sm">{session.notes}</p>}
         <Link to="/" className="btn-primary w-full">

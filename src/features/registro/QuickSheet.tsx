@@ -13,18 +13,19 @@ import {
   undoWater,
   uniqueFoods,
 } from '../../data/repo';
-import { addDays, parseNum, type DayKey } from '../../domain/dates';
+import { addDays, inRange, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
 import { CHECKIN_ANCHORS } from '../../domain/readiness';
 import { sRPE } from '../../domain/training';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
+import type { FormKind } from '../../domain/command';
+import { CommandInput } from './CommandInput';
 import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
 const Scanner = lazy(() => import('./Scanner'));
 
-export type QuickKind =
-  'agua' | 'comida' | 'peso' | 'grasa' | 'cintura' | 'brazo' | 'sueño' | 'creatina' | 'kickboxing';
+export type QuickKind = FormKind;
 
 const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: string }[] = [
   { k: 'agua', icon: 'drop', label: 'Agua' },
@@ -65,18 +66,20 @@ export function QuickSheet({
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
+  const [foodText, setFoodText] = useState('');
   const sport = useSport();
   const nav = useNavigate();
   const today = useToday();
   const handled = useRef<number | undefined>();
   useEffect(() => {
     if (open) setKind(initial);
+    else setFoodText('');
   }, [open, initial]);
   useEffect(() => {
     if (open && initial === 'agua' && ml && handled.current !== ml) {
       handled.current = ml;
-      void addWater(today, ml).then(() =>
-        toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today) }),
+      void addWater(today, ml).then((ts) =>
+        toast(`+${ml} ml de agua`, { label: 'Deshacer', run: () => void undoWater(today, ts) }),
       );
     }
     if (!open) handled.current = undefined;
@@ -89,11 +92,20 @@ export function QuickSheet({
       title={kind === 'kickboxing' ? `Clase de ${sport.lower}` : kind ? TITLES[kind] : 'Registrar'}
     >
       {!kind && (
-        <div className="grid grid-cols-3 gap-3">
+        <CommandInput
+          onOpen={(k, text) => {
+            setFoodText(text ?? '');
+            setKind(k);
+          }}
+          onDone={onClose}
+        />
+      )}
+      {!kind && (
+        <div className="mt-3 grid grid-cols-3 gap-1">
           {MENU.filter((m) => m.k !== 'kickboxing' || sport.on).map((m) => (
             <button
               key={m.k}
-              className="flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl bg-surface text-sm font-semibold"
+              className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"
               onClick={() => {
                 if (m.k === 'checkin') {
                   onClose();
@@ -104,7 +116,7 @@ export function QuickSheet({
                 } else setKind(m.k);
               }}
             >
-              <Icon name={m.icon} size={26} className="text-accent-text" />
+              <Icon name={m.icon} size={22} className="text-muted" />
               {m.k === 'kickboxing' ? sport.name : m.label}
             </button>
           ))}
@@ -118,7 +130,7 @@ export function QuickSheet({
             </button>
           )}
           {kind === 'agua' && <Water />}
-          {kind === 'comida' && <FoodPanel />}
+          {kind === 'comida' && <FoodPanel text={foodText} />}
           {kind === 'peso' && (
             <SimpleNumber field="weightKg" label="Peso" suffix="kg" min={30} max={250} onDone={onClose} />
           )}
@@ -150,8 +162,8 @@ function Water() {
   const bottle = useBottleMl();
   const [custom, setCustom] = useState('');
   const add = async (ml: number) => {
-    await addWater(today, ml);
-    toast(`+${ml} ml`, { label: 'Deshacer', run: () => void undoWater(today) });
+    const ts = await addWater(today, ml);
+    toast(`+${ml} ml`, { label: 'Deshacer', run: () => void undoWater(today, ts) });
   };
   return (
     <>
@@ -176,7 +188,9 @@ function Water() {
           className="btn-ghost"
           disabled={!(parseNum(custom) > 0)}
           onClick={() => {
-            void add(Math.round(parseNum(custom)));
+            const ml = Math.round(parseNum(custom));
+            if (!inRange(ml, 1, 5000)) return toast('Escribe entre 1 y 5000 ml');
+            void add(ml);
             setCustom('');
           }}
         >
@@ -224,8 +238,12 @@ function SimpleNumber({
   const save = async () => {
     const n = parseNum(v);
     if (!(n >= min && n <= max)) return toast('Valor no válido');
+    const before = daily?.[field];
     await patchDaily(today, { [field]: n });
-    toast(`${label}: ${n} ${suffix}`);
+    toast(`${label}: ${n} ${suffix}`, {
+      label: 'Deshacer',
+      run: () => void patchDaily(today, { [field]: before }),
+    });
     onDone();
   };
   return (
@@ -429,6 +447,8 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
         disabled={rpe === null || !(parseNum(min) > 0)}
         onClick={async () => {
           const m = parseNum(min);
+          if (!inRange(m, 1, 600)) return toast('Escribe una duración entre 1 y 600 minutos');
+          if (rounds && !inRange(parseNum(rounds), 0, 100)) return toast('Revisa las rondas');
           await db.kickboxing.add({
             date: today,
             minutes: m,
@@ -451,7 +471,7 @@ function Kickboxing({ onDone }: { onDone: () => void }) {
 
 /* ---------- Comida ---------- */
 
-function FoodPanel() {
+function FoodPanel({ text }: { text?: string }) {
   const today = useToday();
   const yesterday = addDays(today, -1);
   const [date, setDate] = useState<DayKey>(today);
@@ -476,15 +496,12 @@ function FoodPanel() {
     .filter((f): f is Food => !!f && f.source !== 'plantilla');
 
   const add = async (f: Food) => {
-    await logFood(date, f.id!);
+    const id = await logFood(date, f.id!);
     toast(
       `${f.name}: +${f.proteinG} g${showKcal && f.kcal !== undefined ? ` · ${Math.round(f.kcal)} kcal` : ''}`,
       {
         label: 'Deshacer',
-        run: async () => {
-          const last = await db.foodEntries.where('date').equals(date).last();
-          if (last?.id) await db.foodEntries.delete(last.id);
-        },
+        run: () => void (id && db.foodEntries.delete(id)),
       },
     );
   };
@@ -556,7 +573,7 @@ function FoodPanel() {
           </div>
           {tab === 'describir' && (
             <div className="space-y-4">
-              <DescribeFood date={date} />
+              <DescribeFood date={date} initialText={text} />
               <RepeatMeals date={date} />
               <FoodList title="Mis comidas" foods={templates} onAdd={add} />
               {favs.length > 0 && <FoodList title="Favoritos" foods={favs} onAdd={add} />}
@@ -612,7 +629,7 @@ function FoodList({ title, foods, onAdd }: { title: string; foods: Food[]; onAdd
   const showKcal = useShowKcal();
   return (
     <section>
-      <h3 className="mb-1 text-sm font-bold uppercase text-muted">{title}</h3>
+      <h3 className="mb-1 text-sm font-bold text-muted">{title}</h3>
       <ul className="space-y-2">
         {foods.map((f) => (
           <li key={f.id}>
@@ -719,7 +736,7 @@ function Library({ foods, onAdd }: { foods: Food[]; onAdd: (f: Food) => void }) 
             </button>
             <button
               className="btn-primary flex-1"
-              disabled={!(parseNum(k) >= 0) || k === ''}
+              disabled={!inRange(parseNum(k), 0, 5000)}
               onClick={async () => {
                 const n = await setFoodKcal(edit.id!, parseNum(k));
                 toast(n ? `Guardado · completé ${n} registros sin kcal` : 'Guardado');
@@ -765,7 +782,9 @@ function CreateFood({ onCreated }: { onCreated: () => void }) {
       </label>
       <button
         className="btn-primary w-full"
-        disabled={!name.trim() || !(parseNum(p) >= 0)}
+        disabled={
+          !name.trim() || !inRange(parseNum(p), 0, 300) || (k !== '' && !inRange(parseNum(k), 0, 5000))
+        }
         onClick={async () => {
           await db.foods.add({
             name: name.trim(),

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { dismissOverlays, onboard, importExampleHistory } from './helpers';
+import { dismissOverlays, onboard, importExampleHistory, showList } from './helpers';
 
 /**
  * iPhone 17 Pro (402×874, DPR 3) con la zona segura simulada (?sim=iphone17pro → 62/34 px + isla).
@@ -133,7 +133,8 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
     ['#/plan/sesion/1/A', 'plan-sesion'],
     ['#/plan/ciclo1', 'plan-ciclo1'],
     ['#/plan/ciclo1/17/C', 'plan-ciclo1-sesion'],
-    ['#/progreso', 'progreso-musculos'],
+    ['#/progreso', 'progreso'],
+    ['#/progreso?tab=musculos', 'progreso-musculos'],
     ['#/progreso?tab=fuerza', 'progreso-todo'],
     ['#/guia', 'guia'],
     ['#/guia/ciencia', 'guia-ciencia'],
@@ -169,11 +170,17 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
 
   // Entreno de hoy (viernes S17 del ciclo 1): modo sesión, temporizador y aviso de sesión en curso.
   await page.goto('./#/');
-  await page.getByRole('link', { name: 'Empezar entreno' }).click();
+  await page.getByRole('link', { name: /^Empezar Día C/ }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  problems.push(...(await check(page, 'sesion-calentamiento')));
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  problems.push(...(await check(page, 'sesion-serie')));
+  await page.getByRole('button', { name: 'Hecho' }).click();
+  problems.push(...(await check(page, 'sesion-descanso')));
+  await showList(page);
   problems.push(...(await check(page, 'sesion')));
   await page
-    .getByRole('button', { name: /^Registrar serie 1 como planeada/ })
+    .getByRole('button', { name: /como planeada$/ })
     .first()
     .click();
   problems.push(...(await check(page, 'sesion-temporizador')));

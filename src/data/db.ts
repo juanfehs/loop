@@ -54,6 +54,8 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   barLb?: number;
   /** Discos en lb que hay en tu gimnasio (sin valor = 45, 35, 25, 10, 5 y 2.5). */
   platesLb?: number[];
+  /** Ejercicio → desde cuándo volver a sugerir subidas (después de haberlas pausado con dos "no"). */
+  raisesResumed?: Record<string, number>;
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;
@@ -213,6 +215,10 @@ export interface Checkin extends Demo, Pick<Stamped, 'updatedAt'> {
   color: ReadinessColor;
   recommendation: string;
   ts: number;
+  /** Hecho con un toque ("Bien"): las respuestas son las de un día normal. */
+  quick?: boolean;
+  /** Sin sueño registrado: las horas son la meta del programa. Cuentan para el puntaje, no como sueño. */
+  sleepAssumed?: boolean;
 }
 
 export interface KickboxingLog extends Demo, Stamped {

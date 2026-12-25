@@ -27,6 +27,16 @@ function mulberry32(seed: number) {
   };
 }
 
+/** Horas ficticias de acostarse y levantarse que cuadran con lo dormido. */
+function bedAndWake(sleepH: number, r: number) {
+  const hhmm = (min: number) => {
+    const t = ((Math.round(min) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+  };
+  const wake = 6 * 60 + 30 + Math.round((r - 0.5) * 6) * 10;
+  return { bedTime: hhmm(wake - sleepH * 60), wakeTime: hhmm(wake) };
+}
+
 export async function hasRealData() {
   for (const t of TABLES) {
     if (t === 'settings' || t === 'backups' || t === 'files') continue;
@@ -40,7 +50,7 @@ export async function hasRealData() {
 }
 
 /**
- * Genera 6 semanas ficticias que terminan ayer: peso subiendo ~0.12 kg/semana con ruido,
+ * Genera 6 semanas ficticias y los días de esta hasta ayer: peso subiendo ~0.12 kg/semana con ruido,
  * sesiones con RIR variados, algunas noches cortas y proteína entre 130 y 175 g.
  * Todo queda marcado con demo: 1. No pisa días que ya tengan registros reales.
  */
@@ -48,6 +58,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
   await takeCopy('demo', { photos: false });
   const rnd = mulberry32(42);
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
+  const clock = mulberry32(7);
   const start = addDays(mondayOf(today), -42);
   const startKg = program.athlete.startWeightKg;
   const existingDaily = new Set(await db.dailyLogs.toCollection().primaryKeys());
@@ -58,7 +69,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
   const kick: KickboxingLog[] = [];
   let hardYesterday = false;
 
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 49; i++) {
     const date: DayKey = addDays(start, i);
     if (date >= today) break;
     const wd = isoWeekday(date);
@@ -69,6 +80,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
       const d: DailyLog = {
         date,
         demo: 1,
+        ...bedAndWake(sleepH, clock()),
         sleepH,
         sleepQuality: shortNight ? pick([2, 3]) : pick([3, 4, 4, 5]),
         creatine: rnd() < 0.9,
@@ -139,7 +151,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
       await db.checkins.bulkAdd(checkins);
       await db.foodEntries.bulkAdd(food);
       await db.kickboxing.bulkAdd(kick);
-      for (let w = 0; w < 6; w++) {
+      for (let w = 0; w < 7; w++) {
         const monday = addDays(start, w * 7);
         const week = w + 1;
         for (const [off, day] of [
@@ -164,7 +176,7 @@ export async function loadDemo(program: Program, today = dayKey()) {
             rpe: pick([6, 7, 7, 8, 8, 9]),
             readiness: ch?.score,
           });
-          const bw = daily.find((d) => d.date <= date && d.weightKg)?.weightKg ?? startKg;
+          const bw = daily.filter((d) => d.date <= date && d.weightKg).pop()?.weightKg ?? startKg;
           const sets: SetLog[] = [];
           for (const r of effectiveRows(program, week, day, [])) {
             const reps = r.repsMin ?? repsLow(r.reps);

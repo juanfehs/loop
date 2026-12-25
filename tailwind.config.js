@@ -11,6 +11,7 @@ export default {
       colors: {
         navy: '#13233F',
         ink: 'rgb(var(--c-bg) / <alpha-value>)',
+        card: 'var(--card)',
         surface: 'var(--surface)',
         raised: 'var(--raised)',
         line: 'var(--line)',
@@ -24,10 +25,13 @@ export default {
         b2: '#C4622D',
         b3: '#2F8F83',
         b4: '#D4A72C',
+        data: 'rgb(var(--c-data) / <alpha-value>)',
         ok: 'rgb(var(--c-ok) / <alpha-value>)',
         warn: 'rgb(var(--c-warn) / <alpha-value>)',
         bad: 'rgb(var(--c-bad) / <alpha-value>)',
       },
+      // Nada por debajo de 14 px: se lee de pie, con prisa y con el teléfono en el piso.
+      fontSize: { xs: ['14px', '19px'], sm: ['15px', '21px'] },
       fontFamily: {
         // En iPhone y Mac se ve con SF Pro (la fuente del sistema de Apple); Inter queda de respaldo.
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter Variable"', 'system-ui', 'sans-serif'],

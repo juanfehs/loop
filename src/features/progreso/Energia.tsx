@@ -19,7 +19,12 @@ export function EnergySection() {
     if (!m || m.series.length < 2) return null;
     const s = m.series;
     const series: ChartSeries[] = [
-      { label: 'Gasto aprendido', color: '#E07A45', values: s.map((p) => Math.round(p.tdee)), width: 3 },
+      {
+        label: 'Gasto aprendido',
+        color: 'rgb(var(--c-data))',
+        values: s.map((p) => Math.round(p.tdee)),
+        width: 3,
+      },
       {
         label: '+1 desv.',
         color: '#94A3B8',
@@ -36,7 +41,7 @@ export function EnergySection() {
       },
       {
         label: 'Comiste (días completos)',
-        color: '#0A84FF',
+        color: 'rgb(var(--c-fg))',
         values: s.map((p) => p.intakeKcal ?? null),
         points: true,
         line: false,
@@ -94,7 +99,7 @@ export function EnergySection() {
         {m.intakeDays < 14 &&
           ' Con menos de 2 semanas de días completos, la meta es casi la estimación inicial: tómala como punto de partida.'}
       </p>
-      {chart && <LineChart x={chart.x} series={chart.series} yLabel="kcal" height={200} />}
+      {chart && <LineChart x={chart.x} series={chart.series} height={200} />}
     </Section>
   );
 }

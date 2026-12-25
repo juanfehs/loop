@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../data/db';
-import { parseNum } from '../../domain/dates';
+import { inRange, parseNum } from '../../domain/dates';
 import { NumberInput, toast } from '../../ui/ui';
 
 interface OffProduct {
@@ -195,7 +195,7 @@ export default function Scanner({ onDone }: { onDone: () => void }) {
             className="btn-primary w-full"
             onClick={async () => {
               const g = parseNum(grams);
-              if (!(g > 0)) return;
+              if (!inRange(g, 1, 2000)) return toast('Escribe entre 1 y 2000 g');
               await db.foods.add({
                 name: product.name,
                 portion: `${g} g`,

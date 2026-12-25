@@ -2,7 +2,156 @@
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [SemVer](https://semver.org/). UI strings are quoted in Spanish, as they appear in the app.
 
-## [0.17.0] - Unreleased
+## [Unreleased]
+
+## [0.22.0] - 2026-12-25
+
+Loads that adjust during the workout, and suggestions that learn from what happened.
+
+### Added
+
+- **The load of the next set.** If a set was harder or easier than planned, the rest screen proposes a load for the next one and says why. It also works from the top set to the backoffs, and in the list. Nothing changes unless you tap "Usar".
+- **"Lo que te sugerí"** in Análisis → Tu plan: which accepted suggestions worked, in the first workout with that load. The workout summary shows the ones you tried that day.
+- **An accessory increase that did not work** proposes going back to the previous load.
+- **Two "no" in a row** to raising an exercise stop that suggestion for 4 weeks. "Reactivar" brings it back.
+- The Guide explains the rules, with sources.
+
+### Fixed
+
+- "Sigue:" during the rest showed the load of the plan even if you were using another one.
+- Suggestions without an answer whose week had already passed kept showing up, and accepting them did nothing.
+
+## [0.21.0] - 2026-12-24
+
+A search for bugs: tests that try to break the app, every screen in four situations, and thousands of random taps.
+
+### Fixed
+
+- **After a very hard week 7, accepting the suggestion raised the deload**: up to +20 kg in the squat, in the week that should be light. No suggestion changes the deload week anymore; it moves to the week after.
+- **Finishing the deload as planned suggested raising almost everything**, because it is easy on purpose. It suggests nothing now.
+- An easy top set in week 7 gave two increases for the same exercise.
+- **Accepting a suggestion with a double tap added the load twice.**
+- **A workout left open counted the whole night**: 14 hours of training load. It now counts up to your last set.
+- **Moving a session onto a day with another session made that one disappear from the plan**, and moving it twice left it on two days.
+- **The home screen never showed your other sport as the plan of the day**, because of a condition that was always false.
+- With an old paused workout, "Continuar" opened that one instead of the one in progress.
+- The load proposed for an accessory could come from an estimated set, and an accepted increase was lost if there was a deload in between.
+- The weight rate said "0" after weeks without weighing yourself. It now needs 4 weigh-ins and a recent one, and otherwise says that weigh-ins are missing.
+- After a call or a locked screen, the rest timer could stay silent on iPhone.
+- "Deshacer" for water and food removes exactly that entry.
+- A link to a workout that does not exist left you without a way back.
+- The example data reaches yesterday, so "Tu semana" is complete.
+
+### Added
+
+- Finishing a workout without any set offers to discard it.
+- "Deshacer" after writing your weight, waist or arm.
+- Moving a session warns when the day is taken or next to another gym day.
+- The quick bar understands "litro y medio de agua", "dormí siete horas", "78,4 kg", "brazo 36" and "entrenar".
+
+### Changed
+
+- Typed values have sensible limits: a class of 99999 minutes or a cycle that starts in 1998 are not saved.
+- Tabs and small links are 44 px tall, easier to touch.
+- Texts use the name of your sport instead of always "Kickboxing".
+- "no llegas" is now "sin fecha a este ritmo".
+
+### Tests
+
+- Each bug has a test that failed before the fix. Every week of the program is checked with four levels of effort: no suggestion touches the deload.
+
+## [0.20.0] - 2026-12-24
+
+The body is now in 3D.
+
+### Added
+
+- **A 3D body with real anatomy** in Músculos, Progreso, Hoy and the weekly stimulus: each muscle has its shape and its color, under glass-like skin. Turn it with a finger, or with the button to see the other side.
+- **A preview of the muscle you touch**: it lights up under the finger and its number appears at the top. When you let go, the camera flies to it, and "Ver detalle" opens everything else.
+- In the detail of a muscle, the camera goes from the whole body to that muscle.
+
+### Changed
+
+- The flat drawing stays as a fallback for phones that cannot show 3D.
+- The body works offline: it is one file of 342 KB, saved with the app.
+
+### Tests
+
+- The file has all the muscles of the app, the size of a person and an angle for each muscle. In the browser: turning, touching a muscle, opening its detail, and the flat drawing without 3D.
+
+## [0.19.0] - 2026-12-24
+
+An analysis you can trust: it compares you with yourself, says how sure it is, and stays quiet when the data does not support an answer.
+
+### Added
+
+- **"Tu semana contra lo tuyo"**: sleep, readiness, soreness, stress, motivation, load, protein and water of the last 7 days against the range that is normal for you, worked out from your 6 previous weeks. What falls outside comes first. Progress shows the summary.
+- **"Qué te ayuda y qué te frena"**: compares your days with and without enough sleep, your usual bedtime, kickboxing, hard sparring, protein and water, for your strength and for how you wake up. Each one shows its margin of error, and what is still missing.
+- **Why a lift is not going up**: the analysis checks workouts, sleep, weight, protein, sets, effort and hard sparring for you, marks what is failing and suggests where to start.
+- **Sleep you are missing** in the last 7 days, and how much your bedtime moves.
+
+### Changed
+
+- **Analysis has three views**: "Tu semana", "Patrones" and "Tu plan", instead of one very long page.
+- What comes first depends on how much it matters: missing workouts, pain and sleep before creatine.
+- A change is shown in color only when it is larger than your normal variation.
+- Weight says its rate with a range, and says so when there are not enough weigh-ins to tell.
+
+### Fixed
+
+- **The analysis found patterns that were not there.** With simulated data without any relation, the old comparisons showed at least one "pattern" in 69-89% of cases; now it is 9%. With stable strength and 3 or 4 workouts, it said "subiendo" in about 35% of cases and "bajando" in about 20%; now each is about 6% or less. The price is waiting longer: at least 4 workouts of an exercise.
+- **Workouts without equipment did not count in the training load.** They do now, and the analysis says when a workout has no effort recorded.
+- In the first weeks the load ratio looked like a sudden increase. It now appears with 3 weeks of data.
+- The load no longer seems to drop every morning before training.
+
+### Tests
+
+- The statistics are checked against published values, and simulations keep the rate of false findings low on every run.
+
+## [0.18.0] - 2026-12-24
+
+A new look, with your training and your data in plain view. Also phase 1, part 2 of 3, the server for accounts, which the app does not use yet.
+
+### Added
+
+- **A new body map**, with real anatomy from the front and the back. It shows 4 weeks, this week or recovery, and tapping a muscle opens its detail: sets per week, frequency, closeness to failure and exercises. The workout on Today lights up the muscles it trains.
+- **Trends you can read**: sleep, readiness, protein, water, weight, strength and measurements each show their number, how much it changed and a chart for 7 days, 28 days or 6 months. Tap the chart to read one day or week. Days without records stay empty, never zero.
+- **Progress opens with your last 7 days** in three rings (readiness, sleep and load), the muscle map, your strength, and your main numbers against your own 28-day average.
+- **Your week on Today**: what you did, what is coming and today.
+- **"La última vez"** in each set of the workout: the best set of your last session with that exercise. A bar at the top shows how far along you are.
+
+- **One set at a time**: the workout shows the exercise, the load and one button, "Hecho". The same ring then counts the rest, and there you can say how many more reps you had left. "Lista" goes back to the full list, and Loop remembers which one you use.
+- **One-tap check-in**: "Bien" saves a normal day, and can be undone. "Algo va mal" opens the check-in with a normal day filled in, to change only what is different. Hours of sleep that were assumed never count in your sleep averages.
+- **"Registra o busca algo"**, inside the "+" button: write "un litro de agua", "dormí 7 h y media" or "sentadilla". It understands set phrases, on the device and without a connection. It always shows what it is going to save, and says so when it does not understand.
+- **Accounts server** (`supabase/`): tables and permissions, sync with conflicts resolved field by field, authorizations, devices, export and account deletion. By invitation only.
+- **Server** workflow: tests on a local Supabase in every pull request; on `main`, migrations wait for the owner's approval and for a recent backup.
+- [docs/server.md](docs/server.md): setup, daily use and what the app can rely on.
+
+### Changed
+
+- **New look**: cards on a darker background, large thin numbers and larger small text. Two colors, one job each: orange for what you can do now, ice blue for your data.
+- **Today shows the workout itself**: "Gimnasio" or "Sin equipo", day A, B or C, its first exercises and one button to start. Below, one tap each for water, protein and creatine; "Ver todo" opens the rest of the day.
+- **Plan** opens with this week, day by day, and a bar with the weeks of the cycle. The calendar, blocks, goals and accepted adjustments open below.
+- **Bottom bar with icons**: Hoy, Plan, "+", Progreso and Guía.
+
+### Tests
+
+- The commands of the text field, the order of the sets, the last session of an exercise, the one-tap check-in and the trends (periods, comparisons and empty days).
+- End to end: a workout set by set, including double taps, the text field, "Sin equipo" in plain view on Today, the muscle map and the charts. The accessibility check now covers the workout, the rest, the sheets on Today, more tabs of Progress and the light theme.
+- Permissions of every table and function, invitations, authorizations, conflicts, and three devices that edit at random and lose answers, 25 times.
+- The check for secrets in this repository also looks for Supabase keys and database addresses.
+
+## [0.17.1] - 2026-12-24
+
+### Fixed
+
+- **Two quick taps could save a set twice.** If the second tap arrived before the screen marked the set, Loop added another row, which counted twice in volume. Each set of a workout now has one row: tapping "como planeada" again changes nothing, and saving from the sheet corrects the set that is there. Sets that were already repeated are left as they are.
+
+### Tests
+
+- Unit and end-to-end tests for bursts of taps. The offline workout test now waits for each set and checks the exact number saved.
+
+## [0.17.0] - 2026-12-24
 
 Phase 1, part 1 of 3: the device gets ready for accounts. No network, and nothing changes for people without an account.
 

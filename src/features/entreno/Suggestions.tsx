@@ -1,8 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useProgram } from '../../app/context';
+import { useCalendar, useProgram, useToday } from '../../app/context';
 import { db, type Suggestion } from '../../data/db';
 import { acceptSuggestion, ignoreSuggestion, undoSuggestion } from '../../data/repo';
+import { weekOf } from '../../domain/calendar';
+import { isExpired } from '../../domain/followup';
+import { followUps } from '../../data/followup';
+import { outcomeText, ResultTag } from '../analisis/FollowUps';
 import { toast } from '../../ui/ui';
+
+/** Sugerencias sin responder que todavía cambian algo: si su semana ya pasó, no se ofrecen. */
+export function usePendingSuggestions(): Suggestion[] {
+  const cal = useCalendar();
+  const today = useToday();
+  const all = useLiveQuery(() => db.suggestions.where('status').equals('pendiente').toArray(), []) ?? [];
+  const ws = cal ? weekOf(today, cal.cfg, cal.timeline) : undefined;
+  const week = ws?.status === 'active' ? ws.week : undefined;
+  return all.filter((s) => !isExpired(s, week));
+}
 
 export function SuggestionItem({ s }: { s: Suggestion }) {
   const program = useProgram();
@@ -42,22 +56,44 @@ export function SuggestionItem({ s }: { s: Suggestion }) {
 }
 
 export function SuggestionsCard({ sessionId }: { sessionId?: number }) {
-  const list =
+  const pending = usePendingSuggestions();
+  const ofSession =
     useLiveQuery(
-      () =>
-        sessionId
-          ? db.suggestions.where('sessionId').equals(sessionId).toArray()
-          : db.suggestions.where('status').equals('pendiente').toArray(),
+      async () => (sessionId ? db.suggestions.where('sessionId').equals(sessionId).toArray() : []),
       [sessionId],
     ) ?? [];
+  const list = sessionId ? ofSession : pending;
   if (!list.length) return null;
   return (
     <section className="card space-y-2" aria-label="Sugerencias para la próxima semana">
-      <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Sugerencias</h2>
+      <h2 className="text-sm font-bold text-muted">Sugerencias</h2>
       <p className="text-xs text-muted">El plan es la fuente de verdad: nada cambia hasta que aceptes.</p>
       <ul className="space-y-2">
         {list.map((s) => (
           <SuggestionItem key={s.id} s={s} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** En el resumen: cómo salieron hoy las cargas que habías aceptado. */
+export function TriedToday({ sessionId }: { sessionId: number }) {
+  const res = useLiveQuery(followUps, []);
+  const mine = res?.list.filter((f) => f.outcome?.sessionId === sessionId) ?? [];
+  if (!mine.length) return null;
+  return (
+    <section className="card" aria-label="Lo que habías aceptado">
+      <h2 className="text-sm font-bold text-muted">Lo que habías aceptado</h2>
+      <ul className="divide-y divide-line">
+        {mine.map((f) => (
+          <li key={f.s.id} className="flex items-start gap-3 py-3 last:pb-0">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] leading-snug">{f.s.text}</span>
+              <span className="num block text-sm text-muted">{outcomeText(f.outcome!)}</span>
+            </span>
+            <ResultTag outcome={f.outcome} />
+          </li>
         ))}
       </ul>
     </section>

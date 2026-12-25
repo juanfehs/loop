@@ -23,6 +23,7 @@ const paths: Record<string, string> = {
   back: 'M15 18l-6-6 6-6',
   next: 'M9 18l6-6-6-6',
   video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  turn: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5',
   swap: 'M7 7h13l-3-3M17 17H4l3 3',
   camera: 'M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   glove: 'M7 21h9v-5l3-4V7a2 2 0 0 0-4 0V5a2 2 0 0 0-4 0 2 2 0 0 0-4 0v8l-2-2a2 2 0 0 0-3 3l5 5z',
@@ -44,6 +45,9 @@ const paths: Record<string, string> = {
   upload: 'M12 21V8M7 13l5-5 5 5M4 3h16',
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   photo: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h.01',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  trend: 'M3 17l6-6 4 4 8-9M15 6h6v6',
+  body: 'M12 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 9h12M12 9v6M12 15l-3 7M12 15l3 7',
   weights: 'M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8',
 };
 
@@ -93,25 +97,24 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Con una ref, un onClose nuevo en cada render no vuelve a robar el foco del campo en que escribes.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    (ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current)?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button
-        aria-label="Cerrar"
-        className="fade-in absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
+      <button aria-label="Cerrar" className="fade-in absolute inset-0 bg-black/60" onClick={onClose} />
       <div
         ref={ref}
         tabIndex={-1}
@@ -164,7 +167,7 @@ export function Ring({
   max,
   label,
   sub,
-  color = '#FF7A2F',
+  color = 'rgb(var(--c-accent))',
   size = 76,
 }: {
   value: number;
@@ -199,19 +202,61 @@ export function Ring({
           strokeLinecap="round"
           style={{
             transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)',
-            filter: `drop-shadow(0 0 6px ${color}66)`,
           }}
           strokeDasharray={`${c * p} ${c}`}
           strokeOpacity={p > 0 ? 1 : 0}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-        <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[13px] font-bold">
+        <text x="50%" y="54%" textAnchor="middle" className="num fill-fg text-[14px] font-semibold">
           {Math.round(p * 100)}%
         </text>
       </svg>
       <span className="text-xs font-semibold">{label}</span>
       <span className="num text-xs text-muted">{sub}</span>
     </div>
+  );
+}
+
+/** Anillo fino de progreso con algo en el centro. Decorativo: el dato va siempre escrito al lado. */
+export function MiniRing({
+  pct,
+  size,
+  stroke = 5,
+  color = 'rgb(var(--c-data))',
+  children,
+}: {
+  pct: number;
+  size: number;
+  stroke?: number;
+  color?: string;
+  children?: ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, pct));
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--raised)" strokeWidth={stroke} />
+        {p > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${c * p} ${c}`}
+            style={{ transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)' }}
+          />
+        )}
+      </svg>
+      <span className="relative flex flex-col items-center">{children}</span>
+    </span>
   );
 }
 
@@ -250,7 +295,7 @@ export function ChipScale({
           {o.sub ? (
             <>
               <span className="text-base leading-tight">{o.t}</span>{' '}
-              <span className="text-[10px] font-medium leading-tight opacity-80">{o.sub}</span>
+              <span className="text-[13px] font-medium leading-tight tracking-tight">{o.sub}</span>
             </>
           ) : (
             o.t
@@ -341,7 +386,7 @@ export function Toaster() {
   return (
     <div
       className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
-      style={{ bottom: 'calc(var(--sab) + 96px)' }}
+      style={{ bottom: 'calc(var(--sab) + 88px)' }}
       aria-live="polite"
     >
       {items.map((t) => (
@@ -367,6 +412,33 @@ export function Toaster() {
   );
 }
 
+/* ---------- Plegable ---------- */
+
+/** Lo que se consulta poco: una fila que se abre en su sitio. */
+export function Fold({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section>
+      <h2>
+        <button
+          className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left text-[17px]"
+          aria-expanded={open}
+          onClick={() => setOpen((x) => !x)}
+        >
+          <span className="flex-1">{title}</span>
+          {note && <span className="num text-sm text-muted">{note}</span>}
+          <Icon
+            name="next"
+            size={18}
+            className={`text-muted transition-transform ${open ? 'rotate-90' : ''}`}
+          />
+        </button>
+      </h2>
+      {open && <div className="px-4 pb-5">{children}</div>}
+    </section>
+  );
+}
+
 /* ---------- Varios ---------- */
 
 /** Sección agrupada estilo iOS: encabezado pequeño y contenido en una tarjeta de vidrio. */
@@ -385,7 +457,7 @@ export function Section({
   return (
     <section className="space-y-2">
       <div className="flex min-h-[28px] items-center justify-between">
-        <h2 className="eyebrow px-1 text-muted">{title}</h2>
+        <h2 className="metric-label px-1">{title}</h2>
         {right}
       </div>
       {plain ? children : <div className="card space-y-3">{children}</div>}
@@ -398,7 +470,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** true cuando el título grande ya pasó por debajo de la barra compacta. */
-function useCompactTitle() {
+function useCompactTitle(barHeight: number) {
   const ref = useRef<HTMLHeadingElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -409,7 +481,7 @@ function useCompactTitle() {
       if (!el) return;
       const chrome =
         parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chrome-h')) || 0;
-      setOn(el.getBoundingClientRect().bottom < chrome + 60);
+      setOn(el.getBoundingClientRect().bottom < chrome + barHeight);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(check);
@@ -420,7 +492,7 @@ function useCompactTitle() {
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [barHeight]);
   return { ref, on };
 }
 
@@ -435,14 +507,14 @@ export function Page({
   back?: () => void;
   right?: ReactNode;
 }) {
-  const compact = useCompactTitle();
   const hasButtons = !!back || !!right;
+  const compact = useCompactTitle(hasButtons ? 60 : 44);
   return (
-    <div className="pt-chrome mx-auto max-w-xl px-4 pb-32">
+    <div className="pt-chrome pb-nav mx-auto max-w-xl px-4">
       {/* Barra compacta (título pequeño centrado) que aparece al hacer scroll, como en iOS. */}
       <header
         className={`top-chrome sticky z-20 -mx-4 flex items-center gap-2 px-4 transition-colors duration-200 ${
-          hasButtons ? 'h-[60px]' : 'h-11'
+          hasButtons ? 'h-[60px]' : '-mb-6 h-11'
         } ${compact.on ? 'glass-bar border-b border-line' : ''}`}
       >
         {back ? (

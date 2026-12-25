@@ -6,6 +6,8 @@ import {
   W5_MONDAY,
   waitForServiceWorker,
   importExampleHistory,
+  logPlannedSets,
+  showList,
 } from './helpers';
 
 test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras recargar', async ({
@@ -22,8 +24,8 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('Semana 5', { exact: false }).first()).toBeVisible();
-  await page.getByRole('link', { name: 'Empezar entreno' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
 
   // Registrar una serie planeada toma 1 toque.
   const first = page.getByRole('button', { name: /^Registrar serie 1 como planeada/ }).first();
@@ -31,14 +33,7 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
   await expect(page.getByRole('button', { name: 'Serie 1 registrada' }).first()).toBeVisible();
 
   // Todas las demás series con un toque cada una.
-  const pending = page.getByRole('button', { name: /como planeada$/ });
-  for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
-    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
-    await pending
-      .first()
-      .dispatchEvent('click', undefined, { timeout: 2000 })
-      .catch(() => {});
-  await expect(pending).toHaveCount(0);
+  const left = await logPlannedSets(page);
 
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
   await page
@@ -66,7 +61,37 @@ test('completa offline la sesión del lunes de la semana 5 y sigue guardada tras
     return { sessions, sets: sets.length };
   });
   expect(saved.sessions).toEqual([expect.objectContaining({ week: 5, day: 'A', status: 'done', rpe: 8 })]);
-  expect(saved.sets).toBeGreaterThan(15);
+  expect(left).toBeGreaterThan(15);
+  expect(saved.sets).toBe(left + 1);
+});
+
+test('dos toques seguidos en una serie la guardan una sola vez', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/entreno/hoy');
+  await showList(page);
+  const pending = page.getByRole('button', { name: /como planeada$/ });
+  await expect(pending.first()).toBeVisible();
+  const total = await pending.count();
+  // Los dos toques llegan antes de que la pantalla marque la serie, como en un teléfono trabado.
+  await pending.first().evaluate((b: HTMLButtonElement) => {
+    b.click();
+    b.click();
+  });
+  await expect(pending).toHaveCount(total - 1);
+  await expect(page.getByText(new RegExp(`(^|\\D)1/${total} series`)).first()).toBeVisible();
+  const rows = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res) => {
+      const req = indexedDB.open('loop');
+      req.onsuccess = () => res(req.result);
+    });
+    return new Promise<number>((res) => {
+      const r = db.transaction('sets').objectStore('sets').count();
+      r.onsuccess = () => res(r.result);
+    });
+  });
+  expect(rows).toBe(1);
 });
 
 test('el temporizador marca bien tras 60 s en segundo plano', async ({ page }) => {
@@ -74,7 +99,7 @@ test('el temporizador marca bien tras 60 s en segundo plano', async ({ page }) =
   await onboard(page);
   await dismissOverlays(page);
   await page.goto('./#/entreno/hoy');
-  await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  await showList(page);
   // Primer ejercicio de fuerza con descanso largo: registramos la primera serie de la sentadilla.
   const squat = page.getByRole('article', { name: 'Sentadilla trasera' });
   await squat
@@ -109,12 +134,10 @@ test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ 
   await page.clock.install({ time: new Date('2027-02-20T08:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
-  const card = page.getByRole('region', { name: 'Tu entreno' });
-  await expect(card.getByText('0/3 hechas')).toBeVisible();
   // La recomendación va arriba, en una línea; el porqué completo, a un toque.
   const hero = page.getByRole('region', { name: 'Hoy para ti' });
   await expect(hero.getByText('Entrena hoy: Día A')).toBeVisible();
-  await hero.getByRole('button', { name: 'Por qué', exact: true }).click();
+  await hero.getByRole('button', { name: /Por qué/ }).click();
   // Quedan 3 y 2 días: la recomendación lo dice.
   await expect(
     page.getByRole('dialog', { name: 'Tu día, explicado' }).getByText(/no alcanzas todas sin juntar días/),
@@ -122,11 +145,14 @@ test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ 
   await page.keyboard.press('Escape');
 
   // Cualquiera de las 3: la C.
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByText('0/3 hechas')).toBeVisible();
   await card.getByRole('radio', { name: 'Día C' }).click();
   await expect(card.getByRole('heading', { name: /Día C/ })).toBeVisible();
-  await card.getByRole('link', { name: 'Empezar entreno' }).click();
+  await card.getByRole('link', { name: /^(Empezar Día C|Hacer el Día C)/ }).click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
   await expect(page.getByText(/Día C/).first()).toBeVisible();
+  await showList(page);
 
   // Reloj de descanso a mano desde la sesión.
   await page.getByRole('button', { name: 'Descanso a mano' }).click();
@@ -136,7 +162,7 @@ test('un sábado eliges cualquier sesión de la semana y la empiezas', async ({ 
   // De vuelta en Hoy, la sesión abierta se puede continuar.
   await page.goto('./#/');
   await expect(hero.getByText('Continúa el Día C')).toBeVisible();
-  await expect(card.getByRole('link', { name: 'Continuar entreno' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continuar Día C' })).toBeVisible();
 });
 
 test('desde el Plan se empieza cualquier sesión de esta semana', async ({ page }) => {
@@ -145,7 +171,7 @@ test('desde el Plan se empieza cualquier sesión de esta semana', async ({ page 
   await dismissOverlays(page);
   await page.goto('./#/plan/sesion/5/C');
   await page.getByRole('link', { name: 'Hacer esta sesión hoy' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
   await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
   // Una de otra semana no se ofrece.
   await page.goto('./#/plan/sesion/6/A');
@@ -163,11 +189,11 @@ test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arr
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
   await card.getByRole('radio', { name: 'Día B' }).click();
-  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await card.getByRole('button', { name: 'Empezar Día B' }).click();
   const sheet = page.getByRole('dialog', { name: 'Empieza el Ciclo 2' });
   await expect(sheet.getByText(/4 de enero de 2027/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
   await expect(page.getByRole('heading', { name: /^Día B/ })).toBeVisible();
   await expect(page.getByText(/Semana 1/).first()).toBeVisible();
 
@@ -184,7 +210,7 @@ test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1',
   await page.goto('./#/plan/sesion/1/C');
   await page.getByRole('button', { name: 'Empezar el Ciclo 2 con esta sesión' }).click();
   await page.getByRole('button', { name: 'Empezar el Día C ahora' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
   await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
 });
 
@@ -206,12 +232,12 @@ test('entre ciclos se registra la semana 17 del ciclo 1 (con la fecha en que la 
   await expect(card.getByText('0/3 hechas')).toBeVisible();
 
   await card.getByRole('radio', { name: 'Día C' }).click();
-  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await card.getByRole('button', { name: 'Empezar Día C' }).click();
   const sheet = page.getByRole('dialog', { name: 'Registrar Día C · Semana 17' });
   await sheet.getByRole('radio', { name: 'Ya la hice' }).click();
   await sheet.getByLabel('¿Qué día la hiciste?').fill('2026-12-04');
   await sheet.getByRole('button', { name: 'Anotar lo que hice' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
   await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
 
   // En el Plan del ciclo 1 queda como registrada (abierta).
@@ -229,11 +255,23 @@ test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page })
   await onboard(page);
   await dismissOverlays(page);
   await page.goto('./#/progreso');
+  await page.getByRole('link', { name: 'Músculos', exact: true }).click();
   const map = page.getByRole('region', { name: 'Tus músculos' });
-  await expect(map.getByRole('heading', { name: 'Bíceps' })).toBeVisible();
   await map.getByRole('radio', { name: 'Recuperación' }).click();
-  await expect(map.getByText('Fresco').first()).toBeVisible();
-  await expect(page.getByRole('table')).toBeVisible();
+  await expect(map.getByText('de 11 frescos')).toBeVisible();
+  // Cada músculo abre su detalle, desde la lista o desde el dibujo.
+  await page
+    .getByRole('region', { name: 'Por músculo' })
+    .getByRole('button', { name: /^Bíceps/ })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Bíceps' }).getByText('Frecuencia')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('region', { name: 'Por músculo' })
+    .getByRole('button', { name: /^Pecho/ })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Pecho' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   const arms = page.getByRole('region', { name: 'Brazos' });
   await expect(arms.getByText('Extensión de tríceps sobre la cabeza en polea')).toBeVisible();
@@ -247,8 +285,8 @@ test('series extra durante el entreno y editar la sesión ya terminada', async (
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
-  await page.getByRole('link', { name: 'Empezar entreno' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
 
   const first = page.locator('article').first();
   const name = (await first.getAttribute('aria-label'))!;
@@ -261,13 +299,7 @@ test('series extra durante el entreno y editar la sesión ya terminada', async (
   ).toBeVisible();
   await expect(page.getByText(/\+ 1 extra/).first()).toBeVisible();
 
-  const pending = page.getByRole('button', { name: /como planeada$/ });
-  for (let guard = 0; guard < 200 && (await pending.count()) > 0; guard++)
-    // Timeout corto: la última serie puede desaparecer entre count() y el clic.
-    await pending
-      .first()
-      .dispatchEvent('click', undefined, { timeout: 2000 })
-      .catch(() => {});
+  await logPlannedSets(page);
   await page.getByRole('button', { name: 'Terminar sesión' }).click();
   await page
     .getByRole('group', { name: 'RPE de la sesión' })
@@ -313,12 +345,12 @@ test('una sesión que no hiciste se descarta, con deshacer', async ({ page }) =>
 
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await card.getByRole('radio', { name: 'Día C' }).click();
-  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await card.getByRole('button', { name: 'Empezar Día C' }).click();
   const sheet = page.getByRole('dialog', { name: 'Registrar Día C · Semana 17' });
   await sheet.getByRole('radio', { name: 'Ya la hice' }).click();
   await sheet.getByLabel('¿Qué día la hiciste?').fill('2026-12-04');
   await sheet.getByRole('button', { name: 'Anotar lo que hice' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
   await page
     .getByRole('button', { name: /^Registrar serie 1 como planeada/ })
     .first()
@@ -330,10 +362,9 @@ test('una sesión que no hiciste se descarta, con deshacer', async ({ page }) =>
   await expect(confirm.getByText(/versión estimada del ciclo 1 se queda/)).toBeVisible();
   await confirm.getByRole('button', { name: 'Descartar sesión' }).click();
   await expect(page).toHaveURL(/#\/$/);
-  await expect(card.getByText('0/3 hechas')).toBeVisible();
-
   // Deshacer la devuelve, con su serie.
   await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByText(/Sesión en curso/)).toBeVisible();
   await page.goto('./#/plan/ciclo1/17/C');
   await expect(page.getByRole('link', { name: 'Continuar el registro' })).toBeVisible();
 });
@@ -345,9 +376,9 @@ test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio',
   await trainAtGym(page);
   const card = page.getByRole('region', { name: 'Tu entreno' });
   await card.getByRole('radio', { name: 'Día B' }).click();
-  await card.getByRole('button', { name: 'Empezar entreno' }).click();
+  await card.getByRole('button', { name: 'Empezar Día B' }).click();
   await page.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await showList(page);
 
   await page.getByRole('button', { name: 'No la hice: descartar' }).click();
   const confirm = page.getByRole('dialog', { name: 'Descartar esta sesión' });
@@ -356,19 +387,20 @@ test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio',
   await confirm.getByRole('button', { name: 'Descartar sesión' }).click();
   await expect(page).toHaveURL(/#\/$/);
   // Vuelve la pretemporada: empezar un entreno pide otra vez arrancar el ciclo.
-  await expect(card.getByRole('button', { name: 'Empezar entreno' })).toBeVisible();
+  await expect(card.getByText('Al empezar una sesión, el Ciclo 2 arranca esta semana.')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Empezar Día A' })).toBeVisible();
 });
 
-test('Hoy limpio: disponibilidad con el check-in, entreno rápido y tu día', async ({ page }) => {
+test('Hoy: un número con el check-in, un botón para empezar y lo diario a un toque', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
   const hero = page.getByRole('region', { name: 'Hoy para ti' });
   // Sin check-in no hay número.
-  await expect(hero.getByRole('button', { name: /^Gym Sin check-in/ })).toBeVisible();
-  await expect(hero.getByRole('button', { name: /^Kickboxing Sin check-in/ })).toBeVisible();
+  await expect(hero.getByText('¿Cómo te sientes hoy?')).toBeVisible();
+  await expect(hero.getByRole('button', { name: /Gym/ })).toHaveCount(0);
 
-  await hero.getByRole('link', { name: 'Check-in de 30 s para ver tu %' }).click();
+  await page.goto('./#/checkin');
   await page.getByLabel('Horas de sueño').fill('8');
   for (const [g, v] of [
     ['Calidad del sueño', '5'],
@@ -384,24 +416,27 @@ test('Hoy limpio: disponibilidad con el check-in, entreno rápido y tu día', as
   await page.getByRole('button', { name: 'Guardar check-in' }).click();
   await page.goto('./#/');
 
-  await expect(hero.getByRole('button', { name: /^Gym 100 % Alta/ })).toBeVisible();
-  await expect(hero.getByRole('button', { name: /^Kickboxing 100 % Alta/ })).toBeVisible();
-  await hero.getByRole('button', { name: /^Gym 100 %/ }).click();
+  await hero.getByRole('button', { name: /^100 % Alta · Gym/ }).click();
   const why = page.getByRole('dialog', { name: 'Tu día, explicado' });
   await expect(why.getByText('Tu check-in de hoy').first()).toBeVisible();
+  await expect(why.getByRole('heading', { name: 'Kickboxing' })).toBeVisible();
   await expect(why.getByText('Cómo se calcula')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Entreno rápido: la sesión de hoy a un toque.
-  const quick = page.getByRole('region', { name: 'Entreno rápido' });
-  await expect(quick.getByRole('link', { name: 'Empezar entreno' })).toBeVisible();
+  // La sesión de hoy a un toque.
+  await expect(page.getByRole('link', { name: 'Empezar Día A' })).toBeVisible();
 
-  // Tu día: creatina en 1 toque.
-  const day = page.getByRole('region', { name: 'Tu día' });
-  const creatine = day.getByRole('button', { name: 'Marcar creatina tomada' });
+  // Creatina en 1 toque; lo demás, en "Ver todo".
+  const creatine = page.getByRole('button', { name: /^Creatina/ });
   await creatine.click();
   await expect(creatine).toHaveAttribute('aria-pressed', 'true');
-  await expect(day.getByText(/\d+ g/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ver todo' }).click();
+  const day = page.getByRole('region', { name: 'Tu día' });
+  await expect(day.getByRole('button', { name: 'Marcar creatina tomada' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(day.getByRole('img', { name: /^Sueño: 8 h/ })).toBeVisible();
 });
 
 test('el check-in trae el sueño que ya registraste, y registrar el sueño después lo actualiza', async ({
@@ -454,8 +489,10 @@ test('calculadora de discos en libras', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
-  await page.getByRole('link', { name: 'Empezar entreno' }).click();
-  await page.getByRole('button', { name: 'Calculadora de discos' }).first().click();
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  await page.getByRole('button', { name: 'Calculadora de discos' }).click();
   const sheet = page.getByRole('dialog', { name: 'Calculadora de discos' });
   await expect(sheet.getByRole('radio', { name: 'lb' })).toHaveAttribute('aria-checked', 'true');
   await expect(sheet.getByText('Barra de 45 lb')).toBeVisible();
@@ -476,11 +513,11 @@ test('sin equipo: entre ciclos se entrena donde estés y cuenta en músculos y a
   const where = page.getByRole('radiogroup', { name: 'Dónde entrenas hoy' });
   await expect(where.getByRole('radio', { name: 'Sin equipo' })).toHaveAttribute('aria-checked', 'true');
   const card = page.getByRole('region', { name: 'Tu entreno' });
-  await expect(card.getByText('Sin equipo · Semana 1 de 4 · Adaptación')).toBeVisible();
+  await expect(card.getByText('Semana 1 de 4 · Adaptación')).toBeVisible();
   await card.getByRole('radio', { name: 'Día B' }).click();
   await expect(card.getByText(/Cadena posterior y jalón/)).toBeVisible();
-  await card.getByRole('button', { name: 'Empezar entreno' }).click();
-  await expect(page).toHaveURL(/#\/entreno\/\d+$/);
+  await card.getByRole('button', { name: 'Empezar Día B' }).click();
+  await showList(page);
   await expect(page.getByRole('heading', { name: 'Día B – Cadena posterior y jalón' })).toBeVisible();
   await expect(page.getByText(/^Sin equipo · Semana 1/)).toBeVisible();
 
@@ -507,9 +544,317 @@ test('sin equipo: entre ciclos se entrena donde estés y cuenta en músculos y a
   await expect(card.getByText('1/3 hechas')).toBeVisible();
   await expect(card.getByRole('radio', { name: 'Día B, hecha' })).toBeVisible();
   // Gimnasio sigue a un toque (el ciclo 2 sin tocar).
-  await trainAtGym(page);
+  await where.getByRole('radio', { name: 'Gimnasio' }).click();
   await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
 
   await page.goto('./#/analisis');
   await expect(page.getByText('Sin equipo: 1 sesión en 4 semanas').first()).toBeVisible();
+});
+
+test('Análisis: tu semana contra lo tuyo, patrones con su margen y el plan', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-03T07:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: 'Cargar datos de demostración' }).click();
+  await page.getByRole('button', { name: 'Cargar de todas formas' }).click();
+  await expect(page.getByRole('button', { name: 'Borrar datos de demostración' })).toBeVisible();
+  await page.goto('./#/analisis');
+  const week = page.getByRole('region', { name: 'Tu semana contra lo tuyo' });
+  await expect(week.getByText(/de 8 en tu rango/)).toBeVisible();
+  await expect(week.getByRole('listitem')).toHaveCount(8);
+  await page.getByRole('radio', { name: 'Patrones' }).click();
+  const why = page.getByRole('region', { name: 'Qué te ayuda y qué te frena' });
+  await expect(why.getByRole('heading', { name: 'Tu fuerza' })).toBeVisible();
+  await expect(why.getByText('Aún reuniendo datos (días con y sin):').first()).toBeVisible();
+  await page.getByRole('radio', { name: 'Tu plan' }).click();
+  await expect(page.getByRole('heading', { name: 'Para tu próximo ciclo' })).toBeVisible();
+});
+
+test('Músculos: tocar el cuerpo en 3D enciende el músculo y abre su detalle', async ({ page }) => {
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/progreso?tab=musculos');
+  const map = page.getByRole('region', { name: 'Tus músculos' });
+  const body = map.locator('canvas[role=img], [role=img]:has(svg)');
+  await expect(body).toBeVisible();
+  await page.waitForTimeout(2500); // la figura carga y se detiene
+  if (await map.locator('canvas').count()) {
+    const box = (await body.boundingBox())!;
+    // Arrastrar da la vuelta; el botón la deshace.
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 60, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 320, y, { steps: 8 });
+    await page.mouse.up();
+    await map.getByRole('button', { name: 'Ver de frente' }).click();
+    await expect(map.getByRole('button', { name: 'Ver de espalda' })).toBeVisible();
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const b = (await body.boundingBox())!;
+    await page.touchscreen.tap(b.x + b.width * 0.46, b.y + b.height * 0.25);
+  } else await map.locator('path', { hasText: 'Pecho' }).first().click({ force: true });
+  await expect(map.getByText('Pecho', { exact: true }).first()).toBeAttached();
+  await map.getByRole('button', { name: 'Ver detalle' }).click();
+  await expect(page.getByRole('dialog', { name: 'Pecho' })).toBeVisible();
+});
+
+test('Músculos: sin 3D, queda el dibujo plano', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/progreso?tab=musculos');
+  const map = page.getByRole('region', { name: 'Tus músculos' });
+  await expect(map.locator('svg[viewBox="40 85 648 1268"]')).toBeVisible();
+  await expect(map.locator('canvas')).toHaveCount(0);
+});
+
+test('una serie a la vez: calentar, cambiar la carga, descansar y seguir', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  const name = (await page.getByRole('heading', { level: 1 }).textContent())!;
+  await expect(page.getByText('Serie 1 de 4')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Carga más 2.5' }).click();
+  await expect(page.getByRole('group', { name: 'Carga' })).toContainText('52.5 kg');
+  // Un doble toque no guarda dos series ni se salta el descanso.
+  await page.getByRole('button', { name: 'Hecho' }).dblclick();
+  const timer = page.getByRole('timer');
+  await expect(timer).toContainText(/\d:\d\d/);
+  await expect(page.getByText(`¿Cuántas más podías en ${name}?`)).toBeVisible();
+  await page.getByRole('group', { name: 'RIR' }).getByRole('button', { name: '3', exact: true }).click();
+  await expect(
+    page.getByRole('group', { name: 'RIR' }).getByRole('button', { name: '3', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  // Sumar tiempo y empezar antes.
+  const sec = async () => {
+    const [m, s] = (await timer.textContent())!.split(':').map(Number);
+    return m * 60 + s;
+  };
+  const before = await sec();
+  await page.getByRole('button', { name: 'Sumar 30 s' }).click();
+  expect(await sec()).toBeGreaterThan(before + 25);
+  await page.clock.runFor(1000);
+  await page.getByRole('button', { name: 'Empezar ya' }).click();
+
+  // La segunda serie parte de la carga que usaste.
+  await expect(page.getByText('Serie 2 de 4')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Carga' })).toContainText('52.5 kg');
+
+  // Saltar a otro ejercicio y volver a la lista, que tiene lo mismo.
+  await page.getByRole('button', { name: 'Ejercicio siguiente' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(name);
+  await showList(page);
+  await expect(page.getByText(/· 1\/\d+ series/)).toBeVisible();
+  const first = page.getByRole('article', { name, exact: true }).first();
+  await expect(first.getByRole('button', { name: /^Editar serie 1 de/ })).toContainText(/52\.5 kg\s*RIR 3/);
+  // La vista elegida se recuerda.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Una a una' })).toBeVisible();
+});
+
+test('una serie a la vez: la última lleva a terminar', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-21T08:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: 'Empezar Día A' }).click();
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  const end = page.getByRole('heading', { name: /^Hiciste las \d+ series$/ });
+  for (let i = 0; i < 60 && !(await end.isVisible()); i++) {
+    await page.getByRole('button', { name: 'Hecho' }).click();
+    const go = page.getByRole('button', { name: 'Empezar ya' });
+    await expect(go.or(end)).toBeVisible();
+    await page.clock.runFor(1000);
+    if (await go.isVisible()) await go.click();
+    await expect(page.getByRole('button', { name: 'Hecho' }).or(end)).toBeVisible();
+  }
+  await expect(end).toBeVisible();
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '7', exact: true }).click();
+  await page.getByRole('button', { name: 'Guardar y ver resumen' }).click();
+  await expect(page.getByText('RPE de sesión')).toBeVisible();
+});
+
+test('check-in de un toque: "Bien" da el número, se explica y se deshace', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const hero = page.getByRole('region', { name: 'Hoy para ti' });
+  await hero.getByRole('button', { name: 'Bien', exact: true }).click();
+  await hero.getByRole('button', { name: /^85 % Alta · Gym/ }).click();
+  await expect(page.getByText(/en tus promedios de sueño no cuenta/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(hero.getByText('¿Cómo te sientes hoy?')).toBeVisible();
+
+  // Si algo va mal: parte de un día normal y cambias solo eso.
+  await hero.getByRole('link', { name: 'Algo va mal' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Estrés' }).getByRole('button', { name: '2 Poco' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Horas de sueño')).toHaveValue('');
+});
+
+test('la barra de abajo anota lo que escribes y dice cuando no entiende', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const bar = page.getByRole('button', { name: 'Registro rápido' });
+  await bar.click();
+  const field = page.getByRole('textbox', { name: 'Registra o busca algo' });
+  await field.fill('un litro de agua');
+  await page.getByRole('button', { name: 'Anotar 1000 ml de agua' }).click();
+  await expect(page.getByRole('button', { name: /^Agua 1\.0 \// })).toBeVisible();
+
+  await bar.click();
+  await field.fill('asdf qwer');
+  await expect(page.getByText(/No lo entiendo todavía/)).toBeVisible();
+  await field.fill('3 huevos con arepa');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('¿Qué comiste?')).toHaveValue('3 huevos con arepa');
+  await page.keyboard.press('Escape');
+
+  await bar.click();
+  await field.fill('sentadilla');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/guia\/ejercicios\//);
+});
+
+test('en Hoy, "Sin equipo" está a la vista un día de gimnasio y empieza desde ahí', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const where = page.getByRole('radiogroup', { name: 'Dónde entrenas hoy' });
+  await expect(where.getByRole('radio', { name: 'Gimnasio' })).toHaveAttribute('aria-checked', 'true');
+  await where.getByRole('radio', { name: 'Sin equipo' }).click();
+  const card = page.getByRole('region', { name: 'Tu entreno' });
+  await expect(card.getByText('Semana 1 de 4 · Adaptación')).toBeVisible();
+  await card.getByRole('button', { name: 'Empezar Día A' }).click();
+  await showList(page);
+  await expect(page.getByText(/^Sin equipo · Semana 1/)).toBeVisible();
+});
+
+test('tendencias: el número cambia con el periodo y al tocar la gráfica', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: /^Agua .*\+600 ml$/ }).click();
+  await page.goto('./#/progreso?tab=nutricion');
+  const water = page.getByRole('region', { name: 'Agua' });
+  await expect(water.getByText('0.6 L al día', { exact: true }).first()).toBeVisible();
+  await water.getByRole('radio', { name: '7 días' }).click();
+  await expect(water.getByText('Promedio de 7 días')).toBeVisible();
+  await water.locator('svg').last().click();
+  await expect(water.getByText('Lunes 15 feb').first()).toBeVisible();
+});
+
+test('terminar sin haber anotado series ofrece descartar', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click();
+  await expect(page.getByText('No anotaste ninguna serie.', { exact: false })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'No la hice: descartar' }).click();
+  await page.getByRole('button', { name: 'Descartar sesión' }).click();
+  await expect(page.getByText('Sesión descartada')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Empezar Día A/ })).toBeVisible();
+});
+
+test('un enlace a una sesión que no existe lo dice y deja volver', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  for (const id of ['99999', 'otra']) {
+    await page.goto(`./#/entreno/${id}`);
+    await expect(page.getByRole('heading', { name: 'No encontré esa sesión' })).toBeVisible();
+    await page.getByRole('link', { name: 'Volver a Hoy' }).click();
+    await expect(page.getByRole('heading', { name: 'Tu día' })).toBeVisible();
+  }
+});
+
+test('mover una sesión: no deja taparla con otra y moverla dos veces no la duplica', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const monday = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const plus = (n: number) =>
+    new Date(Date.parse(`${monday}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  await page.goto(`./#/plan/s/${monday}`);
+  const sheet = page.getByRole('dialog', { name: 'Mover sesión' });
+  const open = () =>
+    page
+      .getByRole('button', { name: /^Mover la sesión/ })
+      .first()
+      .click();
+  await open();
+  await sheet.getByLabel('Nuevo día').fill(plus(2));
+  await expect(sheet.getByText('Ese día ya tiene el Día B.', { exact: false })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Mover' })).toBeDisabled();
+  for (const day of [1, 3]) {
+    if (day === 3) await open();
+    await sheet.getByLabel('Nuevo día').fill(plus(day));
+    await sheet.getByRole('button', { name: 'Mover' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Día A' })).toHaveCount(1);
+  }
+  await expect(page.getByRole('button', { name: /^Mover la sesión/ })).toHaveCount(3);
+});
+
+test('la siguiente serie: si la anterior salió pesada propone menos, y solo cambia si lo aceptas', async ({
+  page,
+}) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  const card = page.getByRole('group', { name: 'Carga para la siguiente serie' });
+  const kg = async () =>
+    Number(
+      (await page.getByRole('group', { name: 'Carga', exact: true }).innerText()).match(/([\d.]+) kg/)![1],
+    );
+  // Pasa de ejercicio hasta uno pesado con más de una serie.
+  let start = 0;
+  for (let i = 0; i < 12 && !start; i++) {
+    const load = page.getByRole('group', { name: 'Carga', exact: true });
+    await expect(page.getByRole('button', { name: 'Hecho' })).toBeVisible();
+    const many = /Serie 1 de [2-9]/.test(await page.getByRole('main').innerText());
+    if (many && (await load.count()) && /\d kg/.test(await load.innerText()) && (await kg()) >= 60)
+      start = await kg();
+    else await page.getByRole('button', { name: 'Ejercicio siguiente' }).click();
+  }
+  expect(start).toBeGreaterThanOrEqual(60);
+
+  // Tal como la pide el plan: sin propuesta.
+  await expect(card).toHaveCount(0);
+  // Se quedó corto de repeticiones.
+  const reps = page.getByRole('group', { name: 'Repeticiones' });
+  await reps.getByRole('button', { name: 'Repeticiones menos 1' }).click();
+  await reps.getByRole('button', { name: 'Repeticiones menos 1' }).click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(/Hiciste \d+ de \d+/);
+  const use = card.getByRole('button', { name: /^Usar/ });
+  const offered = Number((await use.innerText()).match(/[\d.]+/)![0]);
+  expect(offered).toBeLessThan(start);
+  // Sin tocarla, lo que sigue dice la carga que llevas; al aceptarla, la nueva.
+  await expect(page.getByText(new RegExp(`Sigue: .*${start} kg`))).toBeVisible();
+  await use.click();
+  await expect(page.getByText(new RegExp(`Sigue: .*${offered} kg`))).toBeVisible();
+  await page.clock.runFor(1000);
+  await page.getByRole('button', { name: 'Empezar ya' }).click();
+  expect(await kg()).toBe(offered);
+  await card.getByRole('button', { name: /^Volver a/ }).click();
+  expect(await kg()).toBe(start);
 });

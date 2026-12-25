@@ -62,8 +62,13 @@ export function blocks(md: string): ReactNode[] {
     }
     const h = l.match(/^(#{1,3}) (.*)$/);
     if (h) {
-      const Tag = (['h1', 'h2', 'h3'] as const)[h[1].length - 1];
-      out.push(<Tag key={key}>{inline(h[2], key)}</Tag>);
+      // La página ya tiene su h1: el título del texto es un h2 que se ve igual de grande.
+      const Tag = h[1].length === 3 ? 'h3' : 'h2';
+      out.push(
+        <Tag key={key} className={h[1].length === 1 ? 'guide-title' : undefined}>
+          {inline(h[2], key)}
+        </Tag>,
+      );
       i++;
       continue;
     }

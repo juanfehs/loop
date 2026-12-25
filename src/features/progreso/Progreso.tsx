@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useCalendar,
   useCycle1Record,
@@ -13,11 +13,15 @@ import { useAllData, useTrend } from '../../app/hooks';
 import {
   e1rmSeries,
   goalE1rm,
+  loadDay,
   loadEntries,
   planE1rmSeries,
   proteinByDay,
+  sleepPoints,
+  waterPoints,
   weekVolume,
   type AllData,
+  type MonitorRow,
 } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { C1, C2, cycleOf, isReal, sourceOf } from '../../data/sources';
@@ -37,6 +41,7 @@ import {
   diffDays,
   formatDate,
   formatDateLong,
+  formatDayMonth,
   fmtKg,
   mondayOf,
   type DayKey,
@@ -54,8 +59,13 @@ import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
-import { Musculos } from './Musculos';
-import { Empty, Icon, Info, Page, Section } from '../../ui/ui';
+import { MuscleGlance, Musculos, RangeBar } from './Musculos';
+import { TrendCard, TrendPlot } from '../../ui/Trend';
+import { trendSummary } from '../../domain/trend';
+import { useAnalysis } from '../analisis/useAnalysis';
+import { outText, toneOf } from '../analisis/Monitor';
+import { sleepRegularity, sleepShortfall } from '../../domain/sleep';
+import { Empty, Icon, Info, MiniRing, Page, Section } from '../../ui/ui';
 
 type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
 const TABS: [Tab, string][] = [
@@ -67,19 +77,318 @@ const TABS: [Tab, string][] = [
   ['volumen', 'Volumen'],
 ];
 
+/** Sin `?tab=`, el resumen: un hallazgo, una línea y la lista de lo demás. */
 export default function Progreso() {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => {
-    const t = params.get('tab');
-    return TABS.some(([k]) => k === t) ? (t as Tab) : 'musculos';
-  });
+  const t = params.get('tab');
+  return TABS.some(([k]) => k === t) ? <Detail tab={t as Tab} /> : <Overview />;
+}
+
+const MORE: { to: string; icon: string; label: string }[] = [
+  { to: '/analisis', icon: 'search', label: 'Análisis' },
+  { to: '/progreso?tab=musculos', icon: 'body', label: 'Músculos' },
+  { to: '/progreso?tab=fuerza', icon: 'trend', label: 'Fuerza y récords' },
+  { to: '/progreso?tab=cuerpo', icon: 'scale', label: 'Cuerpo' },
+  { to: '/progreso?tab=nutricion', icon: 'food', label: 'Nutrición' },
+  { to: '/progreso?tab=recuperacion', icon: 'moon', label: 'Recuperación' },
+  { to: '/progreso?tab=volumen', icon: 'weights', label: 'Volumen' },
+  { to: '/revision', icon: 'calendar', label: 'Revisión de la semana' },
+  { to: '/fotos', icon: 'camera', label: 'Fotos' },
+  { to: '/reloj', icon: 'timer', label: 'Reloj' },
+];
+
+function Overview() {
+  const program = useProgram();
+  const today = useToday();
+  const data = useAllData();
+  const trend = useTrend(today);
+  const res = useAnalysis();
+  const analysis = res?.analysis;
+  const finding = analysis?.counts.sets ? analysis.top[0] : undefined;
+  // El básico con más entrenos reales: el que mejor cuenta tu historia.
+  const lift = useMemo(() => {
+    if (!data) return null;
+    const real = data.allSets.filter((s) => isReal(s));
+    return Object.values(program.exercises)
+      .filter((e) => e.main)
+      .map((e) => ({ id: e.id, name: e.name, pts: e1rmSeries(program, real, e.id) }))
+      .sort((a, b) => b.pts.length - a.pts.length)[0];
+  }, [data, program]);
+  const m = useMemo(() => {
+    if (!data) return null;
+    const entries = loadEntries(data);
+    const load = acwr(entries, loadDay(entries, today));
+    const ready = data.checkins.map((c) => ({ date: c.date, v: c.score }));
+    const days = new Set(data.allSessions.filter((s) => s.status === 'done' && isReal(s)).map((s) => s.date));
+    const monday = mondayOf(today);
+    const count = (from: DayKey, to: DayKey) => [...days].filter((d) => d >= from && d <= to).length;
+    return {
+      load,
+      ready: trendSummary(ready, today, 'semana', 'media'),
+      sleep: trendSummary(sleepPoints(data), today, 'semana', 'media'),
+      protein: [...proteinByDay(data.food)].map(([date, v]) => ({ date, v })),
+      water: waterPoints(data),
+      workouts: count(monday, today),
+      workoutsAvg: count(addDays(monday, -28), addDays(monday, -1)) / 4,
+    };
+  }, [data, today]);
+  const sleepMin = program.targets.sleepH[0];
+  const ready = m?.ready.value ?? null;
+  const ratio = m?.load.ratio ?? null;
+  const month = (pts: { date: DayKey; v: number }[]) => trendSummary(pts, today, 'mes', 'media').value;
+  const week = (pts: { date: DayKey; v: number }[]) => trendSummary(pts, today, 'semana', 'media').value;
+  const n1 = (v: number) => fmtKg(v);
+  const n0 = (v: number) => String(Math.round(v));
+  return (
+    <Page title="Progreso">
+      <div className="space-y-3">
+        {m && (
+          <section aria-label="Tus últimos 7 días" className="pb-3">
+            <h2 className="metric-label mb-3 px-1">Últimos 7 días</h2>
+            <div className="grid grid-cols-3 gap-1">
+              <Dial
+                to="/progreso?tab=recuperacion"
+                label="Preparación"
+                value={ready === null ? null : n0(ready)}
+                sub={ready === null ? 'Sin check-in' : 'de 100'}
+                pct={(ready ?? 0) / 100}
+                color={
+                  ready === null || ready >= 75
+                    ? 'var(--rec-0)'
+                    : ready >= 50
+                      ? 'var(--rec-1)'
+                      : 'var(--rec-2)'
+                }
+              />
+              <Dial
+                to="/progreso?tab=recuperacion"
+                label="Sueño"
+                value={m.sleep.value === null ? null : n1(m.sleep.value)}
+                sub={m.sleep.value === null ? 'Sin registros' : `h de ${n1(sleepMin)}`}
+                pct={(m.sleep.value ?? 0) / sleepMin}
+              />
+              <Dial
+                to="/progreso?tab=recuperacion"
+                label="Carga"
+                value={ratio === null ? null : n0(ratio * 100)}
+                sub={ratio !== null ? '% de lo usual' : m.load.acute ? 'Faltan semanas' : 'Sin entrenos'}
+                pct={ratio ?? 0}
+              />
+            </div>
+          </section>
+        )}
+        {finding && (
+          <Link to="/analisis" className="card block">
+            <span className="metric-label block">Lo más importante ahora</span>
+            <span className="mt-1.5 block text-[20px] font-semibold leading-snug tracking-tight">
+              {finding.title}
+            </span>
+            <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-accent-text">
+              Ver por qué <Icon name="next" size={16} />
+            </span>
+          </Link>
+        )}
+        {res && res.monitor.length > 0 && <MonitorGlance rows={res.monitor} />}
+        {data && <MuscleGlance data={data} />}
+        {lift && lift.pts.length >= 2 ? (
+          <TrendCard
+            title={`${lift.name}, 1RM estimado`}
+            unit="kg"
+            points={lift.pts}
+            today={today}
+            kind="line"
+            mode="ultimo"
+            good="sube"
+            ranges={['mes', 'semestre']}
+            initial="semestre"
+            empty=""
+          />
+        ) : (
+          data && (
+            <p className="card text-muted">
+              Con dos entrenos del mismo ejercicio verás aquí cómo cambia tu fuerza.
+            </p>
+          )
+        )}
+        {m && (
+          <section aria-label="Tus datos">
+            <div className="mb-2 mt-5 flex items-baseline justify-between px-1">
+              <h2 className="metric-label">Tus datos</h2>
+              <p className="text-sm text-muted">Debajo, tu media de 28 días</p>
+            </div>
+            <ul className="group-list">
+              <Metric
+                to="/revision"
+                icon="weights"
+                label="Entrenos esta semana"
+                now={m.workouts}
+                usual={m.workoutsAvg || null}
+                fmt={n1}
+              />
+              <Metric
+                to="/progreso?tab=cuerpo"
+                icon="scale"
+                label="Peso"
+                unit="kg"
+                now={trend.hasData ? trend.current : null}
+                usual={month(trend.series.map((t) => ({ date: t.date, v: t.trend })))}
+                fmt={n1}
+              />
+              <Metric
+                to="/progreso?tab=nutricion"
+                icon="food"
+                label="Proteína"
+                unit="g"
+                now={week(m.protein)}
+                usual={month(m.protein)}
+                fmt={n0}
+              />
+              <Metric
+                to="/progreso?tab=nutricion"
+                icon="drop"
+                label="Agua"
+                unit="L"
+                now={week(m.water)}
+                usual={month(m.water)}
+                fmt={n1}
+              />
+            </ul>
+          </section>
+        )}
+        <nav aria-label="Más de tu progreso">
+          <h2 className="metric-label mb-2 mt-5 px-1">Explorar</h2>
+          <ul className="group-list">
+            {MORE.map((x) => (
+              <li key={x.to}>
+                <Link to={x.to} className="flex min-h-[56px] items-center gap-3 px-4 text-[17px]">
+                  <Icon name={x.icon} size={20} className="text-muted" />
+                  <span className="flex-1">{x.label}</span>
+                  <Icon name="next" size={18} className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </Page>
+  );
+}
+
+/** Cuántas medidas están en tu rango. La lista completa vive en Análisis. */
+function MonitorGlance({ rows }: { rows: MonitorRow[] }) {
+  const inside = rows.filter((r) => r.state === 'normal').length;
+  return (
+    <Link to="/analisis" className="card block">
+      <span className="metric-label block">Tu semana contra lo tuyo</span>{' '}
+      <span className="mt-1 flex items-center justify-between gap-3">
+        <span className="num text-[34px] font-light leading-tight tracking-tight">
+          {inside}{' '}
+          <span className="text-[17px] tracking-normal text-muted">de {rows.length} en tu rango</span>
+        </span>
+        <span className="flex gap-1.5" aria-hidden>
+          {rows.map((r) => (
+            <span key={r.id} className={`h-6 w-1.5 rounded-full ${toneOf(r)}`} />
+          ))}
+        </span>
+      </span>{' '}
+      <span className="mt-1 block text-sm text-muted">{outText(rows)}</span>
+    </Link>
+  );
+}
+
+/** Un anillo con su número. Sin registros muestra una raya, no un cero. */
+function Dial({
+  to,
+  label,
+  value,
+  sub,
+  pct,
+  color,
+}: {
+  to: string;
+  label: string;
+  value: string | null;
+  sub: string;
+  pct: number;
+  color?: string;
+}) {
+  return (
+    <Link to={to} className="flex flex-col items-center gap-2">
+      <MiniRing size={100} stroke={7} pct={value === null ? 0 : pct} color={color}>
+        <span className="num text-[30px] font-light leading-none tracking-tight">
+          {value ?? <span className="text-muted">–</span>}
+        </span>
+      </MiniRing>{' '}
+      <span className="text-center">
+        <span className="metric-label block !text-fg">{label}</span>{' '}
+        <span className="num block text-sm text-muted">{sub}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Una medida contra lo tuyo de siempre: el valor de ahora y, debajo, el de 28 días. */
+function Metric({
+  to,
+  icon,
+  label,
+  unit,
+  now,
+  usual,
+  fmt,
+}: {
+  to: string;
+  icon: string;
+  label: string;
+  unit?: string;
+  now: number | null;
+  usual: number | null;
+  fmt: (v: number) => string;
+}) {
+  const same = now === null || usual === null || fmt(now) === fmt(usual);
+  return (
+    <li>
+      <Link to={to} className="flex min-h-[68px] items-center gap-3 px-4 py-2">
+        <Icon name={icon} size={20} className="text-muted" />
+        <span className="flex-1 text-[17px]">{label}</span>{' '}
+        {now === null ? (
+          <span className="text-sm text-muted">Sin registros</span>
+        ) : (
+          <span className="num text-right">
+            <span className="block text-[24px] font-light leading-tight tracking-tight">
+              {fmt(now)} {unit && <span className="text-sm tracking-normal text-muted">{unit}</span>}
+            </span>{' '}
+            {usual !== null && (
+              <span className="block text-sm text-muted">
+                {!same && <span aria-hidden>{now > usual ? '▲ ' : '▼ '}</span>}
+                <span className="sr-only">Lo usual: </span>
+                {fmt(usual)}
+              </span>
+            )}
+          </span>
+        )}
+        <Icon name="next" size={18} className="shrink-0 text-muted" />
+      </Link>
+    </li>
+  );
+}
+
+function Detail({ tab }: { tab: Tab }) {
+  const nav = useNavigate();
+  const setTab = (k: Tab) => nav(`/progreso?tab=${k}`, { replace: true });
   const data = useAllData();
   const rec = useCycle1Record();
   const hasC1 = !!rec?.importedAt;
   const [scope, setScope] = useState<Scope>('todo');
   const sc: Scope = hasC1 ? scope : 'c2';
+  // La pestaña activa siempre a la vista, aunque la fila sea más larga que la pantalla.
+  useEffect(() => {
+    document
+      .querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [tab]);
   return (
-    <Page title="Progreso">
+    <Page title={TABS.find(([k]) => k === tab)![1]} back={() => nav('/progreso')}>
       {hasC1 && tab === 'fuerza' && <ScopeSelector scope={scope} onChange={setScope} />}
       <div
         role="tablist"
@@ -91,7 +400,7 @@ export default function Progreso() {
             key={k}
             role="tab"
             aria-selected={tab === k}
-            className={`chip shrink-0 ${tab === k ? 'border-accent bg-accent text-accent-fg' : ''}`}
+            className="chip shrink-0"
             onClick={() => setTab(k)}
           >
             {l}
@@ -124,6 +433,15 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
   const { current: bw } = useTrend(today);
   const mains = Object.values(program.exercises).filter((e) => e.main);
   const [ex, setEx] = useState(mains[0].id);
+  const own = useMemo(
+    () =>
+      e1rmSeries(
+        program,
+        data.allSets.filter((s) => isReal(s)),
+        ex,
+      ),
+    [program, data.allSets, ex],
+  );
   const chart = useMemo(() => {
     if (!cal) return null;
     const inScope = (s: SetLog) =>
@@ -157,7 +475,13 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
     const goal = withC2 ? goalE1rm(program, ex, bw) : null;
     const series: ChartSeries[] = [];
     if (plan.length)
-      series.push({ label: 'Plan', color: '#64748B', values: at(plan), dash: [2, 4], width: 1.5 });
+      series.push({
+        label: 'Plan',
+        color: 'rgb(var(--c-muted))',
+        values: at(plan),
+        dash: [2, 4],
+        width: 1.5,
+      });
     if (est.length)
       series.push({ label: 'Estimado C1', color: COLORS.estimado, values: at(est), dash: [6, 4] });
     if (rep.length)
@@ -179,22 +503,40 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
     if (real.length)
       series.push({ label: 'Registrado', color: COLORS.registrado, values: at(real), points: true });
     if (goal && dates.length)
-      series.push({ label: 'Meta S15', color: '#D4A72C', values: dates.map(() => goal), width: 1 });
+      series.push({
+        label: 'Meta S15',
+        color: 'rgb(var(--c-warn))',
+        values: dates.map(() => goal),
+        width: 1,
+      });
     const xBand: [number, number] | undefined =
       scope === 'todo' && rec ? [ts(rec.endDate), ts(cal.cfg.startDate)] : undefined;
     return { x: dates.map(ts), series, n: real.length + rep.length + conf.length, xBand };
   }, [cal, program, data.allSets, ex, adjs, bw, scope, rec]);
   return (
     <>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Ejercicio">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Ejercicio">
         {mains.map((m) => (
-          <button key={m.id} className="chip" aria-pressed={ex === m.id} onClick={() => setEx(m.id)}>
+          <button key={m.id} className="chip shrink-0" aria-pressed={ex === m.id} onClick={() => setEx(m.id)}>
             {m.name.replace(' con barra (banco a 30°)', '').replace(' de pie', '')}
           </button>
         ))}
       </div>
+      <TrendCard
+        key={ex}
+        title="1RM estimado"
+        unit="kg"
+        points={own}
+        today={today}
+        kind="line"
+        mode="ultimo"
+        good="sube"
+        ranges={['mes', 'semestre']}
+        initial="semestre"
+        empty="Aún no hay series tuyas de este ejercicio."
+      />
       <Section
-        title={scope === 'c2' ? 'e1RM a lo largo del ciclo' : 'e1RM desde el ciclo 1'}
+        title={scope === 'c2' ? 'Contra el plan' : 'Desde el ciclo 1'}
         right={
           <Info>
             <p>
@@ -214,7 +556,7 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
         }
       >
         {chart && chart.x.length ? (
-          <LineChart x={chart.x} series={chart.series} yLabel="kg" xBand={chart.xBand} />
+          <LineChart x={chart.x} series={chart.series} xBand={chart.xBand} />
         ) : (
           <Empty>Sin datos todavía.</Empty>
         )}
@@ -285,13 +627,13 @@ function Cuerpo({ data }: { data: AllData }) {
         },
         {
           label: 'Tendencia',
-          color: '#E07A45',
+          color: 'rgb(var(--c-data))',
           values: dates.map((d) => trend.series.find((t) => t.date === d)?.trend ?? null),
           width: 3,
         },
         {
           label: 'Plan',
-          color: '#D4A72C',
+          color: 'rgb(var(--c-warn))',
           values: dates.map((d) => cps.find((c) => c.date === d)?.kg ?? null),
           points: true,
           dash: [6, 4],
@@ -300,7 +642,7 @@ function Cuerpo({ data }: { data: AllData }) {
           ? [
               {
                 label: `Proyección a ${target} kg`,
-                color: '#2BB07F',
+                color: 'rgb(var(--c-data))',
                 values: dates.map((d) => projPts.find((p) => p.date === d)?.kg ?? null),
                 dash: [3, 5],
                 width: 1.5,
@@ -316,22 +658,35 @@ function Cuerpo({ data }: { data: AllData }) {
   const fat = data.daily.filter((d) => d.fatPct).sort((a, b) => (a.date < b.date ? -1 : 1));
   return (
     <>
+      <TrendCard
+        title="Peso, tendencia"
+        unit="kg"
+        points={trend.series.map((t) => ({ date: t.date, v: t.trend }))}
+        today={today}
+        kind="line"
+        mode="ultimo"
+        ranges={['mes', 'semestre']}
+        empty="Registra tu peso en ayunas para ver la tendencia."
+      />
       <Section
-        title="Peso y tendencia"
+        title="Camino a tu meta"
         right={
           <Info>
             <p>
               Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy −
               tendencia de ayer). Los días sin pesaje se mantiene.
             </p>
-            <p>Ritmo = pendiente de una regresión lineal sobre la tendencia de los últimos 21 días.</p>
-            <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada verde).</p>
+            <p>
+              Ritmo = pendiente de una regresión lineal sobre la tendencia de los 21 días antes de tu último
+              pesaje. Pide al menos 4 pesajes y que el último sea de hace 14 días o menos.
+            </p>
+            <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada azul).</p>
             <p>Las mediciones importadas del ciclo 1 son aproximadas y nunca reemplazan un pesaje tuyo.</p>
           </Info>
         }
       >
         {chart ? (
-          <LineChart x={chart.x} series={chart.series} yLabel="kg" />
+          <LineChart x={chart.x} series={chart.series} />
         ) : (
           <Empty>Registra tu peso en ayunas para ver la tendencia.</Empty>
         )}
@@ -340,25 +695,27 @@ function Cuerpo({ data }: { data: AllData }) {
           <Stat
             label="Ritmo"
             value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'}
-            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'mín. 7 días'}
+            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'faltan pesajes'}
           />
           <Stat
             label={`Meta ${target} kg`}
-            value={proj ? formatDate(proj) : rate ? 'no llegas' : '–'}
-            sub={rate && !proj ? 'revisa la regla de nutrición' : undefined}
+            value={proj ? formatDate(proj) : '–'}
+            sub={rate && !proj ? 'sin fecha a este ritmo' : undefined}
           />
         </div>
       </Section>
       {wa.length > 0 && (
         <Section title="Promedio semanal (lunes a domingo)">
-          <ul className="num space-y-1 text-sm">
+          <ul className="num -my-2 divide-y divide-line">
             {wa.map((w) => (
-              <li key={w.monday} className="flex justify-between rounded-xl bg-surface px-3 py-2">
-                <span>Semana del {formatDate(w.monday)}</span>
-                <span className="font-semibold">
-                  {w.avg.toFixed(2)} kg{' '}
-                  <span className="text-xs font-normal text-muted">({w.n} pesajes)</span>
+              <li key={w.monday} className="flex items-baseline justify-between gap-3 py-2.5">
+                <span>
+                  Semana del {formatDayMonth(w.monday)}
+                  <span className="block text-sm text-muted">
+                    {w.n} {w.n === 1 ? 'pesaje' : 'pesajes'}
+                  </span>
                 </span>
+                <span className="text-[20px] font-light">{w.avg.toFixed(2)} kg</span>
               </li>
             ))}
           </ul>
@@ -388,47 +745,40 @@ function Cuerpo({ data }: { data: AllData }) {
         ) : (
           <Empty>Registra tu grasa corporal estimada para ver masa magra y FFMI.</Empty>
         )}
-        {fat.length > 1 && (
-          <LineChart
-            x={fat.map((d) => ts(d.date))}
-            series={[{ label: 'Grasa %', color: '#C4622D', values: fat.map((d) => d.fatPct!), points: true }]}
-            height={160}
-          />
-        )}
-        {waist.length > 0 && (
-          <LineChart
-            x={waist.map((d) => ts(d.date))}
-            series={[
-              { label: 'Cintura (cm)', color: '#2BB07F', values: waist.map((d) => d.waistCm!), points: true },
-            ]}
-            height={160}
-          />
-        )}
-        {arm.length > 0 && (
-          <LineChart
-            x={arm.map((d) => ts(d.date))}
-            series={[
-              {
-                label: 'Brazo contraído (cm)',
-                color: '#0A84FF',
-                values: arm.map((d) => d.armCm!),
-                points: true,
-              },
-            ]}
-            height={160}
-          />
-        )}
       </Section>
+      {(
+        [
+          ['Grasa corporal', '%', fat.map((d) => ({ date: d.date, v: d.fatPct! }))],
+          ['Cintura', 'cm', waist.map((d) => ({ date: d.date, v: d.waistCm! }))],
+          ['Brazo contraído', 'cm', arm.map((d) => ({ date: d.date, v: d.armCm! }))],
+        ] as const
+      ).map(
+        ([title, unit, points]) =>
+          points.length > 0 && (
+            <TrendCard
+              key={title}
+              title={title}
+              unit={unit}
+              points={points}
+              today={today}
+              kind="line"
+              mode="ultimo"
+              ranges={['mes', 'semestre']}
+              initial="semestre"
+              empty=""
+            />
+          ),
+      )}
     </>
   );
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-2">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="font-bold">{value}</p>
-      {sub && <p className="text-xs text-muted">{sub}</p>}
+    <div className="text-left">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="text-[17px] font-semibold leading-snug">{value}</p>
+      {sub && <p className="text-sm text-muted">{sub}</p>}
     </div>
   );
 }
@@ -446,7 +796,6 @@ function Nutricion({ data }: { data: AllData }) {
   const days = lastDays(today, 28);
   const prot = proteinByDay(data.food);
   const trendOn = (d: DayKey) => series.find((s) => s.date === d)?.trend ?? program.athlete.startWeightKg;
-  const pVals = days.map((d) => prot.get(d) ?? null);
   const water = days.map((d) => {
     const l = data.daily.find((x) => x.date === d);
     return l?.waterEvents?.length ? l.waterEvents.reduce((a, e) => a + e.ml, 0) / 1000 : null;
@@ -482,132 +831,175 @@ function Nutricion({ data }: { data: AllData }) {
           → Comida.
         </p>
       )}
-      <Section
-        title="Proteína diaria (28 días)"
-        right={
+      <TrendCard
+        title="Proteína"
+        unit="g al día"
+        digits={0}
+        points={[...prot].map(([date, v]) => ({ date, v }))}
+        today={today}
+        band={program.targets.proteinGDay as [number, number]}
+        bandText={`Tu rango: ${program.targets.proteinGDay.join('-')} g`}
+        empty="Registra tus comidas para ver la proteína."
+        info={
           <Info>
             <p>
-              Banda: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día (
+              Franja: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día (
               {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g/kg). El cumplimiento usa
-              el mínimo calculado con tu peso de tendencia de ese día.
+              el mínimo calculado con tu peso de tendencia de ese día. Los días sin registro no cuentan.
             </p>
           </Info>
         }
       >
-        {logged.length ? (
-          <LineChart
-            x={days.map(ts)}
-            series={[{ label: 'Proteína (g)', color: '#E07A45', values: pVals, points: true }]}
-            band={program.targets.proteinGDay}
-          />
-        ) : (
-          <Empty>Registra tus comidas para ver la proteína.</Empty>
-        )}
-        <p className="text-sm text-muted">
-          Cumpliste la proteína {metP} de {logged.length} días registrados
-          {logged.length ? ` (${Math.round((metP / logged.length) * 100)} %)` : ''}.
+        <p className="mt-3 text-sm text-muted">
+          Cumpliste {metP} de {logged.length} días registrados en 28 días.
         </p>
-      </Section>
-      <Section title="Agua contra la meta del día">
-        {wLogged.length ? (
-          <LineChart
-            x={days.map(ts)}
-            series={[
-              { label: 'Agua (L)', color: '#0A84FF', values: water, points: true },
-              { label: 'Meta', color: '#64748B', values: waterT, dash: [6, 4] },
-            ]}
-          />
-        ) : (
-          <Empty>Registra agua para ver el cumplimiento.</Empty>
-        )}
-        <p className="text-sm text-muted">
-          Cumpliste el agua {metW} de {wLogged.length} días registrados.
+      </TrendCard>
+      <TrendCard
+        title="Agua"
+        unit="L al día"
+        points={waterPoints(data)}
+        today={today}
+        empty="Registra agua para ver el cumplimiento."
+      >
+        <p className="mt-3 text-sm text-muted">
+          Llegaste a la meta del día {metW} de {wLogged.length} días registrados en 28 días.
         </p>
-      </Section>
-      <Section title="Creatina">
-        <p className="text-lg">
-          Racha: <b className="num">{streak}</b> días seguidos.
+      </TrendCard>
+      <section className="card" aria-label="Creatina">
+        <h2 className="metric-label">Creatina</h2>
+        <p className="num mt-1 text-[40px] font-light leading-none tracking-tight">
+          {streak}{' '}
+          <span className="text-[17px] text-muted">{streak === 1 ? 'día seguido' : 'días seguidos'}</span>
         </p>
-      </Section>
+      </section>
     </>
   );
 }
 
 function Recuperacion({ data }: { data: AllData }) {
   const today = useToday();
-  const days = lastDays(today, 28);
-  const sleep = days.map(
-    (d) =>
-      data.daily.find((x) => x.date === d)?.sleepH ??
-      data.checkins.find((c) => c.date === d)?.answers.sleepH ??
-      null,
-  );
-  const ready = days.map((d) => data.checkins.find((c) => c.date === d)?.score ?? null);
+  const program = useProgram();
+  const [sel, setSel] = useState<number | null>(null);
   const entries = loadEntries(data);
-  const weeks = Array.from({ length: 6 }, (_, i) => addDays(mondayOf(today), -7 * (5 - i)));
-  const weekly = weeks.map((m) => loadInWindow(entries, addDays(m, 6), 7));
-  const a = acwr(entries, today);
+  const weeks = Array.from({ length: 8 }, (_, i) => addDays(mondayOf(today), -7 * (7 - i)));
+  const weekly = weeks.map((m) => ({ from: m, v: loadInWindow(entries, addDays(m, 6), 7) }));
+  const a = acwr(entries, loadDay(entries, today));
   const zone = acwrZone(a.ratio);
+  const sleep = program.targets.sleepH as [number, number];
+  const short = sleepShortfall(sleepPoints(data), today, sleep[0]);
+  const reg = sleepRegularity(data.daily, today);
   return (
     <>
-      <Section title="Sueño y readiness (28 días)">
-        {sleep.some((s) => s !== null) ? (
-          <LineChart
-            x={days.map(ts)}
-            series={[{ label: 'Sueño (h)', color: '#BF5AF2', values: sleep, points: true }]}
-            band={[7.5, 9]}
-            height={170}
-          />
-        ) : (
-          <Empty>Registra tu sueño o haz el check-in.</Empty>
-        )}
-        {ready.some((s) => s !== null) && (
-          <LineChart
-            x={days.map(ts)}
-            series={[{ label: 'Readiness', color: '#22C55E', values: ready, points: true }]}
-            band={[75, 100]}
-            height={170}
-          />
-        )}
-      </Section>
-      <Section
-        title="Carga de entrenamiento"
-        right={
-          <Info>
+      <TrendCard
+        title="Sueño"
+        unit="h por noche"
+        points={sleepPoints(data)}
+        today={today}
+        good="sube"
+        band={sleep}
+        bandText={`Tu meta: ${sleep.join('-')} h`}
+        empty="Registra tu sueño o haz el check-in."
+        info={
+          <Info label="Sueño que te falta y regularidad">
             <p>
-              sRPE = duración (min) × RPE de la sesión, para gimnasio y kickboxing. Carga semanal = suma de 7
-              días.
+              «Te falta» suma lo que quedó por debajo de tu meta en los últimos 7 días y descuenta lo que
+              dormiste de más. Solo cuenta las noches registradas.
             </p>
             <p>
-              ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa
-              0.8-1.3.
-            </p>
-            <p>
-              El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te
-              sientes.
+              La variación dice cuánto se mueve la hora de acostarte y de levantarte. Un panel de expertos
+              concluyó que la regularidad importa para la salud y el rendimiento (Sletten et al., 2023), pero
+              no hay un límite exacto. Se calcula cuando anotas las dos horas en + → Sueño.
             </p>
           </Info>
         }
       >
-        <ul className="num space-y-1 text-sm">
-          {weeks.map((m, i) => (
-            <li key={m} className="flex items-center gap-2">
-              <span className="w-20 text-muted">{formatDate(m).replace(/ \d{4}$/, '')}</span>
-              <span
-                className="h-4 rounded bg-accent-text"
-                style={{ width: `${Math.min(100, (weekly[i] / Math.max(1, ...weekly)) * 100)}%` }}
+        {(short || reg) && (
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
+            {short && (
+              <div>
+                <dt className="text-sm text-muted">Te falta, en 7 días</dt>
+                <dd className="num text-[24px] font-light tracking-tight">
+                  {fmtKg(short.hours)} <span className="text-sm text-muted">h</span>
+                </dd>
+              </div>
+            )}
+            {reg && (
+              <div>
+                <dt className="text-sm text-muted">Hora de acostarte</dt>
+                <dd className="num text-[24px] font-light tracking-tight">
+                  {reg.bed} <span className="text-sm text-muted">± {reg.bedSpread} min</span>
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </TrendCard>
+      <TrendCard
+        title="Preparación"
+        unit="de 100"
+        digits={0}
+        points={data.checkins.map((c) => ({ date: c.date, v: c.score }))}
+        today={today}
+        kind="line"
+        good="sube"
+        band={[75, 100]}
+        bandText="Entrena según el plan: 75 o más"
+        empty="Haz el check-in para ver cómo llegas a entrenar."
+      />
+      <section className="card" aria-label="Carga de entrenamiento">
+        <div className="flex items-center justify-between">
+          <h2 className="metric-label">Carga de entrenamiento</h2>
+          <span className="-my-3 -mr-2">
+            <Info>
+              <p>
+                sRPE = duración (min) × RPE de la sesión, para gimnasio y kickboxing. Carga semanal = suma de
+                lunes a domingo.
+              </p>
+              <p>
+                ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa
+                0.8-1.3. Aparece con 3 semanas de registros: antes, cualquier semana parecería un aumento
+                brusco.
+              </p>
+              <p>
+                El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te
+                sientes.
+              </p>
+            </Info>
+          </span>
+        </div>
+        {entries.length === 0 ? (
+          <p className="mt-1 text-muted">Termina un entreno con su esfuerzo para ver tu carga.</p>
+        ) : (
+          <>
+            <div aria-live="polite">
+              <p className="num mt-1 text-[40px] font-light leading-none tracking-tight">
+                {sel === null ? a.acute : weekly[sel].v}
+              </p>
+              <p className="mt-1.5 text-sm text-muted">
+                {sel === null ? 'Últimos 7 días' : `Semana del ${formatDayMonth(weekly[sel].from)}`}
+              </p>
+            </div>
+            <div className="mt-3">
+              <TrendPlot
+                slots={weekly}
+                kind="bar"
+                fmt={String}
+                name="Carga por semana"
+                slotName={(x) => `Semana del ${formatDayMonth(x.from)}`}
+                axisName={(x, i) => (i === 7 ? 'esta' : i % 2 === 1 ? formatDayMonth(x.from) : null)}
+                selected={sel}
+                onSelect={setSel}
               />
-              <span>{weekly[i]}</span>
-            </li>
-          ))}
-        </ul>
-        <p className={`text-sm ${a.ratio !== null && a.ratio > 1.5 ? 'text-warn' : 'text-muted'}`}>
-          ACWR: <b className="num">{a.ratio === null ? '–' : a.ratio.toFixed(2)}</b> ({zone})
-          {a.ratio !== null &&
-            a.ratio > 1.5 &&
-            ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
-        </p>
-      </Section>
+            </div>
+            <p className={`mt-3 text-sm ${a.ratio !== null && a.ratio > 1.5 ? 'text-warn' : 'text-muted'}`}>
+              ACWR: <b className="num">{a.ratio === null ? '–' : a.ratio.toFixed(2)}</b> ({zone})
+              {a.ratio !== null &&
+                a.ratio > 1.5 &&
+                ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
+            </p>
+          </>
+        )}
+      </section>
     </>
   );
 }
@@ -685,7 +1077,7 @@ function Volumen({ data }: { data: AllData }) {
             →
           </button>
         </div>
-        <ul className="space-y-2">
+        <ul className="space-y-4">
           {MUSCLES.filter((m) => (planned[m] ?? 0) > 0 || (real[m] ?? 0) > 0).map((m) => {
             const r = real[m] ?? 0;
             const p = planned[m] ?? 0;
@@ -701,16 +1093,7 @@ function Volumen({ data }: { data: AllData }) {
                     {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
                   </span>
                 </div>
-                <div className="relative h-3 rounded bg-surface">
-                  <div
-                    className="absolute h-3 rounded bg-[#2BB07F]/30"
-                    style={{ left: `${(lo / max) * 100}%`, width: `${((hi - lo) / max) * 100}%` }}
-                  />
-                  <div
-                    className="absolute h-3 rounded bg-accent-text"
-                    style={{ width: `${(v / max) * 100}%` }}
-                  />
-                </div>
+                <RangeBar v={v} max={max} ref2={[lo, hi]} />
               </li>
             );
           })}

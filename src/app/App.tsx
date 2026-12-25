@@ -52,7 +52,9 @@ function Shell() {
   const settings = useSettings();
   const program = useProgram();
   const loc = useLocation();
-  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({ open: false });
+  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({
+    open: false,
+  });
 
   useEffect(() => {
     applyTheme(settings?.theme);
@@ -60,7 +62,7 @@ function Shell() {
   // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [loc.pathname]);
+  }, [loc.pathname, settings?.onboarded]);
   useEffect(() => {
     if (settings?.onboarded) void ensureMealTemplates(program);
   }, [settings?.onboarded, program]);
@@ -120,7 +122,7 @@ function Shell() {
         ml={quick.ml}
         onClose={() => setQuick({ open: false })}
       />
-      {!inSession && <BottomNav onPlus={() => setQuick({ open: true })} />}
+      {!inSession && <BottomBar onOpen={() => setQuick({ open: true })} />}
       <Toaster />
     </>
   );
@@ -152,39 +154,37 @@ function RegistroRoute({ onOpen }: { onOpen: (k: QuickKind, ml?: number) => void
   return null;
 }
 
-function BottomNav({ onPlus }: { onPlus: () => void }) {
-  const item = (to: string, icon: string, label: string) => (
+/** Abajo: las cuatro pantallas y, en el centro, registrar. El campo para escribir abre esa hoja. */
+function BottomBar({ onOpen }: { onOpen: () => void }) {
+  const tab = (to: string, icon: string, label: string) => (
     <NavLink
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition duration-200 ${
-          isActive ? 'bg-[var(--raised)] text-accent-text' : 'text-muted'
+        `flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs transition ${
+          isActive ? 'font-semibold text-fg' : 'text-muted'
         }`
       }
     >
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={24} />
       {label}
     </NavLink>
   );
   return (
-    <nav
-      aria-label="Navegación principal"
-      className="pb-float pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3"
-    >
-      <div className="glass-strong pointer-events-auto mx-auto flex max-w-md items-center gap-1 rounded-full p-1.5">
-        {item('/', 'home', 'Hoy')}
-        {item('/plan', 'plan', 'Plan')}
+    <div className="pb-float fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink">
+      <nav aria-label="Navegación principal" className="mx-auto flex max-w-xl items-center px-2 pt-1.5">
+        {tab('/', 'home', 'Hoy')}
+        {tab('/plan', 'plan', 'Plan')}
         <button
           aria-label="Registro rápido"
-          onClick={onPlus}
-          className="btn-primary mx-1 h-[54px] min-h-0 w-[54px] shrink-0 rounded-full p-0"
+          onClick={onOpen}
+          className="mx-2 flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-fg text-ink transition active:scale-95"
         >
-          <Icon name="plus" size={28} />
+          <Icon name="plus" size={26} />
         </button>
-        {item('/progreso', 'chart', 'Progreso')}
-        {item('/guia', 'book', 'Guía')}
-      </div>
-    </nav>
+        {tab('/progreso', 'chart', 'Progreso')}
+        {tab('/guia', 'book', 'Guía')}
+      </nav>
+    </div>
   );
 }

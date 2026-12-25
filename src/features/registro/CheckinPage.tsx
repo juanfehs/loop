@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useProgram, useToday } from '../../app/context';
 import { db, type Checkin, type DailyLog, type KickboxingLog } from '../../data/db';
@@ -8,6 +8,7 @@ import { addDays, parseNum, type DayKey } from '../../domain/dates';
 import {
   biggestDeductions,
   CHECKIN_ANCHORS,
+  NORMAL_DAY,
   readiness,
   readinessBaseline,
   READINESS_DISCLAIMER,
@@ -61,9 +62,18 @@ function CheckinForm({
   const sleepTargetH = program.targets.sleepH[0];
   const prev = checkin?.answers;
   const loggedSleep = daily?.sleepH;
-  const [sleepH, setSleepH] = useState(String(prev?.sleepH ?? loggedSleep ?? ''));
+  // Desde "Algo va mal": parte de un día normal y cambias solo eso.
+  const [params] = useSearchParams();
+  const fromNormal = !prev && params.get('desde') === 'normal';
+  const [sleepH, setSleepH] = useState(
+    String((checkin?.sleepAssumed ? undefined : prev?.sleepH) ?? loggedSleep ?? ''),
+  );
   const [a, setA] = useState<Partial<CheckinAnswers>>(
-    prev ?? { sleepQuality: daily?.sleepQuality, knee: 0, lowBack: 0, hardSparringYesterday: undefined },
+    prev ?? {
+      ...(fromNormal ? NORMAL_DAY : { knee: 0, lowBack: 0 }),
+      sleepQuality: daily?.sleepQuality ?? (fromNormal ? NORMAL_DAY.sleepQuality : undefined),
+      hardSparringYesterday: undefined,
+    },
   );
   const kbHard = kbYesterday.some((k) => k.hardSparring);
   const hard = a.hardSparringYesterday ?? kbHard;
@@ -108,6 +118,9 @@ function CheckinForm({
   return (
     <Page title="Check-in" back={() => nav(-1)}>
       <div className="space-y-5">
+        {fromNormal && (
+          <p className="text-muted">Está puesto un día normal. Cambia solo lo que hoy va distinto.</p>
+        )}
         <div>
           <NumberInput label="Horas de sueño" suffix="h" value={sleepH} onChange={setSleepH} />
           <p className="mt-1 text-xs text-muted">
@@ -156,7 +169,7 @@ function CheckinForm({
             step={1}
             value={a.knee ?? 0}
             onChange={(e) => set('knee')(Number(e.target.value))}
-            className="h-11 w-full accent-[#C4622D]"
+            className="h-11 w-full accent-[rgb(var(--c-accent))]"
             aria-label="Dolor de rodilla de 0 a 10"
           />
         </Q>
@@ -168,7 +181,7 @@ function CheckinForm({
             step={1}
             value={a.lowBack ?? 0}
             onChange={(e) => set('lowBack')(Number(e.target.value))}
-            className="h-11 w-full accent-[#C4622D]"
+            className="h-11 w-full accent-[rgb(var(--c-accent))]"
             aria-label="Dolor lumbar de 0 a 10"
           />
         </Q>

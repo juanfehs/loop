@@ -23,7 +23,7 @@ export default defineConfig({
       ],
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,webmanifest,bin}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
@@ -33,7 +33,7 @@ export default defineConfig({
   build: { target: 'es2020', sourcemap: false },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts'],
     setupFiles: ['./vitest.setup.ts'],
     env: { TZ: 'America/Bogota' },
   },

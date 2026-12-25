@@ -16,11 +16,11 @@ After the first load it works in airplane mode. When a new version is available,
 
 ## Features
 
-- **Today:** the day's card from the real calendar (Colombian holidays, pauses, repeated weeks, moved sessions), a readiness check-in, rings for protein, water, sleep and creatine, and progression suggestions.
-- **Guided workout:** warm-up checklist, one-tap sets, quick editor, timestamp-based rest timer (survives backgrounding), Wake Lock, warm-up sets, plate calculator, substitutions, and a summary with records and a shareable card.
-- **Quick log (+):** water, food (templates, recents, favorites, library, custom, barcode lookup with Open Food Facts), weight, waist, body fat, sleep, creatine, kickboxing.
+- **Today:** the day's card from the real calendar (Colombian holidays, pauses, repeated weeks, moved sessions), a one-tap or full readiness check-in, your week, the workout itself (at the gym or without equipment), water, protein and creatine at hand, and progression suggestions.
+- **Guided workout:** one set at a time or the full list, warm-up checklist, one-tap sets, quick editor, timestamp-based rest timer (survives backgrounding), Wake Lock, warm-up sets, plate calculator, substitutions, and a summary with records and a shareable card.
+- **Quick log (+), by tapping or writing:** water, food (templates, recents, favorites, library, custom, barcode lookup with Open Food Facts), weight, waist, body fat, sleep, creatine, kickboxing.
 - **Plan:** blocks, a 16-week calendar, goals, session tables identical to the manual, and reversible calendar and load adjustments.
-- **Progress:** real vs planned vs target e1RM, records, weight with trend and projection, body composition and FFMI, protein, water, sleep, readiness, sRPE and ACWR, volume per muscle, and findings with n ≥ 6.
+- **Progress:** three rings for the last 7 days, a body map with sets and recovery per muscle, trends for 7 days, 28 days or 6 months, real vs planned vs target e1RM, records, weight with trend and projection, body composition and FFMI, protein, water, sleep, readiness, sRPE and ACWR, volume per muscle, and an analysis that compares you with your own normal range, shows what helps or slows you down with its margin of error, and explains why a lift is not going up.
 - **Weekly review** with a "Copy summary for Claude" button.
 - **Offline guide:** manual chapters, exercise library, installation, iOS shortcuts and backup.
 - **Your data:** JSON and CSV export/import, encrypted backup to GitHub, `.ics` calendar, photos with ghost overlay and comparison, demo data, and erase everything.
@@ -57,6 +57,7 @@ Open http://localhost:5173/loop/.
 Everything runs in GitHub Actions, so no personal computer is needed:
 
 - [`ci.yml`](.github/workflows/ci.yml): on every pull request, `npm run check`, WebKit e2e and the clean build. It uses made-up data and no secrets.
+- [`server.yml`](.github/workflows/server.yml): tests the accounts server (`supabase/`) and, on `main`, applies its migrations after the owner approves. The app does not use it yet. See [docs/server.md](docs/server.md).
 - [`deploy.yml`](.github/workflows/deploy.yml): every push to `main` repeats CI and publishes to GitHub Pages. If anything fails, nothing is published.
 - [`cloud-session.yml`](.github/workflows/cloud-session.yml): rehearses a Claude Code cloud session from a clean clone.
 
@@ -74,3 +75,7 @@ Optional, to a **private** `loop-data` repository with a fine-grained token (onl
 
 - [DECISIONS.md](DECISIONS.md): technical decisions and notes on the program JSON.
 - [CHANGELOG.md](CHANGELOG.md): versions.
+
+## Credits
+
+- 3D body (`public/body3d.bin`): adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes: smoothed, simplified, hidden surfaces removed and shading added. See `scripts/body3d.mjs`.

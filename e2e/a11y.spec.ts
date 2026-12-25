@@ -6,6 +6,11 @@ const PAGES = [
   '#/',
   '#/plan',
   '#/progreso',
+  '#/progreso?tab=musculos',
+  '#/progreso?tab=fuerza',
+  '#/progreso?tab=cuerpo',
+  '#/progreso?tab=recuperacion',
+  '#/reloj',
   '#/guia',
   '#/guia/protocolos',
   '#/guia/sin-equipo',
@@ -15,18 +20,20 @@ const PAGES = [
   '#/checkin',
   '#/fotos',
   '#/analisis',
+  '#/analisis?ver=patrones',
+  '#/analisis?ver=plan',
   // Crea una sesión sin equipo y abre el modo entreno.
   '#/entreno/sin-equipo/C',
 ];
 
 test('axe: sin violaciones graves ni críticas en las pantallas principales', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
+  // Sin transiciones: a mitad de un cambio de color el contraste no es el de verdad.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await onboard(page);
   await dismissOverlays(page);
   const problems: string[] = [];
-  for (const p of PAGES) {
-    await page.goto(`./${p}`);
-    await page.waitForLoadState('networkidle');
+  const audit = async (p: string) => {
     await page.waitForTimeout(400);
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     for (const v of r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical'))
@@ -36,6 +43,38 @@ test('axe: sin violaciones graves ni críticas en las pantallas principales', as
           .slice(0, 3)
           .join(' | ')}`,
       );
+  };
+  for (const p of PAGES) {
+    await page.goto(`./${p}`);
+    await page.waitForLoadState('networkidle');
+    await audit(p);
+  }
+  // El entreno, una serie a la vez, y el descanso.
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  await audit('serie');
+  await page.getByRole('button', { name: 'Hecho' }).click();
+  await audit('descanso');
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
+  await audit('lista');
+  // Las hojas de Hoy, y todo otra vez en claro.
+  for (const name of ['Ver todo', 'Registro rápido']) {
+    await page.goto('./#/');
+    await page.getByRole('button', { name }).click();
+    await audit(name);
+    await page.keyboard.press('Escape');
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  for (const p of [
+    '#/',
+    '#/plan',
+    '#/progreso',
+    '#/progreso?tab=musculos',
+    '#/analisis',
+    '#/analisis?ver=patrones',
+    '#/entreno/sin-equipo/C',
+  ]) {
+    await page.goto(`./${p}`);
+    await audit(`${p} (claro)`);
   }
   expect(problems, problems.join('\n')).toEqual([]);
 });
@@ -44,17 +83,19 @@ test('el termo de 600 ml en 1 toque desde Hoy', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
-  await page.getByRole('button', { name: /\+600 ml · termo/ }).click();
-  await expect(page.getByRole('img', { name: /Agua: 0\.6 \// })).toBeVisible();
+  await page.getByRole('button', { name: /^Agua .*\+600 ml$/ }).click();
+  await expect(page.getByRole('button', { name: /^Agua 0\.6 \// })).toBeVisible();
 });
 
-test('agua en 2 toques desde Hoy', async ({ page }) => {
+test('agua a la medida desde "Ver todo"', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
+  await page.getByRole('button', { name: 'Ver todo' }).click();
   await page.getByRole('button', { name: /^Registrar agua/ }).click();
   await page.getByRole('button', { name: '+500', exact: true }).click();
-  await expect(page.getByRole('img', { name: /Agua: 0\.5 \// })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /^Agua 0\.5 \// })).toBeVisible();
 });
 
 test('describir un plato estima la proteína, sin pesar ni mostrar calorías', async ({ page }) => {
@@ -79,6 +120,7 @@ test('el análisis abre sin datos y dice qué le falta', async ({ page }) => {
   await page.clock.install({ time: W5_MONDAY });
   await onboard(page);
   await dismissOverlays(page);
+  await page.getByRole('link', { name: 'Progreso', exact: true }).click();
   await page.getByRole('link', { name: 'Análisis', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Análisis', level: 1 })).toBeVisible();
   await expect(page.getByText('Lo que aún no puedo ver')).toBeVisible();

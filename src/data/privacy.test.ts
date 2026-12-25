@@ -18,8 +18,12 @@ const SECRETS = [
   /\bgh[pousr]_[A-Za-z0-9]{30}/,
   /\bgithub_pat_[A-Za-z0-9_]{30}/,
   /\bsk-ant-[A-Za-z0-9_-]{20}/,
+  /\bsb_secret_[A-Za-z0-9_-]{10}/,
+  /\bsbp_[a-z0-9]{20}/,
+  // La dirección de una base con su contraseña, salvo la de pruebas local.
+  /postgres(ql)?:\/\/[^\s:/]+:(?!postgres@(127\.0\.0\.1|localhost))[^\s@[<$]+@/,
 ];
-const TEXT = /\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml|html|css|sh|txt|svg)$/;
+const TEXT = /\.(ts|tsx|js|mjs|cjs|json|md|yml|yaml|html|css|sh|txt|svg|sql|toml)$/;
 
 describe('repositorio público', () => {
   it('no incluye programas, historiales, respaldos ni archivos de claves', () => {

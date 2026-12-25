@@ -31,6 +31,8 @@ Log of decisions and deviations from the specification, with the reason for each
 
 - Displayed loads are exactly those in the JSON; they only change if the user **accepts** a suggestion, and they are stored as an adjustment (delta or absolute per week range) that can be undone.
 - The general rule "top set at RIR 3 or more → +2.5 kg" is **not** applied in week 1: it is a re-entry week with a target RIR of 3-4. Instead the manual's rule for incline and military press applies: if they end at RIR 4 or more in week 1, +2.5 kg is suggested for weeks 2 to 4.
+- No suggestion changes the deload week, and the deload itself suggests nothing (v0.21.0). The rules of the program do not mention it, but "repeat this load" after week 7 put +20 kg in a week that is light on purpose, and an easy deload says nothing about the next load. What applied to week 8 applies to week 9. In week 7 the top set follows only its own rule (block 3).
+- The length of a session leaves out more than an hour without sets at the end: the session was left open. The length multiplies the training load, so one forgotten night would distort it for four weeks.
 - One-tap logging uses the first value of the target as RIR (`rirTarget[0]`).
 - e1RM = load × (1 + (reps + RIR) / 30), only for 1 to 12 reps. For the weighted pull-up, body weight (trend) + added weight is used, and the equivalent added weight is shown.
 
@@ -66,6 +68,8 @@ Log of decisions and deviations from the specification, with the reason for each
 - axe reports no serious or critical violations on the 10 main screens (e2e test).
 
 ### Glass design (v0.6.0)
+
+Replaced by the [redesign](#redesign-one-thing-per-screen).
 
 - Material: translucent background + `backdrop-filter: blur() saturate()`, a light 1 px border and an inner highlight at the top, over a fixed ambient-light layer (`body::before`, not animated to save battery). Without `backdrop-filter` support the glass becomes opaque.
 - Surfaces with critical text (tab bar, sheets, timer) use the "strong" glass (88-90 % opaque) so the content behind does not compete with the text.
@@ -297,6 +301,8 @@ Request (December 8): "add the option of extra sets in the workout, and let me e
 
 ## v0.12.0: a clean Today, with readiness for gym and kickboxing
 
+The structure and the look were replaced by the [redesign](#redesign-one-thing-per-screen). How readiness is computed has not changed.
+
 Request (December 8): "a cleaner home tab… with the recommendation of the day, like a readiness percentage for gym or kickboxing… a summary of the day's things like water and creatine… and a quick-start workout section… futuristic… super clean… not overstimulating".
 
 ### Structure
@@ -476,3 +482,91 @@ The full design is in [docs/phase-1-design.md](docs/phase-1-design.md).
 - **A real weight always beats an approximate one**, and an imported program beats the template a new phone adjusts on the welcome screen.
 - **Change capture in a Dexie middleware**, not in each screen: writes come from fourteen files, and one that was forgotten would be a silent loss. It uses Dexie promises because a native `await` leaves the transaction.
 - **Going back to 0.16 works.** Dexie opens a newer database with an older version of the app; tested with data.
+
+## Phase 1, part 2: the accounts server
+
+How it works and how to run it is in [docs/server.md](docs/server.md). The app does not use it yet.
+
+- **Permissions are closed twice.** Row-level security shows each person only their rows, and no role can write to a table: writes go through eight functions that work out who is asking. Not even the server's secret key can read a row, because Loop does not use it.
+- **Health fields are separate items** (`sessions.health`, `sets.health`…). The design put whole tables on one side or the other, but notes, body weight in a set, or the profile inside a program are health data in ordinary rows. This way they can be refused, authorized and erased on their own, and the server rejects them in the wrong place.
+- **Withdrawing the health authorization erases without deletion marks.** A mark would also delete the data on the person's devices.
+- **Each person's writes run one at a time**, by locking their profile. Change numbers are then always visible in order, and no device can skip one.
+- **A batch has an id, and repeating it returns the saved answer.** Comparing dates is not enough: a clock in the future is corrected to the time of arrival, so a repeated batch would look newer than another device's edit.
+- **Deleted items keep only their mark**, without content. An item that comes back must be sent whole; a partial edit gets `need_full` instead of creating a row with holes.
+- **Strangers are kept out twice:** by the sign-up hook, which is switched on by hand in the dashboard, and by a trigger, in case someone forgets.
+- **Removing a device closes its session.** Otherwise it could register again with another id.
+- **One secret instead of three.** Migrations and backups use only the database address. A personal access token would open the owner's whole Supabase account.
+- **A migration stops if people have data and there is no backup from the last day.**
+- **The tests run on two databases.** PGlite makes them part of `npm run check` anywhere, with no Docker or account; a real Supabase in GitHub Actions adds the real roles, sign-in and API.
+
+## Redesign: one thing per screen
+
+Request (December 24): easy to use, visually attractive, futuristic and "above all minimalist".
+
+- **One main button per screen.** On a rest day it does not push: it becomes an outlined button. (Until 0.18.0 `nextStep.ts` chose it; now it is the one in the workout card.)
+- **Flat instead of glass.** Black or white background, 1 px lines, numbers at 88 px. The accent color (`#ff6a3d` dark, `#c2370d` light) marks only what to do next or what is selected. Without blur there is less to draw, and contrast no longer depends on what is behind.
+- **Nothing was removed.** What left the first screen is one tap away. The set list stays, because editing a past workout and jumping around are easier there.
+- **"Bien" does not invent data.** It stores a fixed normal day (`NORMAL_DAY`), marked `quick`. If there is no sleep record it uses the target for the score and marks it `sleepAssumed`, which every sleep average leaves out. It never writes a sleep record.
+- **The next set starts from the load you just used**, not from the plan. It is what you have on the bar. It is not a suggestion. (Since v0.22.0 Loop also proposes a load; see that section.)
+- **"Empezar ya" ignores the first 0.7 s**, because it appears where "Hecho" was and a double tap would skip the rest.
+- **The bottom field uses rules, not a language model.** It is free, works without a connection and sends nothing. That is why it says "Registra o busca algo" and not "Pregunta": it cannot answer questions.
+- **No change to the database version.** The two new fields are optional, and going back to 0.17.1 ignores them.
+
+## v0.18.0: training and data in plain view
+
+Requests (December 24), after using the first redesign: a better design, "Sin equipo" back, and muscle groups and data shown in a more sophisticated way, inspired by WHOOP.
+
+- **What people train with is never behind a text link.** The first redesign moved "Sin equipo", the A/B/C days and kickboxing into a sheet called "Otro entreno", and it felt as if they had been deleted. They are on Today again, and an end-to-end test requires it. The start button comes before the exercise list so that it fits on the first screen.
+- **Two colors, one job each.** Orange is only for actions. Data is ice blue (`--c-data`), so a chart never looks like a button. Selected options are black or white.
+- **Cards again, without borders or glass.** The flat version was hard to scan: nothing showed what belonged together or what could be tapped.
+- **What was taken from WHOOP is the way of reading data**, not its brand: a few rings first, each number against your own usual value, reference ranges behind the data and the detail one tap away. No logo, name, text or graphic of theirs is used.
+- **The rings do not invent a score.** Readiness is the average of your check-ins, sleep is against the target of your program, and load is the last 7 days against your 28-day average. Without records they show a dash.
+- **Two periods are compared only with 3 or more records in each.** Weight and strength compare the latest value with the first of the period, and say its date.
+- **The arrow is green or amber only when there is a better direction** (sleep, readiness, strength). In weight, water or protein it is neutral, so that eating less or weighing less never looks like a prize.
+- **The anatomy drawings come from `react-native-body-highlighter`** (MIT). Only the paths were copied, into `src/ui/anatomy.ts` with the license, so there is no new dependency.
+- **The map scale is one hue from dark to light**, checked for contrast and color blindness. Recovery uses green, amber and red, always with its name next to it.
+- **The charts are SVG written here** (`src/ui/Trend.tsx`), with a table for screen readers. uPlot stays for the charts with several lines.
+- **No change to the database.**
+
+## v0.19.0: an analysis that knows what it does not know
+
+Request (December 24): be self-critical, and make the data analysis as good as WHOOP's.
+
+- **First, measure how wrong it was.** Thousands of simulated people without any real change or relation went through the published analysis. It found something in most of them. More charts on top of that would only have made the errors look better.
+- **Every claim has a margin of error** (`src/domain/stats.ts`). Differences between groups use Welch's t-test and trends use the 90% interval of the slope. "Sube", "baja" and "sin subir" need the interval to agree; otherwise it says that it is not clear yet.
+- **Many comparisons at once find coincidences**, so patterns go through Benjamini-Hochberg at 10%. 5 days with and 5 without are needed in 90 days, the same minimum that WHOOP publishes for its journal.
+- **"Cómo amaneces" leaves out sleep and sparring.** The readiness score includes both, so comparing them with it would always find a relation. One-tap check-ins are left out too: their answers are those of a normal day.
+- **Your range, not a general one.** It is where the average of a normal week falls 95% of the time, from the previous 42 days. With 8 measures, one will fall outside by chance now and then; the screen says that it is a signal to look, not a problem.
+- **More protein, water or load is never shown as a prize**, and less is never a warning. Only sleep, readiness, soreness, stress and motivation have a better direction.
+- **Missing sleep counts only recorded nights**, and nights with extra sleep make up for short ones. Regularity is shown without a verdict: experts agree that it matters (Sletten et al., 2023), but a systematic review found no threshold (Chaput et al., 2020).
+- **The old comparison between protein and weight gain per week was removed**: it needed months of data to say anything.
+- **What Loop cannot do**: it has no sensor. It does not measure heart rate, heart rate variability or sleep stages, and it does not pretend to. It works with what the person records.
+- **No change to the database.**
+
+## v0.20.0: the body in 3D
+
+Request (December 24): muscles in 3D, very futuristic and clean, with a preview of the selected muscle.
+
+- **Real anatomy, not a drawing with volume.** The meshes come from BodyParts3D, © The Database Center for Life Science. Its current license is CC BY 4.0, which asks for credit: it is in the information of the muscle map and in the README. The copy that was used is an older one and still carries the previous notice, CC BY-SA 2.1 Japan, so the adapted file `public/body3d.bin` is also offered under those terms. The code of the app is separate.
+- **`scripts/body3d.mjs` builds the file** and can be run again. It smooths and simplifies the meshes, takes away what is never seen, works out the shade between muscles and stores only the right side. 300 MB become 342 KB.
+- **No 3D library.** The app needs one figure, not an engine: a small WebGL 2 renderer does it without a new dependency.
+- **One graphics context for all the figures.** Phones allow few of them. It draws off screen and copies to each canvas.
+- **It only draws when something moves**, to save battery, and follows the reduced motion setting.
+- **The selected muscle always stands out**, even without sets. Its number says the real value.
+- **The skin has no groin detail**: the app shows muscles.
+
+## v0.22.0: loads that adjust, suggestions that learn
+
+Request (December 25): adjust the load between sets, and learn from accepted and rejected suggestions.
+
+- **It proposes, the person decides.** Ignoring the proposal is enough: "Hecho" keeps the load they had.
+- **A difference of one repetition does nothing.** People miss by about one when they say how many were left (Halperin et al., 2021; Refalo et al., 2024), and by more in long sets. A change needs missed repetitions, broken technique or a difference of 2.
+- **One tap on "Hecho" stores the planned RIR**, which the person did not say. That value equals the plan, so it never triggers a proposal. With missed repetitions the stored RIR is ignored.
+- **The size comes from the e1RM formula already used** (repetitions + RIR), with limits: 5% up and 10% down. Up rounds down. If the jump cannot be loaded within those limits, there is no proposal: with light dumbbells 2.5 kg is too much. With plates in lb, the proposal is a load that can be built.
+- **One raise per exercise and workout.** Simulating thousands of exercises with people who misjudge their reserve showed the load going up and down in up to 77% of them with RIR 1. The cause was lowering with 0 left when the plan asks for 1, and raising again after a change. Without both it is under 7%. On a day 6% weaker than planned, failed sets go from nearly all to about 1 in 5 (RIR 1) or 1 in 20 (RIR 2-3).
+- **"4+" does not say how many**, so with a target of up to 3 nothing goes up during the workout. The rule for the next week covers it.
+- **It never goes up** in the deload, on a yellow or red day, with knee or back pain, after hard sparring or above 12 repetitions. It can always go down.
+- **What to expect:** a meta-analysis found similar strength gains with adjusted and fixed loads (Hickmott et al., 2022). This is for not failing sets or wasting them, not a promise of more strength.
+- **A suggestion worked** if more than half of the sets of the first workout with that load reached their repetitions, without broken technique or unplanned failure. With another load it is not judged, and without a later workout it says "Sin probar".
+- **Only increases can be paused.** Repeating, lowering and deloading protect the person and are always offered.
+- **No change to the database version.** `settings.raisesResumed` is optional; everything else is worked out from what was already stored.

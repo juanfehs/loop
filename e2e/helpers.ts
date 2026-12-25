@@ -37,7 +37,13 @@ export async function waitForServiceWorker(page: Page) {
   });
 }
 
-/** En Hoy, entre ciclos se abre "Sin equipo": cambia a Gimnasio. */
+/** El entreno abre una serie a la vez; "Lista" muestra todas. La elección se recuerda. */
+export async function showList(page: Page) {
+  await expect(page).toHaveURL(/#\/entreno\/\d+/);
+  await page.getByRole('button', { name: 'Lista', exact: true }).click();
+}
+
+/** Entre ciclos, Hoy abre en "Sin equipo": cambia a Gimnasio. */
 export async function trainAtGym(page: Page) {
   await page
     .getByRole('radiogroup', { name: 'Dónde entrenas hoy' })
@@ -67,4 +73,15 @@ export async function dismissOverlays(page: Page) {
     )
       await b.first().click();
   }
+}
+
+/** Registra las series que faltan, de a una y esperando a que la pantalla marque cada una. Devuelve cuántas. */
+export async function logPlannedSets(page: Page) {
+  const pending = page.getByRole('button', { name: /como planeada$/ });
+  const left = await pending.count();
+  for (let n = left; n > 0; n--) {
+    await pending.first().dispatchEvent('click');
+    await expect(pending).toHaveCount(n - 1);
+  }
+  return left;
 }

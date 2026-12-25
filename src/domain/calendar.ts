@@ -140,11 +140,35 @@ function basePlan(date: DayKey, cfg: CalendarConfig, timeline: TimelineEntry[]):
   return { kind: 'gym', week: ws.week, day: entry.day!, holiday, repeat: ws.repeat };
 }
 
+type Move = Extract<CalendarAdjustment, { kind: 'move' }>;
+
+/**
+ * Los cambios de día que valen: de cada sesión, el último; y ninguno que caiga sobre otra sesión de
+ * gimnasio (la taparía y desaparecería del plan): en ese caso la sesión se queda en su día.
+ */
+function validMoves(cfg: CalendarConfig, timeline: TimelineEntry[]): Move[] {
+  const last = new Map<DayKey, Move>();
+  for (const a of cfg.adjustments) if (a.kind === 'move') last.set(a.from, a);
+  for (const m of last.values()) if (m.to === m.from) last.delete(m.from);
+  // Quitar un cambio devuelve su sesión a su día, y eso puede ocupar el destino de otro: se repite.
+  for (let again = true; again;) {
+    again = false;
+    const taken = new Set<DayKey>();
+    for (const m of last.values()) {
+      const free = !taken.has(m.to) && (last.has(m.to) || basePlan(m.to, cfg, timeline).kind !== 'gym');
+      if (free) taken.add(m.to);
+      else {
+        last.delete(m.from);
+        again = true;
+      }
+    }
+  }
+  return [...last.values()];
+}
+
 /** Plan de un día, incluidas las sesiones movidas. */
 export function planFor(date: DayKey, cfg: CalendarConfig, timeline = buildTimeline(cfg)): DayPlan {
-  const moves = cfg.adjustments.filter(
-    (a): a is Extract<CalendarAdjustment, { kind: 'move' }> => a.kind === 'move',
-  );
+  const moves = validMoves(cfg, timeline);
   const incoming = moves.find((m) => m.to === date);
   if (incoming) {
     const orig = basePlan(incoming.from, cfg, timeline);

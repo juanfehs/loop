@@ -1,14 +1,21 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
 import { db } from '../../data/db';
 import { undoSuggestion } from '../../data/repo';
-import { planFor, type CalendarAdjustment, type TimelineEntry } from '../../domain/calendar';
+import {
+  planFor,
+  weekOf,
+  type CalendarAdjustment,
+  type DayPlan,
+  type TimelineEntry,
+} from '../../domain/calendar';
 import {
   addDays,
   formatDate,
   formatDateLong,
+  isoWeekday,
   isValidKey,
   mondayOf,
   parseKey,
@@ -31,7 +38,7 @@ import {
   weekInfo,
 } from '../../domain/program';
 import type { DayId, Program } from '../../data/programSchema';
-import { Icon, Page, Section, Sheet, toast } from '../../ui/ui';
+import { Fold, Icon, Page, Sheet, toast } from '../../ui/ui';
 import { Cycle1Plan, Cycle1Session, CyclesSection } from './Cycle1Plan';
 import { StartCycle2Sheet, startPath, usePreCycleSlots, useWeekSlots } from '../hoy/TrainCards';
 import type { WeekSlot } from '../../domain/calendar';
@@ -60,25 +67,55 @@ function PlanHome() {
   const program = useProgram();
   const cal = useCalendar();
   const today = useToday();
+  const slots = useWeekSlots(today);
   const adjs = useLoadAdjustments();
   const calAdjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []) ?? [];
   const accepted = useLiveQuery(() => db.suggestions.where('status').equals('aceptada').toArray(), []) ?? [];
   if (!cal) return null;
   const thisMonday = mondayOf(today);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(thisMonday, i));
+  const ws = weekOf(today, cal.cfg, cal.timeline);
+  const w = ws.status === 'active' ? weekInfo(program, ws.week) : undefined;
+  const line =
+    ws.status === 'active'
+      ? `${w?.name}. Llevas ${slots.filter((s) => s.doneId).length} de ${slots.length} sesiones; hazlas el día que quieras.`
+      : ws.status === 'preseason'
+        ? `El ciclo empieza el ${formatDateLong(cal.cfg.startDate)}.`
+        : ws.status === 'paused'
+          ? 'Esta semana está pausada: el plan te espera.'
+          : 'Ciclo terminado.';
   return (
-    <Page title="Plan">
-      <div className="space-y-6">
-        <BlocksDiagram />
-        <CyclesSection />
-        <Section title="Calendario">
+    <Page title={ws.status === 'active' ? `Semana ${ws.week} de ${program.meta.weeks}` : 'Plan'}>
+      <p className="-mt-2 mb-4 text-muted">{line}</p>
+      {ws.status === 'active' && (
+        <div className="mb-5 flex gap-1" aria-hidden>
+          {Array.from({ length: program.meta.weeks }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 flex-1 rounded-full ${
+                i + 1 < ws.week ? 'bg-data' : i + 1 === ws.week ? 'bg-fg' : 'bg-raised'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+      <ol className="group-list mb-6" aria-label="Esta semana">
+        {days.map((d) => (
+          <DayLine key={d} d={d} plan={planFor(d, cal.cfg, cal.timeline)} today={today} slots={slots} />
+        ))}
+      </ol>
+      <div className="group-list">
+        <Fold title="Calendario" note={`${program.meta.weeks} semanas`}>
           <ol className="space-y-1">
             {cal.timeline.map((t, i) => (
               <WeekRow key={i} t={t} current={t.monday === thisMonday} />
             ))}
           </ol>
-        </Section>
-
-        <Section title="Metas de la semana 15">
+        </Fold>
+        <Fold title="Bloques">
+          <BlocksDiagram />
+        </Fold>
+        <Fold title="Metas de la semana 15">
           <table className="w-full text-sm">
             <thead>
               <tr className="thead-glass text-left">
@@ -104,9 +141,8 @@ function PlanHome() {
               })}
             </tbody>
           </table>
-        </Section>
-
-        <Section title="Ajustes aceptados">
+        </Fold>
+        <Fold title="Ajustes aceptados" note={String(adjs.length + calAdjs.length)}>
           {!adjs.length && !calAdjs.length && (
             <p className="text-sm text-muted">Sin ajustes: estás siguiendo el plan tal cual.</p>
           )}
@@ -154,9 +190,65 @@ function PlanHome() {
               </li>
             ))}
           </ul>
-        </Section>
+        </Fold>
+      </div>
+      <div className="mt-6">
+        <CyclesSection />
       </div>
     </Page>
+  );
+}
+
+/** Un día de esta semana: qué toca y si ya lo hiciste. Hoy va resaltado. */
+function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: string; slots: WeekSlot[] }) {
+  const program = useProgram();
+  const sport = useSport();
+  const now = d === today;
+  const slot =
+    plan.kind === 'gym' ? slots.find((s) => s.week === plan.week && s.day === plan.day) : undefined;
+  const text =
+    plan.kind === 'gym'
+      ? `Día ${plan.day} · ${dayName(program, plan.week, plan.day)}`
+      : plan.kind === 'kickboxing'
+        ? sport.name
+        : 'Descanso';
+  const row = (
+    <>
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-semibold ${
+          slot?.doneId ? 'bg-data text-ink' : now ? 'bg-fg text-ink' : 'bg-raised text-muted'
+        }`}
+      >
+        {slot?.doneId ? (
+          <Icon name="check" size={18} label="Hecha" />
+        ) : plan.kind === 'gym' ? (
+          <span aria-hidden>{plan.day}</span>
+        ) : (
+          <Icon name={plan.kind === 'kickboxing' ? 'glove' : 'moon'} size={18} />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-sm ${now ? 'font-semibold' : 'text-muted'}`}>
+          {now ? 'Hoy' : WEEKDAYS[isoWeekday(d) - 1]}
+        </span>
+        <span className={`block text-[17px] leading-snug ${plan.kind === 'gym' ? '' : 'text-muted'}`}>
+          {text}
+        </span>
+      </span>
+      {plan.kind === 'gym' && <Icon name="next" size={18} className="shrink-0 text-muted" />}
+    </>
+  );
+  const cls = `flex min-h-[60px] items-center gap-3 px-4 py-2 ${now ? 'bg-raised' : ''}`;
+  return (
+    <li aria-current={now ? 'date' : undefined}>
+      {plan.kind === 'gym' ? (
+        <Link to={`/plan/sesion/${plan.week}/${plan.day}`} className={cls}>
+          {row}
+        </Link>
+      ) : (
+        <div className={cls}>{row}</div>
+      )}
+    </li>
   );
 }
 
@@ -228,7 +320,7 @@ export function BlocksDiagram() {
               className={`glass rounded-[20px] p-3 ${b.block === 4 ? 'ring-2 ring-b2' : ''}`}
               style={{ background: `${BLOCK_COLORS[b.block]}22` }}
             >
-              <p className="flex items-center gap-1.5 text-xs font-bold uppercase">
+              <p className="flex items-center gap-1.5 text-xs font-bold">
                 <span
                   aria-hidden
                   className="inline-block h-2.5 w-2.5 rounded-full"
@@ -290,15 +382,24 @@ function WeekView() {
     });
   };
 
+  // Mover otra vez la misma sesión cambia ese ajuste; no deja dos.
+  const moveTo = async (from: string, to: string) => {
+    const old = cal.cfg.adjustments.filter((a) => a.kind === 'move' && a.from === from).pop();
+    if (!old || old.kind !== 'move') return addCal({ kind: 'move', from, to, createdAt: Date.now() });
+    const before = old.to;
+    await db.calendarAdjustments.put({ ...old, to });
+    toast('Calendario actualizado', {
+      label: 'Deshacer',
+      run: () => void db.calendarAdjustments.put({ ...old, to: before }),
+    });
+  };
+
   return (
     <Page title={`Semana ${t.week}`} back={() => nav('/plan')}>
       <div className="space-y-4">
-        <div
-          className="rounded-xl p-3 text-center font-semibold text-white"
-          style={{ background: '#13233F' }}
-        >
-          SEMANA {t.week} | {w.name}
-          <span className="block text-xs font-normal text-slate-300">
+        <div className="text-[17px] font-medium">
+          {w.name}
+          <span className="block text-sm font-normal text-muted">
             {formatDateLong(monday)} · Bloque {b.block} – {b.name}
           </span>
         </div>
@@ -367,7 +468,7 @@ function WeekView() {
       <MoveSheet
         from={moveFrom}
         onClose={() => setMoveFrom(null)}
-        onMove={(to) => moveFrom && addCal({ kind: 'move', from: moveFrom, to, createdAt: Date.now() })}
+        onMove={(to) => moveFrom && void moveTo(moveFrom, to)}
       />
     </Page>
   );
@@ -382,7 +483,17 @@ function MoveSheet({
   onClose: () => void;
   onMove: (to: string) => void;
 }) {
+  const cal = useCalendar();
   const [to, setTo] = useState('');
+  useEffect(() => setTo(''), [from]);
+  /** Día de gimnasio en esa fecha, sin contar la sesión que estás moviendo. */
+  const gymOn = (d: string) => {
+    const p = cal && planFor(d, cal.cfg, cal.timeline);
+    return p?.kind === 'gym' && d !== from && p.movedFrom !== from ? p.day : undefined;
+  };
+  const valid = isValidKey(to) && to !== from;
+  const busy = valid ? gymOn(to) : undefined;
+  const near = valid && !busy && (gymOn(addDays(to, -1)) ?? gymOn(addDays(to, 1)));
   return (
     <Sheet open={!!from} onClose={onClose} title="Mover sesión">
       <p className="mb-3 text-sm text-muted">Nunca juntes dos días de gimnasio seguidos.</p>
@@ -397,9 +508,16 @@ function MoveSheet({
         min={from ?? undefined}
         onChange={(e) => setTo(e.target.value)}
       />
+      <p className="mt-2 text-sm text-warn" aria-live="polite">
+        {busy
+          ? `Ese día ya tiene el Día ${busy}. Elige otro.`
+          : near
+            ? `Queda pegada al Día ${near}: sin descanso en medio.`
+            : ''}
+      </p>
       <button
         className="btn-primary mt-3 w-full"
-        disabled={!isValidKey(to) || to === from}
+        disabled={!valid || !!busy}
         onClick={() => {
           onMove(to);
           onClose();
@@ -523,7 +641,7 @@ export function SessionDetail({
           <span className="pl-3 italic text-muted">Backoff · {r.exercise.name}</span>
         ) : (
           <>
-            <span className={r.role === 'top' ? 'font-bold text-[#7FA3C4]' : ''}>
+            <span className={r.role === 'top' ? 'font-bold' : ''}>
               {supersetOf(r) && <span className="text-accent-text">{supersetOf(r)} </span>}
               {r.label}
             </span>
