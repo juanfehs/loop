@@ -38,6 +38,7 @@ import {
   weekInfo,
 } from '../../domain/program';
 import type { DayId, Program } from '../../data/programSchema';
+import { dayTemplateOf } from '../../data/programSchema';
 import { Fold, Icon, Page, Sheet, toast } from '../../ui/ui';
 import { Cycle1Plan, Cycle1Session, CyclesSection } from './Cycle1Plan';
 import { StartCycle2Sheet, startPath, usePreCycleSlots, useWeekSlots } from '../hoy/TrainCards';
@@ -437,7 +438,7 @@ function WeekView() {
                 </div>
                 <p className="text-sm text-muted">
                   {p.kind === 'gym' &&
-                    `${program.dayTemplates[p.day].name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
+                    `${dayTemplateOf(program, p.day).name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
                   {p.kind === 'kickboxing' && sport.name}
                   {p.kind === 'rest' &&
                     (p.movedTo ? `Sesión movida al ${formatDate(p.movedTo)}` : 'Descanso')}
@@ -536,7 +537,7 @@ export function SessionTable() {
   const nav = useNavigate();
   const w = Number(week);
   const d = day as DayId;
-  const t = program.dayTemplates[d];
+  const t = dayTemplateOf(program, d);
   return (
     <SessionDetail
       program={program}
@@ -615,7 +616,7 @@ export function SessionDetail({
   extra?: ReactNode;
 }) {
   const rows = effectiveRows(program, w, d, adjs);
-  const t = program.dayTemplates[d];
+  const t = dayTemplateOf(program, d);
   if (!rows.length)
     return (
       <Page title="Sesión" back={back}>

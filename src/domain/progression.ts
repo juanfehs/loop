@@ -1,4 +1,4 @@
-import type { DayId, Program } from '../data/programSchema';
+import { dayIdsOf, type DayId, type Program } from '../data/programSchema';
 import { effectiveRows, type LoadAdjustment } from './program';
 import { e1rm } from './strength';
 
@@ -28,8 +28,6 @@ export interface SuggestionDraft {
   adjustment?: Omit<LoadAdjustment, 'createdAt' | 'reason' | 'id' | 'suggestionId'>;
 }
 
-const DAYS: DayId[] = ['A', 'B', 'C'];
-
 export const isDeload = (program: Program, week: number) =>
   !!program.weeks.find((w) => w.week === week)?.deload;
 
@@ -43,7 +41,7 @@ export function nextRow(
   for (let w = week + 1; w <= program.meta.weeks; w++) {
     // La descarga es suave a propósito: ninguna sugerencia le sube la carga, pasa a la semana de después.
     if (isDeload(program, w)) continue;
-    for (const d of DAYS) {
+    for (const d of dayIdsOf(program)) {
       const rows = effectiveRows(program, w, d, adjustments).filter(
         (r) => r.exerciseId === exerciseId && !r.test,
       );
@@ -121,6 +119,7 @@ export function evaluateSession(
           });
         } else if (
           session.week === 1 &&
+          program.blocks.some((b) => b.block === 1) &&
           (r.exerciseId === 'incline_bench' || r.exerciseId === 'overhead_press') &&
           key.rir !== undefined &&
           key.rir !== null &&
@@ -172,6 +171,7 @@ export function evaluateSession(
         if (
           session.week === 7 &&
           key.role === 'top' &&
+          program.blocks.some((b) => b.block === 3) &&
           key.rir !== undefined &&
           key.rir !== null &&
           key.rir >= 2
@@ -216,7 +216,11 @@ export function evaluateSession(
     }
 
     // Accesorios: todas las series al tope del rango con el RIR objetivo
-    if (ex.category === 'accesorio' && r.load.type === 'auto' && r.repsMax) {
+    if (
+      (ex.category === 'accesorio' || (ex.category === 'basico' && !ex.main)) &&
+      r.load.type === 'auto' &&
+      r.repsMax
+    ) {
       const allRows = rows.filter((x) => x.exerciseId === r.exerciseId);
       const total = allRows.reduce((a, x) => a + x.sets * (x.perSide ? 1 : 1), 0);
       const doneSets = exSets.filter((s) => s.reps !== undefined && s.reps !== null);

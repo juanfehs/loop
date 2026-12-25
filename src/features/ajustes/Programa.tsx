@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { Program } from '../../data/programSchema';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useOwnProgram, useProgram } from '../../app/context';
 import { db } from '../../data/db';
@@ -34,9 +36,11 @@ export function TuPrograma() {
         <span className="block text-xs text-muted">
           {prog?.origin === 'importado'
             ? 'Importado desde tu archivo.'
-            : prog
-              ? 'La plantilla de Loop, ajustada a tus datos al empezar.'
-              : 'La plantilla de Loop, sin ajustar.'}{' '}
+            : prog?.origin === 'creador'
+              ? 'Creado por Loop con tus respuestas.'
+              : prog
+                ? 'La plantilla de Loop, ajustada a tus datos al empezar.'
+                : 'La plantilla de Loop, sin ajustar.'}{' '}
           Vive solo en este dispositivo y viaja en tus respaldos.
         </span>
       </p>
@@ -45,6 +49,10 @@ export function TuPrograma() {
           Tu programa guardado no se pudo abrir y se está usando la plantilla. {error}
         </p>
       )}
+      {program.builder && <PorQue program={program} />}
+      <Link to="/crear" className="btn-primary w-full">
+        Crear una rutina nueva
+      </Link>
       <label className="btn-ghost w-full cursor-pointer">
         Importar programa o historial (JSON)
         <input
@@ -103,6 +111,23 @@ export function TuPrograma() {
         </button>
       </Sheet>
     </Section>
+  );
+}
+
+/** The reasons of a routine made by Loop, folded. */
+function PorQue({ program }: { program: Program }) {
+  const reasons = program.builder?.reasons ?? [];
+  return (
+    <details className="rounded-2xl bg-fg/5 p-3">
+      <summary className="cursor-pointer text-sm font-semibold">Por qué tu rutina es así</summary>
+      <ul className="mt-2 space-y-2">
+        {reasons.map((x) => (
+          <li key={x.id} className="text-sm">
+            <b>{x.title}.</b> {x.text} <span className="text-xs text-muted">{x.source}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

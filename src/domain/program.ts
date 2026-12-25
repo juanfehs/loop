@@ -1,4 +1,4 @@
-import type { DayId, Exercise, Prescription, Program } from '../data/programSchema';
+import { dayTemplateOf, type DayId, type Exercise, type Prescription, type Program } from '../data/programSchema';
 
 export interface LoadAdjustment {
   id?: number;
@@ -143,7 +143,7 @@ export function restOf(r: Prescription & { exercise: Exercise }): string {
 
 /** Nombre del día en una semana (el historial lo puede cambiar por semana). */
 export function dayName(program: Program, week: number, day: DayId): string {
-  return program.weeks.find((w) => w.week === week)?.dayNames?.[day] ?? program.dayTemplates[day].name;
+  return program.weeks.find((w) => w.week === week)?.dayNames?.[day] ?? dayTemplateOf(program, day).name;
 }
 
 /** Descanso en segundos para un rol. Toma el mayor número del rango. */

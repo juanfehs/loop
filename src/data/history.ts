@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { DayId, Exercise, Prescription, Program } from './programSchema';
 import { addDays, diffDays, type DayKey } from '../domain/dates';
+import { dayTemplateOf } from './programSchema';
 
 /* ---------- Esquema del historial (loop.history/1) ---------- */
 
@@ -330,13 +331,13 @@ export function buildCycle1Program(h: History, c2: Program): Program {
     summary: [] as string[],
   }));
   const first = h.weeks[0].days;
-  const tmpl = (d: DayId) => {
+  const tmpl = (d: 'A' | 'B' | 'C') => {
     const x = first[d]!;
     return {
       weekday: x.realWeekday,
       weekdayName: x.realWeekdayName,
       name: x.name,
-      warmup: c2.dayTemplates[d].warmup,
+      warmup: dayTemplateOf(c2, d).warmup,
       optionalCardio: false,
       optionalNeck: false,
     };

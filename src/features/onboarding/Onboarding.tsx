@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
-import { useOwnProgram, useProgram } from '../../app/context';
+import { useOwnProgram, useProgram, useToday } from '../../app/context';
+import { CrearRutina } from '../crear/Crear';
+import { saveBuiltRoutine } from '../../builder/save';
 import { db, defaultSettings } from '../../data/db';
 import { importAll, parseExport } from '../../data/dataio';
 import { BASE_LIFTS, personalize, readOwnFile, saveUserFile, type Mark } from '../../data/userProgram';
@@ -13,9 +15,88 @@ import {
   parseNum,
   validStart,
 } from '../../domain/dates';
-import { NumberInput, toast } from '../../ui/ui';
+import { Icon, NumberInput, toast } from '../../ui/ui';
 
+/** First screen: create a routine from scratch, or use the example program, or restore a backup. */
 export function Onboarding() {
+  const { own } = useOwnProgram();
+  const today = useToday();
+  const [mode, setMode] = useState<'inicio' | 'crear' | 'ejemplo'>('inicio');
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState('');
+  if (own || mode === 'ejemplo') return <ExampleSetup onBack={own ? undefined : () => setMode('inicio')} />;
+  if (mode === 'crear')
+    return (
+      <CrearRutina
+        today={today}
+        onCancel={() => setMode('inicio')}
+        onSave={async (r, a) => {
+          await saveBuiltRoutine(r, a, true);
+          toast('Tu rutina está lista');
+        }}
+      />
+    );
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const r = await readOwnFile(await f.text());
+      if (r.kind === 'export') {
+        await importAll(parseExport(r.json), 'replace');
+        toast('Respaldo restaurado');
+      } else toast(r.kind === 'program' ? 'Programa importado' : 'Historial importado');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+  return (
+    <main className="pt-chrome mx-auto flex min-h-[100dvh] max-w-xl flex-col px-5 pb-10">
+      <div className="flex flex-1 flex-col items-center justify-center pb-6 pt-10 text-center">
+        <img
+          src={`${import.meta.env.BASE_URL}icons/icon.svg`}
+          alt=""
+          className="mb-5 h-20 w-20 rounded-[22px]"
+        />
+        <h1 className="h1">Bienvenido a Loop</h1>
+        <p className="mt-2 max-w-sm text-muted">
+          Responde unas preguntas y Loop arma tu rutina con base en estudios, para tus días, tu tiempo y tu
+          equipo.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <button className="btn-primary w-full text-lg" onClick={() => setMode('crear')}>
+          Crear mi rutina
+        </button>
+        <button className="btn-ghost w-full" onClick={() => setMode('ejemplo')}>
+          Usar el programa de ejemplo de 16 semanas
+        </button>
+        <button className="btn-ghost w-full text-sm" onClick={() => fileRef.current?.click()}>
+          Ya uso Loop: restaurar un respaldo o importar mi programa
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          aria-label="Archivo de Loop"
+          onChange={(e) => onFile(e.target.files?.[0])}
+        />
+        {err && (
+          <p role="alert" className="text-bad">
+            {err}
+          </p>
+        )}
+      </div>
+      <p className="mt-5 px-2 text-center text-xs text-muted">
+        Loop no tiene analítica ni rastreadores. Tus datos viven en este dispositivo.
+      </p>
+    </main>
+  );
+}
+
+/** The example program, adjusted to the person's marks (the welcome screen before 0.23.0). */
+function ExampleSetup({ onBack }: { onBack?: () => void }) {
   const program = useProgram();
   const { own } = useOwnProgram();
   const [name, setName] = useState('');
@@ -93,6 +174,13 @@ export function Onboarding() {
 
   return (
     <main className="pt-chrome mx-auto min-h-[100dvh] max-w-xl px-5 pb-10">
+      {onBack && (
+        <div className="pt-4">
+          <button className="btn-icon" aria-label="Atrás" onClick={onBack}>
+            <Icon name="back" />
+          </button>
+        </div>
+      )}
       <div className="flex flex-col items-center pb-6 pt-10 text-center">
         <img
           src={`${import.meta.env.BASE_URL}icons/icon.svg`}

@@ -8,6 +8,7 @@ import { SE_EXERCISES, withSinEquipo } from '../../data/sinEquipo';
 import { MUSCLE_NAMES } from '../../domain/training';
 import { Markdown } from '../../ui/Markdown';
 import { Empty, Icon, Page } from '../../ui/ui';
+import { dayIdsOf } from '../../data/programSchema';
 
 const files = import.meta.glob('../../content/guia/*.md', {
   query: '?raw',
@@ -242,8 +243,8 @@ function ExerciseDetail() {
     if (!e) return [];
     const out: { week: number; day: string; raw: string }[] = [];
     for (const w of program.weeks)
-      for (const d of ['A', 'B', 'C'] as const)
-        for (const r of w.days[d]) if (r.exerciseId === e.id) out.push({ week: w.week, day: d, raw: r.raw });
+      for (const d of dayIdsOf(program))
+        for (const r of w.days[d] ?? []) if (r.exerciseId === e.id) out.push({ week: w.week, day: d, raw: r.raw });
     return out;
   }, [e, program]);
   if (!e)

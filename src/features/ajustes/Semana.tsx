@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { sportOf, useProgram } from '../../app/context';
 import type { Settings } from '../../data/db';
 import { patchSettings } from '../../data/repo';
+import { dayIdsOf } from '../../data/programSchema';
 import { buildSchedule, scheduleTypes, type DayType } from '../../domain/calendar';
 import { formatDateLong, isValidKey, parseNum, WEEKDAYS } from '../../domain/dates';
 import { NumberInput, Section, toast } from '../../ui/ui';
@@ -21,19 +22,19 @@ export function TuSemana({ s }: { s: Settings }) {
   const [creatine, setCreatine] = useState(String(s.creatineG ?? 3));
   const [bottle, setBottle] = useState(String(s.bottleMl ?? 600));
   const gyms = types.filter((t) => t === 'gym').length;
-  const schedule = buildSchedule(types);
+  const ids = dayIdsOf(program);
+  const schedule = buildSchedule(types, ids);
   const changed = JSON.stringify(schedule) !== JSON.stringify(s.schedule ?? program.weeklySchedule);
   const letters = (() => {
-    const ids = ['A', 'B', 'C'];
     let i = 0;
     return types.map((t) => (t === 'gym' ? (ids[i++] ?? '?') : ''));
   })();
   return (
     <Section title="Tu semana">
       <p className="text-sm text-muted">
-        Marca qué días sueles ir al gym (3){sport.on ? `, a ${sport.lower}` : ''} o ninguno. Solo sirve para
-        sugerirte cuándo: si un día no puedes, Hoy te muestra la sesión que falta y la haces otro día de la
-        semana.
+        Marca qué días sueles ir al gym ({ids.length}){sport.on ? `, a ${sport.lower}` : ''} o ninguno. Solo
+        sirve para sugerirte cuándo: si un día no puedes, Hoy te muestra la sesión que falta y la haces otro
+        día de la semana.
       </p>
       <ul className="space-y-2" aria-label="Semana tipo">
         {WEEKDAYS.map((name, k) => (
@@ -61,7 +62,11 @@ export function TuSemana({ s }: { s: Settings }) {
           </li>
         ))}
       </ul>
-      {gyms !== 3 && <p className="text-sm text-warn">Elige exactamente 3 días de gym (tienes {gyms}).</p>}
+      {gyms !== ids.length && (
+        <p className="text-sm text-warn">
+          Elige exactamente {ids.length} días de gym (tienes {gyms}).
+        </p>
+      )}
       <div className="flex gap-2">
         <button
           className="btn-primary flex-1"

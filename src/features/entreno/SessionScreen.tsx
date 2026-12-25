@@ -38,6 +38,7 @@ import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
 import { FocusView } from './Focus';
 import { loadLabel, pendingFrom, plannedFor, type Planned, type Slot } from './planned';
+import { dayTemplateOf } from '../../data/programSchema';
 import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
 
@@ -134,7 +135,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   /** Cargas elegidas para una serie que viene ("fila-serie"): mandan sobre el plan. */
   const [chosen, setChosen] = useState<Record<string, number>>({});
 
-  const tmpl = program.dayTemplates[session.day];
+  const tmpl = dayTemplateOf(program, session.day);
   const warm = program.warmups[tmpl.warmup];
   const knee = (checkin?.answers.knee ?? 0) > 3;
   const back = (checkin?.answers.lowBack ?? 0) > 3;

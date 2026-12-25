@@ -178,7 +178,7 @@ function row(exerciseId: string, label: string, sets: number, reps: string, o: R
 const WEEK_NAMES = ['Adaptación', 'Volumen', 'Cerca del fallo', 'Cierre del bloque'];
 
 /** Las tres sesiones de una semana del bloque (1-4). */
-export function sinEquipoDays(week: number): Record<DayId, Prescription[]> {
+export function sinEquipoDays(week: number): Record<'A' | 'B' | 'C', Prescription[]> {
   // Piernas (búlgara, nórdico, zancada): un poco más lejos del fallo, por el dolor muscular y la rodilla.
   const legs: Rir = week === 1 ? [2, 3] : [1, 2];
   // Tren superior y brazos: hasta casi el fallo desde la semana 3.

@@ -570,3 +570,19 @@ Request (December 25): adjust the load between sets, and learn from accepted and
 - **A suggestion worked** if more than half of the sets of the first workout with that load reached their repetitions, without broken technique or unplanned failure. With another load it is not judged, and without a later workout it says "Sin probar".
 - **Only increases can be paused.** Repeating, lowering and deloading protect the person and are always offered.
 - **No change to the database version.** `settings.raisesResumed` is optional; everything else is worked out from what was already stored.
+
+## v0.23.0: routines built from your answers
+
+Request (December 25): people start from zero, answer questions about their training and health, and get the routine and the exercises, with the science of why. The design is in [docs/phase-2-design.md](docs/phase-2-design.md).
+
+- **Rules, not a language model.** The builder (`src/builder/`) is free, works offline, sends nothing and can be tested. The same answers always give the same plan.
+- **Every number has a source** and every "Por qué" line is a fixed text tied to it (`reasons.ts`), so a claim cannot drift.
+- **Volume is counted as fractional sets** (direct 1, indirect 0.5), as the rest of the app does. Targets: 8, 12 or 15 per muscle and week by experience, 2 fewer for strength, at most 8 for health, 6 in a gentle plan; core and calves half. A priority adds 4.
+- **The minutes are a hard limit**, warm-up included. Optional exercises go first, then sets, never the first lift of the day. A property test runs 1,200 plans.
+- **No more than 10 fractional sets of one muscle in one session**, where extra sets add little (Remmert et al., 2026).
+- **Health answers make the plan gentle, they never block it**, because inactivity carries more risk than exercise for most people (Warburton et al., 2011). Three answers ask to see a doctor first. Loop does not diagnose, and the answers are not stored in the program.
+- **Areas to look after only remove exercises.** It is not a treatment.
+- **Eight weeks with the deload in week 8**, which is also the week an early deload repeats (`DELOAD_WEEK`).
+- **First loads by effort.** Nobody has records on day one, so every load is chosen by reps in reserve and the double progression takes it from there.
+- **Days D to F are optional in the schema.** Old programs, histories and backups stay valid, and going back to 0.22 only loses plans of more than 3 days.
+- **A new routine only before the first workout of the current one**, so the weeks of two plans do not mix. The next block, built from what the person did, is part 2 of the phase.

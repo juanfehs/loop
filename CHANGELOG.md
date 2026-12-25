@@ -4,6 +4,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-25
+
+A routine made for each person, from a few questions.
+
+### Added
+
+- **"Crear mi rutina"** on the welcome screen: goal, experience, days (2 to 6), minutes, where you train, health questions, areas to look after, another sport and a priority. One question per screen.
+- **"Tu rutina"** shows the week, the minutes of each day and **"Por qué es así"**: one line per decision with its source.
+- **Health questions** based on the topics of the PAR-Q+. A "yes" makes the plan gentle (10 to 15 reps, 3 or 4 in reserve, steady exercises, no jumps). Chest pain, fainting or medical supervision ask to talk to a doctor first, and "Empezar" waits for "Entiendo". The answers are not saved with the plan.
+- **Plans of 4, 5 and 6 days** (torso y pierna, empuje y tirón). Programs can now have days D, E and F; "Tu semana" takes the number of days of the program.
+- **Ajustes → Tu programa → "Crear una rutina nueva"**, before the first workout of the current program, and "Por qué tu rutina es así".
+
+### Changed
+
+- The welcome screen offers the example program of 16 weeks as a second option.
+- The double progression of accessories also covers compound lifts without a fixed load, as in built routines.
+
 ## [0.22.0] - 2026-12-25
 
 Loads that adjust during the workout, and suggestions that learn from what happened.

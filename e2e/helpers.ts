@@ -6,6 +6,7 @@ export const W5_MONDAY = new Date('2027-02-15T07:00:00-05:00');
 export async function onboard(page: Page) {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Bienvenido a Loop' })).toBeVisible();
+  await page.getByRole('button', { name: 'Usar el programa de ejemplo de 16 semanas' }).click();
   await page.getByLabel('Fecha de inicio (lunes)').fill('2027-01-18');
   await page.getByLabel('Estatura').fill('180');
   await page.getByLabel('Peso hoy').fill('80');

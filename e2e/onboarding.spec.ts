@@ -14,6 +14,7 @@ for (const [nombre, inicio, espera] of [
     page.on('pageerror', (e) => errors.push(e.message));
     await page.clock.install({ time: TODAY });
     await page.goto('./');
+    await page.getByRole('button', { name: 'Usar el programa de ejemplo de 16 semanas' }).click();
     await page.getByLabel('Tu nombre (opcional)').fill('Ana');
     await page.getByLabel('Fecha de inicio (lunes)').fill(inicio);
     await page.getByLabel('Estatura').fill('170');
