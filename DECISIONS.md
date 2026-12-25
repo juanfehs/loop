@@ -507,7 +507,7 @@ Request (December 24): easy to use, visually attractive, futuristic and "above a
 - **Flat instead of glass.** Black or white background, 1 px lines, numbers at 88 px. The accent color (`#ff6a3d` dark, `#c2370d` light) marks only what to do next or what is selected. Without blur there is less to draw, and contrast no longer depends on what is behind.
 - **Nothing was removed.** What left the first screen is one tap away. The set list stays, because editing a past workout and jumping around are easier there.
 - **"Bien" does not invent data.** It stores a fixed normal day (`NORMAL_DAY`), marked `quick`. If there is no sleep record it uses the target for the score and marks it `sleepAssumed`, which every sleep average leaves out. It never writes a sleep record.
-- **The next set starts from the load you just used**, not from the plan. It is what you have on the bar. It is not a suggestion: Loop does not yet adjust the load during the workout.
+- **The next set starts from the load you just used**, not from the plan. It is what you have on the bar. It is not a suggestion. (Since v0.22.0 Loop also proposes a load; see that section.)
 - **"Empezar ya" ignores the first 0.7 s**, because it appears where "Hecho" was and a double tap would skip the rest.
 - **The bottom field uses rules, not a language model.** It is free, works without a connection and sends nothing. That is why it says "Registra o busca algo" and not "Pregunta": it cannot answer questions.
 - **No change to the database version.** The two new fields are optional, and going back to 0.17.1 ignores them.
@@ -554,3 +554,19 @@ Request (December 24): muscles in 3D, very futuristic and clean, with a preview 
 - **It only draws when something moves**, to save battery, and follows the reduced motion setting.
 - **The selected muscle always stands out**, even without sets. Its number says the real value.
 - **The skin has no groin detail**: the app shows muscles.
+
+## v0.22.0: loads that adjust, suggestions that learn
+
+Request (December 25): adjust the load between sets, and learn from accepted and rejected suggestions.
+
+- **It proposes, the person decides.** Ignoring the proposal is enough: "Hecho" keeps the load they had.
+- **A difference of one repetition does nothing.** People miss by about one when they say how many were left (Halperin et al., 2021; Refalo et al., 2024), and by more in long sets. A change needs missed repetitions, broken technique or a difference of 2.
+- **One tap on "Hecho" stores the planned RIR**, which the person did not say. That value equals the plan, so it never triggers a proposal. With missed repetitions the stored RIR is ignored.
+- **The size comes from the e1RM formula already used** (repetitions + RIR), with limits: 5% up and 10% down. Up rounds down. If the jump cannot be loaded within those limits, there is no proposal: with light dumbbells 2.5 kg is too much. With plates in lb, the proposal is a load that can be built.
+- **One raise per exercise and workout.** Simulating thousands of exercises with people who misjudge their reserve showed the load going up and down in up to 77% of them with RIR 1. The cause was lowering with 0 left when the plan asks for 1, and raising again after a change. Without both it is under 7%. On a day 6% weaker than planned, failed sets go from nearly all to about 1 in 5 (RIR 1) or 1 in 20 (RIR 2-3).
+- **"4+" does not say how many**, so with a target of up to 3 nothing goes up during the workout. The rule for the next week covers it.
+- **It never goes up** in the deload, on a yellow or red day, with knee or back pain, after hard sparring or above 12 repetitions. It can always go down.
+- **What to expect:** a meta-analysis found similar strength gains with adjusted and fixed loads (Hickmott et al., 2022). This is for not failing sets or wasting them, not a promise of more strength.
+- **A suggestion worked** if more than half of the sets of the first workout with that load reached their repetitions, without broken technique or unplanned failure. With another load it is not judged, and without a later workout it says "Sin probar".
+- **Only increases can be paused.** Repeating, lowering and deloading protect the person and are always offered.
+- **No change to the database version.** `settings.raisesResumed` is optional; everything else is worked out from what was already stored.

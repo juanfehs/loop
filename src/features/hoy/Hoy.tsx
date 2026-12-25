@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useLiveQuery } from 'dexie-react-hooks';
 import {
   useBottleMl,
   useCalendar,
@@ -12,7 +11,6 @@ import {
   useToday,
 } from '../../app/context';
 import { useDay, useTargets } from '../../app/hooks';
-import { db } from '../../data/db';
 import { addWater, patchDaily, saveQuickCheckin, undoQuickCheckin, undoWater } from '../../data/repo';
 import { planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import { gymAvailability, kickAvailability } from '../../domain/availability';
@@ -21,7 +19,7 @@ import { weekInfo } from '../../domain/program';
 import { Icon, MiniRing, Sheet, toast } from '../../ui/ui';
 import { useTraining } from './TrainCards';
 import type { QuickKind } from '../registro/QuickSheet';
-import { SuggestionsCard } from '../entreno/Suggestions';
+import { SuggestionsCard, usePendingSuggestions } from '../entreno/Suggestions';
 import { AnalysisPeek } from '../analisis/Peek';
 import { headlineOf, ReadinessHero, type DayHeadline } from './Home';
 import { ImportCycle1Card, useCycle1Today, useTransition } from './Cycle1Cards';
@@ -47,7 +45,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const creatineG = useCreatineG();
   const transition = useTransition(today);
   const c1 = useCycle1();
-  const pending = useLiveQuery(() => db.suggestions.where('status').equals('pendiente').count(), []) ?? 0;
+  const pending = usePendingSuggestions().length;
   const [sheet, setSheet] = useState<'dia' | 'sugerencias' | null>(null);
   const planNow = cal ? planFor(today, cal.cfg, cal.timeline) : undefined;
   // Sin gimnasio en el plan (y sin sesión del ciclo 1 hoy): se abre en sin equipo.

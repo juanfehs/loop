@@ -18,11 +18,16 @@ import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm } from '../domain/strength';
 import { NORMAL_DAY, readiness } from '../domain/readiness';
 import { weightTrend } from '../domain/body';
+import { isRaise, outcomeOf, pausedRaises, rollbackDraft } from '../domain/followup';
+import { followSets } from './followup';
 import {
   evaluateSession,
+  isDeload,
+  nextRow,
   performanceRatio,
   shouldSuggestDeload,
   type LoggedSet,
+  type SuggestionDraft,
 } from '../domain/progression';
 
 export async function getSettings(): Promise<Settings | undefined> {
@@ -510,9 +515,15 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     }
     prevSetsCache.set(exId, found);
   }
+  const now = Date.now();
+  const settings = await getSettings();
+  const past = await db.suggestions.toArray();
+  // Si ya dijiste dos veces que no a subir un ejercicio, no insiste (ver domain/followup.ts).
+  const paused = pausedRaises(past, now, settings?.raisesResumed);
   const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) =>
     prevSetsCache.get(id),
-  );
+  ).filter((d) => !(isRaise(d.kind) && d.exerciseId && paused.has(d.exerciseId)));
+  drafts.push(...(await rollbacks(program, s, sets, past)));
 
   // Descarga anticipada
   const ratios = await recentPerformanceRatios(program, 2, s.date);
@@ -520,7 +531,6 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     await db.checkins.where('date').between(addDays(s.date, -1), s.date, true, true).sortBy('date')
   ).map((c) => c.color);
   const deloadReason = shouldSuggestDeload(ratios, colors.length === 2 ? colors : []);
-  const now = Date.now();
   const out: Suggestion[] = drafts.map((d) => ({ ...d, status: 'pendiente', sessionId, createdAt: now }));
   if (deloadReason && s.week < 8) {
     out.push({
@@ -540,6 +550,44 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   );
   if (fresh.length) await db.suggestions.bulkAdd(fresh);
   return fresh;
+}
+
+/** Accesorios que aceptaste subir y no salieron en esta sesión, la primera con esa carga. */
+async function rollbacks(
+  program: Program,
+  session: Session,
+  sets: SetLog[],
+  past: Suggestion[],
+): Promise<SuggestionDraft[]> {
+  if (isDeload(program, session.week)) return [];
+  const ids = new Set(sets.map((x) => x.exerciseId));
+  const asked = past.filter(
+    (p) => p.kind === 'accessory' && p.status === 'aceptada' && p.exerciseId && ids.has(p.exerciseId),
+  );
+  if (!asked.length) return [];
+  const real = followSets(await db.sets.toArray(), await db.sessions.toArray());
+  const out: SuggestionDraft[] = [];
+  for (const p of asked) {
+    const o = outcomeOf(p, real);
+    const nxt = nextRow(program, [], session.week, p.exerciseId!, 'straight');
+    if (!o || o.sessionId !== session.id || !nxt || out.some((d) => d.exerciseId === p.exerciseId)) continue;
+    // La carga con la que salió la sugerencia: la de la sesión que la generó.
+    const before = Math.max(
+      0,
+      ...real
+        .filter((x) => x.sessionId === p.sessionId && x.exerciseId === p.exerciseId)
+        .map((x) => x.kg ?? 0),
+    );
+    const d = rollbackDraft(
+      p,
+      o,
+      program.exercises[p.exerciseId!]?.name ?? p.exerciseId!,
+      before || undefined,
+      nxt.week,
+    );
+    if (d) out.push({ ...d, day: nxt.day });
+  }
+  return out;
 }
 
 /** Ratio e1RM real / planeado del top set de básicos en las últimas sesiones (más reciente al final). */

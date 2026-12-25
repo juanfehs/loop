@@ -8,7 +8,7 @@ import { cycleOf, SE, sourceOf } from '../../data/sources';
 import { formatDate, fmtKg } from '../../domain/dates';
 import { dayName, effectiveRows } from '../../domain/program';
 import { Icon, Page } from '../../ui/ui';
-import { SuggestionsCard } from './Suggestions';
+import { SuggestionsCard, TriedToday } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
 import { DeleteSessionSheet, SetsDone } from './SessionEdit';
 
@@ -150,6 +150,7 @@ export function Summary({ session }: { session: Session }) {
           <SetsDone sets={sets} rows={rows} />
         </section>
 
+        <TriedToday sessionId={session.id!} />
         <SuggestionsCard sessionId={session.id} />
         {session.notes && <p className="card text-sm">{session.notes}</p>}
         <Link to="/" className="btn-primary w-full">

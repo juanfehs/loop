@@ -27,15 +27,18 @@ import {
 } from '../../domain/program';
 import { C2, SE, cycleOf } from '../../data/sources';
 import { takesBackpack } from '../../data/sinEquipo';
+import { nextSetLoad, type NextLoad } from '../../domain/nextSet';
+import { isDeload } from '../../domain/progression';
 import { jointWarnings } from '../../domain/readiness';
+import { kgToLb, lbToKg, nearestLoadable } from '../../domain/strength';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 import { fmtClock, unlockAudio, useRestTimer, useWakeLock } from './timer';
 import { PlatesSheet } from './Plates';
 import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
 import { FocusView } from './Focus';
-import { loadLabel, plannedFor, type Planned } from './planned';
-import { LbHint, Ramp } from './SetParts';
+import { loadLabel, pendingFrom, plannedFor, type Planned, type Slot } from './planned';
+import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
 
 export default function SessionScreen() {
@@ -127,6 +130,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const [discarding, setDiscarding] = useState(false);
   const elapsed = useElapsed(session);
   const [view, setView] = useView();
+  const ps = usePlateSetup();
+  /** Cargas elegidas para una serie que viene ("fila-serie"): mandan sobre el plan. */
+  const [chosen, setChosen] = useState<Record<string, number>>({});
 
   const tmpl = program.dayTemplates[session.day];
   const warm = program.warmups[tmpl.warmup];
@@ -154,11 +160,70 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const lastOf = (ri: number) =>
     sets.filter((x) => x.rowIndex === ri).sort((a, b) => b.setIndex - a.setIndex)[0];
 
+  const slotKey = (s: Slot) => `${s.rowIndex}-${s.setIndex}`;
+  const choose = (s: Slot, kg: number) => setChosen((c) => ({ ...c, [slotKey(s)]: kg }));
+  /** Tu última serie de ese ejercicio en esa línea del plan: la siguiente parte de su carga. */
+  const lastIn = (ri: number) =>
+    sets.filter((x) => x.rowIndex === ri && x.exerciseId === exIdOf(rows[ri])).sort((a, b) => b.ts - a.ts)[0];
+
+  /** Lo que pide una serie, con la carga que elegiste para ella si la cambiaste. */
+  const plannedAt = (row: EffectiveRow, si: number): Planned => {
+    const p = plannedFor(row, si, lastLoads, testRef, exIdOf(row));
+    const ri = row.index;
+    // Si cambiaste la carga de una serie, las que le siguen en esa línea continúan con ella.
+    const from = Object.keys(chosen)
+      .map((k) => k.split('-').map(Number))
+      .filter(([r, s]) => r === ri && s <= si)
+      .sort((a, b) => b[1] - a[1])[0]?.[1];
+    const kg =
+      from === undefined
+        ? undefined
+        : setAt(ri, from)
+          ? lastIn(ri)?.kg
+          : chosen[slotKey({ rowIndex: ri, setIndex: from })];
+    return kg == null ? p : { ...p, kg };
+  };
+
+  /** Si la serie anterior se apartó del plan, con qué carga haría la siguiente (domain/nextSet.ts). */
+  const proposalFor = (sl: Slot): NextLoad | null => {
+    const row = rows[sl.rowIndex];
+    if (edit || setAt(sl.rowIndex, sl.setIndex) || row.load.type === 'test' || takesBackpack(row.exercise))
+      return null;
+    const exId = exIdOf(row);
+    const same = lastIn(sl.rowIndex);
+    const top =
+      row.role === 'backoff'
+        ? sets
+            .filter((x) => x.exerciseId === exId && x.role === 'top' && x.rowIndex !== row.index)
+            .sort((a, b) => b.ts - a.ts)[0]
+        : undefined;
+    const last = same ?? top;
+    if (!last) return null;
+    return nextSetLoad({
+      last,
+      base: same ? same.kg : plannedFor(row, sl.setIndex, lastLoads, testRef, exId).kg,
+      sameRow: !!same,
+      canRaise:
+        !(isC2 && isDeload(program, session.week)) &&
+        // Una sola subida por ejercicio: si hoy ya cambió la carga, no sube más.
+        new Set(sets.filter((x) => x.rowIndex === row.index && x.exerciseId === exId).map((x) => x.kg))
+          .size <= 1 &&
+        !(checkin && checkin.color !== 'verde') &&
+        !hardSparring &&
+        !jointWarnings(row.exerciseId, knee, back).length,
+      fit:
+        ps.unit === 'lb' && program.exercises[exId].equipment === 'barra'
+          ? (kg) => Math.round(lbToKg(nearestLoadable(kgToLb(kg), ps.bar, ps.plates)) * 10) / 10
+          : undefined,
+    });
+  };
+
   /** "Press banca · serie 2 · 77.5 kg × 8": lo que sigue, para leerlo durante el descanso. */
-  const describe = (sl: { rowIndex: number; setIndex: number }) => {
+  const describe = (sl: Slot) => {
     const row = rows[sl.rowIndex];
     const exId = exIdOf(row);
-    const p = plannedFor(row, sl.setIndex, lastLoads, testRef, exId);
+    const plan = plannedAt(row, sl.setIndex);
+    const p = { ...plan, kg: chosen[slotKey(sl)] ?? lastIn(sl.rowIndex)?.kg ?? plan.kg };
     const load = p.kg !== null && p.kg !== undefined ? ` · ${loadLabel(row, p.kg)}` : '';
     const reps = p.repsLabel ? ` × ${p.repsLabel}` : '';
     return `${program.exercises[exId].name} · serie ${sl.setIndex + 1}${load}${reps}`;
@@ -216,6 +281,21 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
         : 'Último ejercicio: enfriamiento';
     timer.start(rest, label);
   };
+
+  // El descanso dice lo que sigue con la carga de verdad, aunque la cambies mientras corre.
+  const lastSet = [...sets].sort((a, b) => b.ts - a.ts)[0];
+  const upNext = pendingFrom(
+    allSlots,
+    (s) => !!setAt(s.rowIndex, s.setIndex),
+    Math.max(
+      0,
+      allSlots.findIndex((s) => s.rowIndex === lastSet?.rowIndex && s.setIndex === lastSet?.setIndex),
+    ),
+  );
+  const resting =
+    timer.timer && upNext && timer.timer.label.startsWith('Ahora:')
+      ? { ...timer, timer: { ...timer.timer, label: `Ahora: ${describe(upNext)}` } }
+      : timer;
 
   const toggleWarm = async (step: string) => {
     unlockAudio();
@@ -468,7 +548,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                       {indicesOf(ri).map((si, pos) => {
                         const done = setAt(ri, si);
                         const extra = isExtra(ri, si);
-                        const p = plannedFor(row, si, lastLoads, testRef, exId);
+                        const p = plannedAt(row, si);
                         const shown = done
                           ? {
                               reps: done.reps ?? undefined,
@@ -532,6 +612,17 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                         );
                       })}
                     </ul>
+                    {(() => {
+                      const si = indicesOf(ri).find((x) => !setAt(ri, x));
+                      const p = si === undefined ? null : proposalFor({ rowIndex: ri, setIndex: si });
+                      return p ? (
+                        <NextLoadCard
+                          p={p}
+                          using={plannedAt(row, si!).kg === p.kg}
+                          onPick={(kg) => choose({ rowIndex: ri, setIndex: si! }, kg)}
+                        />
+                      ) : null;
+                    })()}
                     <button
                       className="btn-ghost btn-sm w-full"
                       onClick={() => setEditing({ row: ri, set: nextExtraIndex(ri) })}
@@ -585,7 +676,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           </>
         )}
       </main>
-      {!edit && <RestBar timer={timer} onExpand={() => setBigClock(true)} />}
+      {!edit && <RestBar timer={resting} onExpand={() => setBigClock(true)} />}
     </>
   );
 
@@ -604,6 +695,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           loaded={loaded}
           exerciseOf={(row) => program.exercises[exIdOf(row)]}
           planned={(row, si) => plannedFor(row, si, lastLoads, testRef, exIdOf(row))}
+          chosen={(s) => chosen[slotKey(s)]}
+          onChoose={choose}
+          proposalFor={proposalFor}
           warningsOf={(row) => jointWarnings(row.exerciseId, knee, back)}
           notice={
             hardSparring
@@ -624,7 +718,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                 `. ${program.optional.cardio.label}: ${program.optional.cardio.prescription}`}
             </>
           }
-          timer={timer}
+          timer={resting}
           log={log}
           onEdit={(row, set) => setEditing({ row, set })}
           onExtra={(row) => setEditing({ row, set: nextExtraIndex(row) })}
@@ -640,7 +734,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       )}
 
       <DeleteSessionSheet session={session} open={discarding} onClose={() => setDiscarding(false)} />
-      {bigClock && <BigRestClock timer={timer} onClose={() => setBigClock(false)} />}
+      {bigClock && <BigRestClock timer={resting} onClose={() => setBigClock(false)} />}
       <RestPresetsSheet
         open={presets}
         onClose={() => setPresets(false)}
@@ -673,13 +767,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                 seconds: last.seconds ?? undefined,
                 meters: last.meters ?? undefined,
               };
-            const p = plannedFor(
-              rows[editing.row],
-              editing.set,
-              lastLoads,
-              testRef,
-              exIdOf(rows[editing.row]),
-            );
+            const p = plannedAt(rows[editing.row], editing.set);
             return d
               ? {
                   reps: d.reps ?? p.reps,
@@ -712,6 +800,10 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
             if (exId === rows[subFor].exerciseId) delete next[subFor];
             else next[subFor] = exId;
             await db.sessions.update(session.id!, { substitutions: next });
+            // Otro ejercicio, otra carga: lo elegido para el anterior ya no vale.
+            setChosen((c) =>
+              Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith(`${subFor}-`))),
+            );
             setSubFor(null);
             toast('Sustitución registrada');
           }}

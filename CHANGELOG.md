@@ -4,6 +4,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-25
+
+Loads that adjust during the workout, and suggestions that learn from what happened.
+
+### Added
+
+- **The load of the next set.** If a set was harder or easier than planned, the rest screen proposes a load for the next one and says why. It also works from the top set to the backoffs, and in the list. Nothing changes unless you tap "Usar".
+- **"Lo que te sugerí"** in Análisis → Tu plan: which accepted suggestions worked, in the first workout with that load. The workout summary shows the ones you tried that day.
+- **An accessory increase that did not work** proposes going back to the previous load.
+- **Two "no" in a row** to raising an exercise stop that suggestion for 4 weeks. "Reactivar" brings it back.
+- The Guide explains the rules, with sources.
+
+### Fixed
+
+- "Sigue:" during the rest showed the load of the plan even if you were using another one.
+- Suggestions without an answer whose week had already passed kept showing up, and accepting them did nothing.
+
 ## [0.21.0] - 2026-12-24
 
 A search for bugs: tests that try to break the app, every screen in four situations, and thousands of random taps.

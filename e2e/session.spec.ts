@@ -810,3 +810,51 @@ test('mover una sesión: no deja taparla con otra y moverla dos veces no la dupl
   }
   await expect(page.getByRole('button', { name: /^Mover la sesión/ })).toHaveCount(3);
 });
+
+test('la siguiente serie: si la anterior salió pesada propone menos, y solo cambia si lo aceptas', async ({
+  page,
+}) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await page.getByRole('button', { name: 'Empezar las series' }).click();
+  const card = page.getByRole('group', { name: 'Carga para la siguiente serie' });
+  const kg = async () =>
+    Number(
+      (await page.getByRole('group', { name: 'Carga', exact: true }).innerText()).match(/([\d.]+) kg/)![1],
+    );
+  // Pasa de ejercicio hasta uno pesado con más de una serie.
+  let start = 0;
+  for (let i = 0; i < 12 && !start; i++) {
+    const load = page.getByRole('group', { name: 'Carga', exact: true });
+    await expect(page.getByRole('button', { name: 'Hecho' })).toBeVisible();
+    const many = /Serie 1 de [2-9]/.test(await page.getByRole('main').innerText());
+    if (many && (await load.count()) && /\d kg/.test(await load.innerText()) && (await kg()) >= 60)
+      start = await kg();
+    else await page.getByRole('button', { name: 'Ejercicio siguiente' }).click();
+  }
+  expect(start).toBeGreaterThanOrEqual(60);
+
+  // Tal como la pide el plan: sin propuesta.
+  await expect(card).toHaveCount(0);
+  // Se quedó corto de repeticiones.
+  const reps = page.getByRole('group', { name: 'Repeticiones' });
+  await reps.getByRole('button', { name: 'Repeticiones menos 1' }).click();
+  await reps.getByRole('button', { name: 'Repeticiones menos 1' }).click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(/Hiciste \d+ de \d+/);
+  const use = card.getByRole('button', { name: /^Usar/ });
+  const offered = Number((await use.innerText()).match(/[\d.]+/)![0]);
+  expect(offered).toBeLessThan(start);
+  // Sin tocarla, lo que sigue dice la carga que llevas; al aceptarla, la nueva.
+  await expect(page.getByText(new RegExp(`Sigue: .*${start} kg`))).toBeVisible();
+  await use.click();
+  await expect(page.getByText(new RegExp(`Sigue: .*${offered} kg`))).toBeVisible();
+  await page.clock.runFor(1000);
+  await page.getByRole('button', { name: 'Empezar ya' }).click();
+  expect(await kg()).toBe(offered);
+  await card.getByRole('button', { name: /^Volver a/ }).click();
+  expect(await kg()).toBe(start);
+});

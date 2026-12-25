@@ -9,6 +9,7 @@ import {
   type TrendRow,
 } from '../../domain/analysis';
 import { MUSCLE_NAMES } from '../../domain/training';
+import { FollowUps } from './FollowUps';
 import { Impacts } from './Impacts';
 import { Monitor } from './Monitor';
 import { Sparkline } from '../../ui/Sparkline';
@@ -326,12 +327,16 @@ export default function Analisis() {
           </>
         )}
 
-        {view === 'plan' &&
-          (a.plan ? (
-            <PlanAhead plan={a.plan} />
-          ) : (
-            <p className="card text-muted">No quedan semanas de tu programa por delante.</p>
-          ))}
+        {view === 'plan' && (
+          <>
+            <FollowUps />
+            {a.plan ? (
+              <PlanAhead plan={a.plan} />
+            ) : (
+              <p className="card text-muted">No quedan semanas de tu programa por delante.</p>
+            )}
+          </>
+        )}
 
         <div className="flex items-center gap-2 px-1">
           <p className="flex-1 text-sm text-muted">
