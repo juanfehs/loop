@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AREA_NAMES,
   AREAS,
+  EXTRA_NAMES,
+  EXTRAS,
   GOAL_NAMES,
   GOALS,
   HEALTH_QUESTIONS,
@@ -11,6 +13,13 @@ import {
   PLACES,
   PRIORITIES,
   PRIORITY_NAMES,
+  SKILL_NAMES,
+  SKILLS,
+  STOP_NAMES,
+  STOPS,
+  STYLE_NAMES,
+  STYLES,
+  whyLine,
   type Answers,
   type HealthId,
 } from '../../builder/answers';
@@ -20,13 +29,18 @@ import {
   EQUIPMENT_GROUPS,
   EQUIPMENT_NAMES,
   EQUIPMENT_SETS,
+  ownEntry,
   type Equipment,
+  type OwnExercise,
 } from '../../builder/catalog';
 import type { About } from '../../builder/save';
 import { dayIdsOf, type DayId, type Program } from '../../data/programSchema';
 import { fetchTemplate } from '../../data/userProgram';
 import { formatDateLong, WEEKDAYS, WEEKDAYS_SHORT, parseNum, type DayKey } from '../../domain/dates';
+import { moved, Reorder } from '../../ui/Reorder';
 import { Icon, Sheet, toast } from '../../ui/ui';
+import { MotiveForm, type Motive } from './Motivo';
+import { OwnForm, OwnPicker } from './Propias';
 
 /**
  * "Crear mi rutina": one question per screen, then the plan with its reasons.
@@ -35,6 +49,8 @@ import { Icon, Sheet, toast } from '../../ui/ui';
 
 type Step =
   | 'goal'
+  | 'why'
+  | 'style'
   | 'level'
   | 'days'
   | 'minutes'
@@ -43,11 +59,14 @@ type Step =
   | 'avoid'
   | 'sport'
   | 'priority'
+  | 'stops'
   | 'about'
   | 'plan';
 
 const ORDER: Step[] = [
   'goal',
+  'why',
+  'style',
   'level',
   'days',
   'minutes',
@@ -56,6 +75,7 @@ const ORDER: Step[] = [
   'avoid',
   'sport',
   'priority',
+  'stops',
   'about',
   'plan',
 ];
@@ -67,6 +87,17 @@ const GOAL_HINTS: Record<Answers['goal'], string> = {
   salud: 'Moverte mejor y sentirte bien',
   deporte: 'Fuerza y potencia para tu deporte',
 };
+
+const STYLE_HINTS: Record<Answers['style'], string> = {
+  pesas: 'Barras, mancuernas o máquinas; también con bandas o en casa',
+  calistenia: 'Con tu peso, en barras, anillas o el piso',
+  funcional: 'Cuerpo entero: potencia, fuerza y cargar cosas',
+  suave: 'Moverte mejor, sin agotarte',
+};
+
+/** What calisthenics can use. */
+const CALI_PLACES: Answers['place'][] = ['parque', 'gimnasio', 'nada', 'elegir'];
+const CALI_GROUPS = EQUIPMENT_GROUPS.filter((g) => g.items.includes('barra_fija'));
 
 export interface CrearProps {
   today: DayKey;
@@ -101,7 +132,20 @@ export function CrearRutina({
   const [place, setPlace] = useState<Answers['place'] | null>(initial?.place ?? null);
   const [equipment, setEquipment] = useState<Equipment[]>(initial?.equipment ?? []);
   const [health, setHealth] = useState<HealthId[]>([]);
-  const [avoid, setAvoid] = useState<Answers['avoid']>(initial?.avoid ?? []);
+  const [avoid, setAvoid] = useState<Answers['avoid']>([
+    ...new Set([...(initial?.avoid ?? []), ...(initial?.recover ?? [])]),
+  ]);
+  const [recover, setRecover] = useState<Answers['recover']>(initial?.recover ?? []);
+  const [cleared, setCleared] = useState<boolean | null>(null);
+  const [motive, setMotive] = useState<Motive>(about?.motive ?? { why: [], whyText: '' });
+  const [stops, setStops] = useState<Answers['stops']>(initial?.stops ?? []);
+  const [style, setStyle] = useState<Answers['style'] | null>(initial?.style ?? null);
+  const [skill, setSkill] = useState<Answers['skill']>(initial?.skill);
+  const [extras, setExtras] = useState<Answers['extras']>(initial?.extras ?? []);
+  const [machines, setMachines] = useState<OwnExercise[]>(about?.machines ?? []);
+  const [own, setOwn] = useState<string[]>(initial?.own ?? []);
+  const [dayOrder, setDayOrder] = useState<string[]>(initial?.dayOrder ?? []);
+  const [order, setOrder] = useState<Record<string, string[]>>(initial?.order ?? {});
   const [sportName, setSportName] = useState(initial?.sport?.name ?? '');
   const [sportDays, setSportDays] = useState<number[]>(initial?.sport?.weekdays ?? []);
   const [priority, setPriority] = useState<Answers['priority']>(initial?.priority);
@@ -120,7 +164,7 @@ export function CrearRutina({
   }, [template]);
 
   const answers: Answers | null =
-    goal && level && minutes && place
+    goal && style && level && minutes && place
       ? {
           goal,
           level,
@@ -128,7 +172,18 @@ export function CrearRutina({
           minutes,
           place,
           equipment: place === 'elegir' ? equipment : [],
-          avoid,
+          style,
+          ...(style === 'calistenia' && skill ? { skill } : {}),
+          extras,
+          avoid: avoid.filter((x) => !recover.includes(x)),
+          recover,
+          cleared: recover.length > 0 && !!cleared,
+          own,
+          why: motive.why as Answers['why'],
+          whyText: motive.whyText,
+          stops,
+          dayOrder,
+          order,
           health,
           priority,
           swaps,
@@ -138,9 +193,9 @@ export function CrearRutina({
       : null;
 
   const result = useMemo(
-    () => (step === 'plan' && answers && template ? buildProgram(answers, template, today) : null),
+    () => (step === 'plan' && answers && template ? buildProgram(answers, template, today, machines) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [step, template, today, JSON.stringify(answers)],
+    [step, template, today, JSON.stringify(answers), machines],
   );
 
   const index = ORDER.indexOf(step);
@@ -156,6 +211,11 @@ export function CrearRutina({
       set(v);
       next();
     };
+
+  const addOwn = (m: OwnExercise) => {
+    setMachines((xs) => [...xs, m]);
+    setOwn((xs) => [...xs, m.id]);
+  };
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -194,8 +254,82 @@ export function CrearRutina({
         </Question>
       )}
 
+      {step === 'why' && (
+        <Question title="¿Por qué quieres entrenar?" hint="Loop te lo recuerda si un día cuesta. Opcional.">
+          <MotiveForm value={motive} onChange={setMotive} />
+          <button className="btn-primary w-full" onClick={next}>
+            {motive.why.length || motive.whyText.trim() ? 'Continuar' : 'Saltar'}
+          </button>
+        </Question>
+      )}
+
+      {step === 'stops' && (
+        <Question
+          title="¿Qué te ha hecho parar antes?"
+          hint="Para que esta vez sea más fácil seguir. Opcional."
+        >
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lo que te frenó">
+            {STOPS.map((x) => (
+              <button
+                key={x}
+                className="chip"
+                aria-pressed={stops.includes(x)}
+                onClick={() => setStops(toggle(stops, x))}
+              >
+                {STOP_NAMES[x]}
+              </button>
+            ))}
+          </div>
+          <button className="btn-primary w-full" onClick={next}>
+            {stops.length ? 'Continuar' : 'Nada de esto'}
+          </button>
+        </Question>
+      )}
+
+      {step === 'style' && (
+        <Question title="¿Cómo quieres entrenar?">
+          {STYLES.map((x) => (
+            <Choice
+              key={x}
+              selected={style === x}
+              hint={STYLE_HINTS[x]}
+              onClick={() => (x === 'calistenia' ? setStyle(x) : pick(setStyle)(x))}
+            >
+              {STYLE_NAMES[x]}
+            </Choice>
+          ))}
+          {style === 'calistenia' && (
+            <>
+              <p className="label !mb-0">¿Quieres practicar una habilidad?</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Habilidad">
+                {SKILLS.map((x) => (
+                  <button
+                    key={x}
+                    className="chip"
+                    role="radio"
+                    aria-checked={skill === x}
+                    onClick={() => setSkill(skill === x ? undefined : x)}
+                  >
+                    {SKILL_NAMES[x]}
+                  </button>
+                ))}
+              </div>
+              <button className="btn-primary w-full" onClick={next}>
+                {skill ? 'Continuar' : 'Continuar sin habilidad'}
+              </button>
+            </>
+          )}
+        </Question>
+      )}
+
       {step === 'level' && (
-        <Question title="¿Cuánto llevas entrenando fuerza?">
+        <Question
+          title={
+            style === 'calistenia'
+              ? '¿Cuánto llevas entrenando con tu peso?'
+              : '¿Cuánto llevas entrenando fuerza?'
+          }
+        >
           {([1, 2, 3] as const).map((l) => (
             <Choice key={l} selected={level === l} onClick={() => pick(setLevel)(l)}>
               {LEVEL_NAMES[l]}
@@ -244,7 +378,7 @@ export function CrearRutina({
 
       {step === 'place' && (
         <Question title="¿Dónde entrenas?" hint="Si tu gimnasio no tiene todo, elige máquina por máquina.">
-          {PLACES.map((p) => (
+          {(style === 'calistenia' ? CALI_PLACES : PLACES).map((p) => (
             <Choice
               key={p}
               selected={place === p}
@@ -261,7 +395,18 @@ export function CrearRutina({
           ))}
           {place === 'elegir' && (
             <>
-              <EquipmentPicker value={equipment} onChange={setEquipment} />
+              <EquipmentPicker
+                groups={style === 'calistenia' ? CALI_GROUPS : EQUIPMENT_GROUPS}
+                value={equipment}
+                onChange={setEquipment}
+              />
+              <OwnPicker
+                machines={machines}
+                value={own}
+                onChange={setOwn}
+                onAdd={addOwn}
+                loaded={style !== 'calistenia'}
+              />
               <button className="btn-primary w-full" onClick={next}>
                 {equipment.length ? 'Continuar' : 'Continuar sin equipo'}
               </button>
@@ -299,8 +444,8 @@ export function CrearRutina({
 
       {step === 'avoid' && (
         <Question
-          title="¿Alguna zona que cuidar?"
-          hint="Loop cambia los ejercicios que más la cargan. Opcional."
+          title="¿Alguna zona que cuidar o recuperar?"
+          hint="Una articulación o un músculo. Loop cambia los ejercicios que más la cargan. Opcional."
         >
           <div className="flex flex-wrap gap-2" role="group" aria-label="Zonas">
             {AREAS.map((x) => (
@@ -308,16 +453,69 @@ export function CrearRutina({
                 key={x}
                 className="chip"
                 aria-pressed={avoid.includes(x)}
-                onClick={() => setAvoid(toggle(avoid, x))}
+                onClick={() => {
+                  setAvoid(toggle(avoid, x));
+                  setRecover(recover.filter((y) => y !== x));
+                }}
               >
                 {AREA_NAMES[x]}
               </button>
             ))}
           </div>
+          {avoid.map((x) => (
+            <div key={x} className="flex items-center gap-3">
+              <span className="w-24 shrink-0 text-[15px]">{AREA_NAMES[x]}</span>
+              <div className="segmented flex-1" role="radiogroup" aria-label={AREA_NAMES[x]}>
+                {[false, true].map((back) => (
+                  <button
+                    key={String(back)}
+                    role="radio"
+                    aria-checked={recover.includes(x) === back}
+                    onClick={() =>
+                      setRecover(back ? [...new Set([...recover, x])] : recover.filter((y) => y !== x))
+                    }
+                  >
+                    {back ? 'Recuperar' : 'Cuidar'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {recover.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <p className="font-semibold">¿Un profesional ya la revisó y te dijo que puedes moverla?</p>
+              <div className="flex gap-2" role="radiogroup" aria-label="Revisión profesional">
+                {[true, false].map((v) => (
+                  <button
+                    key={String(v)}
+                    className="chip flex-1"
+                    role="radio"
+                    aria-checked={cleared === v}
+                    onClick={() => setCleared(v)}
+                  >
+                    {v ? 'Sí' : 'Todavía no'}
+                  </button>
+                ))}
+              </div>
+              {cleared && (
+                <OwnPicker rehab machines={machines} value={own} onChange={setOwn} onAdd={addOwn} />
+              )}
+              {cleared === false && (
+                <p className="text-sm">
+                  Loop no pone ejercicios para recuperarla hasta que la revisen. Mientras, entrenas lo demás.
+                </p>
+              )}
+            </div>
+          )}
           <p className="text-sm text-muted">
-            Si algo te duele, consulta a un profesional de la salud antes de entrenar.
+            Loop no diagnostica ni trata lesiones. Si hubo un golpe fuerte, está hinchada, no puedes apoyarte,
+            o sientes hormigueo o pérdida de fuerza, ve al médico antes de entrenar.
           </p>
-          <button className="btn-primary w-full" onClick={next}>
+          <button
+            className="btn-primary w-full"
+            disabled={recover.length > 0 && cleared === null}
+            onClick={next}
+          >
             {avoid.length ? 'Continuar' : 'Ninguna'}
           </button>
         </Question>
@@ -369,6 +567,19 @@ export function CrearRutina({
                 onClick={() => setPriority(priority === x ? undefined : x)}
               >
                 {PRIORITY_NAMES[x]}
+              </button>
+            ))}
+          </div>
+          <p className="label !mb-0 pt-2">Y al final de cada día, sumar</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Sumar al final">
+            {EXTRAS.map((x) => (
+              <button
+                key={x}
+                className="chip"
+                aria-pressed={extras.includes(x)}
+                onClick={() => setExtras(toggle(extras, x))}
+              >
+                {EXTRA_NAMES[x]}
               </button>
             ))}
           </div>
@@ -436,7 +647,15 @@ export function CrearRutina({
         <Plan
           r={result}
           a={answers}
+          own={machines}
+          why={whyLine(motive)}
           saving={saving}
+          onAddOwn={(m, picked) => {
+            addOwn(m);
+            setSwaps((s) => ({ ...s, [picked]: m.id }));
+          }}
+          onDays={setDayOrder}
+          onOrder={(day, ids) => setOrder((o) => ({ ...o, [day]: ids }))}
           workouts={workouts}
           onSwap={(from, to) =>
             setSwaps((s) => {
@@ -453,7 +672,7 @@ export function CrearRutina({
           onSave={async () => {
             setSaving(true);
             try {
-              await onSave(result, answers, { name, creatine });
+              await onSave(result, answers, { name, creatine, motive, machines });
             } finally {
               setSaving(false);
             }
@@ -502,10 +721,18 @@ function Choice({
   );
 }
 
-function EquipmentPicker({ value, onChange }: { value: Equipment[]; onChange: (v: Equipment[]) => void }) {
+function EquipmentPicker({
+  groups,
+  value,
+  onChange,
+}: {
+  groups: typeof EQUIPMENT_GROUPS;
+  value: Equipment[];
+  onChange: (v: Equipment[]) => void;
+}) {
   return (
     <div className="space-y-5 pt-2">
-      {EQUIPMENT_GROUPS.map((g) => {
+      {groups.map((g) => {
         const all = g.items.every((e) => value.includes(e));
         return (
           <div key={g.name} role="group" aria-label={g.name}>
@@ -548,10 +775,14 @@ function SwapSheet({
   picked,
   a,
   taken,
+  own,
+  onAddOwn,
   onSwap,
   onMissing,
   onClose,
 }: {
+  own: OwnExercise[];
+  onAddOwn: (m: OwnExercise, picked: string) => void;
   id: string;
   picked: string;
   a: Answers;
@@ -560,8 +791,12 @@ function SwapSheet({
   onMissing: (items: Equipment[]) => void;
   onClose: () => void;
 }) {
-  const cur = CATALOG_BY_ID[id];
-  const options = alternatives(id, equipmentOf(a), a.avoid).filter((e) => !taken.includes(e.id));
+  const mine = own.filter((m) => !m.hidden && a.own.includes(m.id)).map(ownEntry);
+  const cur = CATALOG_BY_ID[id] ?? mine.find((m) => m.id === id)!;
+  const [adding, setAdding] = useState(false);
+  const options = alternatives(id, equipmentOf(a), [...a.avoid, ...a.recover], mine).filter(
+    (e) => !taken.includes(e.id),
+  );
   return (
     <Sheet open onClose={onClose} title={`Cambiar ${cur.name}`}>
       {options.length ? (
@@ -586,6 +821,24 @@ function SwapSheet({
       ) : (
         <p className="text-muted">Con tu equipo no hay otro ejercicio para este movimiento.</p>
       )}
+      <div className="mt-4">
+        {adding ? (
+          <OwnForm
+            taken={own}
+            slot={cur.slot}
+            loaded={a.style !== 'calistenia'}
+            onAdd={(m) => {
+              onAddOwn(m, picked);
+              onClose();
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        ) : (
+          <button className="btn-ghost w-full" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={18} /> Usar una máquina que no está
+          </button>
+        )}
+      </div>
       {cur.needs.length > 0 && (
         <div className="mt-5 border-t border-[var(--line)] pt-4">
           <p className="label">¿No lo hay donde entrenas?</p>
@@ -613,8 +866,13 @@ function SwapSheet({
 function Plan({
   r,
   a,
+  own,
+  why,
   saving,
   workouts,
+  onAddOwn,
+  onDays,
+  onOrder,
   onSwap,
   onMissing,
   onAdjust,
@@ -622,6 +880,12 @@ function Plan({
 }: {
   r: BuildResult;
   a: Answers;
+  own: OwnExercise[];
+  why: string;
+  onAddOwn: (m: OwnExercise, picked: string) => void;
+  /** Names of the days in their new order. */
+  onDays: (names: string[]) => void;
+  onOrder: (day: string, ids: string[]) => void;
   saving: boolean;
   workouts: number;
   onSwap: (from: string, to: string) => void;
@@ -633,6 +897,8 @@ function Plan({
   const week = p.weeks[2];
   const [doctorOk, setDoctorOk] = useState(!r.seeDoctor);
   const [swap, setSwap] = useState<{ day: DayId; id: string } | null>(null);
+  const [sorting, setSorting] = useState(false);
+  const names = dayIdsOf(p).map((d) => p.dayTemplates[d]!.name);
   return (
     <section className="space-y-4">
       <div>
@@ -641,7 +907,19 @@ function Plan({
         <p className="mt-1 text-muted">
           8 semanas desde el {formatDateLong(p.meta.defaultStartDate)}. La semana 8 es de descarga.
         </p>
-        <p className="mt-1 text-muted">Toca un ejercicio para cambiarlo.</p>
+        {why && (
+          <p className="mt-1">
+            Para: <b>{why}</b>
+          </p>
+        )}
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <p className="text-muted">
+            {sorting ? 'Mueve días y ejercicios con las flechas.' : 'Toca un ejercicio para cambiarlo.'}
+          </p>
+          <button className="text-link shrink-0" aria-pressed={sorting} onClick={() => setSorting(!sorting)}>
+            {sorting ? 'Listo' : 'Cambiar orden'}
+          </button>
+        </div>
       </div>
 
       {r.seeDoctor && (
@@ -659,7 +937,7 @@ function Plan({
       )}
 
       <ol className="space-y-3" aria-label="Tu semana">
-        {dayIdsOf(p).map((d) => {
+        {dayIdsOf(p).map((d, di) => {
           const t = p.dayTemplates[d]!;
           return (
             <li key={d} className="card p-4">
@@ -669,23 +947,55 @@ function Plan({
                 </p>
                 <p className="num shrink-0 text-sm text-muted">~{r.minutes[d]} min</p>
               </div>
-              <ul className="mt-1 text-[15px]">
-                {(week.days[d] ?? []).map((row) => (
-                  <li key={row.exerciseId}>
-                    <button
-                      className="flex min-h-[44px] w-full items-center justify-between gap-3 py-1 text-left leading-snug"
-                      aria-label={`Cambiar ${row.label}`}
-                      onClick={() => setSwap({ day: d, id: row.exerciseId })}
-                    >
-                      <span>{row.label}</span>
-                      <span className="num flex shrink-0 items-center gap-1 text-muted">
-                        {row.raw.split(' · ')[0]}
-                        <Icon name="next" size={14} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {sorting ? (
+                <>
+                  <div className="mt-2 flex gap-2">
+                    {([-1, 1] as const).map((by) => (
+                      <button
+                        key={by}
+                        className="chip flex-1"
+                        aria-label={`Mover ${t.name} ${by < 0 ? 'antes' : 'después'}`}
+                        disabled={by < 0 ? di === 0 : di === names.length - 1}
+                        onClick={() => onDays(moved(names, di, by))}
+                      >
+                        {by < 0 ? 'Día antes' : 'Día después'}
+                      </button>
+                    ))}
+                  </div>
+                  <Reorder
+                    label={`Ejercicios de ${t.name}`}
+                    items={(week.days[d] ?? []).map((row) => ({ id: row.exerciseId, name: row.label }))}
+                    onMove={(i, by) =>
+                      onOrder(
+                        t.name,
+                        moved(
+                          (week.days[d] ?? []).map((row) => row.exerciseId),
+                          i,
+                          by,
+                        ),
+                      )
+                    }
+                  />
+                </>
+              ) : (
+                <ul className="mt-1 text-[15px]">
+                  {(week.days[d] ?? []).map((row) => (
+                    <li key={row.exerciseId}>
+                      <button
+                        className="flex min-h-[44px] w-full items-center justify-between gap-3 py-1 text-left leading-snug"
+                        aria-label={`Cambiar ${row.label}`}
+                        onClick={() => setSwap({ day: d, id: row.exerciseId })}
+                      >
+                        <span>{row.label}</span>
+                        <span className="num flex shrink-0 items-center gap-1 text-muted">
+                          {row.raw.split(' · ')[0]}
+                          <Icon name="next" size={14} />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
@@ -713,6 +1023,8 @@ function Plan({
           id={swap.id}
           picked={r.picks[`${swap.day}:${swap.id}`] ?? swap.id}
           a={a}
+          own={own}
+          onAddOwn={onAddOwn}
           taken={(week.days[swap.day] ?? []).map((x) => x.exerciseId)}
           onSwap={onSwap}
           onMissing={onMissing}

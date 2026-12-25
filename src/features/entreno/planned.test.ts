@@ -47,6 +47,8 @@ describe('la última vez', () => {
     expect(setText({ kg: 0, reps: 1 })).toBe('1 repetición');
     expect(setText({ kg: null, reps: 8 })).toBe('8 repeticiones');
     expect(setText({ seconds: 30 })).toBe('30 s');
+    expect(setText({ seconds: 660 })).toBe('11 min');
+    expect(setText({ seconds: 150 })).toBe('2 min 30 s');
     expect(setText({ kg: 24, meters: 20 })).toBe('24 kg · 20 m');
   });
 });

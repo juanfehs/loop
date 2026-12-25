@@ -35,7 +35,12 @@ export default function CrearPage() {
     <CrearRutina
       today={today}
       initial={answersOf(program) ?? undefined}
-      about={{ name: settings?.name ?? '', creatine: !settings?.noCreatine }}
+      about={{
+        name: settings?.name ?? '',
+        creatine: !settings?.noCreatine,
+        motive: settings?.motive,
+        machines: settings?.machines,
+      }}
       workouts={block.workouts}
       onCancel={() => nav(-1)}
       onSave={async (r, a, about) => {

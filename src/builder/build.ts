@@ -1,16 +1,28 @@
 import { warmupsFor } from './warmup';
 import { addDays, isoWeekday, mondayOf, WEEKDAYS, type DayKey } from '../domain/dates';
+import { byOrder } from '../domain/program';
 import { MUSCLES } from '../domain/training';
 import { DAY_IDS, programSchema, type DayId, type Prescription, type Program } from '../data/programSchema';
-import { answersSchema, GOAL_NAMES, SEE_DOCTOR_FIRST, type Answers, type AnswersInput } from './answers';
 import {
+  answersSchema,
+  GOAL_NAMES,
+  SEE_DOCTOR_FIRST,
+  STYLE_NAMES,
+  type Answers,
+  type AnswersInput,
+} from './answers';
+import {
+  AREA_MUSCLES,
   CATALOG,
   CATALOG_BY_ID,
   EQUIPMENT_SETS,
+  ownEntry,
+  strains,
   toExercise,
   type Area,
   type CatalogEntry,
   type Equipment,
+  type OwnExercise,
   type Slot,
 } from './catalog';
 import { REASONS, type Reason } from './reasons';
@@ -202,7 +214,36 @@ export function splitFor(days: number): DayPlan[] {
   }
 }
 
-export function splitName(days: number): string {
+/** Whole-body days for the styles that do not split it, as many as needed. */
+const FULL_BODY = [FB_A, FB_B, FB_C, named(FB_A, '', true), named(FB_B, '', true), named(FB_C, '', true)];
+
+/** The days of a routine, by kind of training. Names are unique inside a routine. */
+export function planFor(days: number, style: Answers['style'], skill: boolean): DayPlan[] {
+  if (style === 'pesas') return splitFor(days);
+  if (style === 'calistenia')
+    return splitFor(days).map((d) =>
+      skill && (days <= 3 || !d.lower) ? { ...d, slots: [s('habilidad'), ...d.slots] } : d,
+    );
+  return FULL_BODY.slice(0, days).map((d, i) => {
+    const main = d.slots.filter((x) => !x.optional);
+    return {
+      ...d,
+      name: `${style === 'funcional' ? 'Funcional' : 'Suave'} ${DAY_IDS[i]}`,
+      slots:
+        style === 'funcional'
+          ? [
+              s('potencia', { alt: i % 2 === 1 }),
+              ...main,
+              s('carga', { alt: i % 2 === 1 }),
+              s('core', { alt: i % 2 === 1, optional: true }),
+            ]
+          : [...main, s('core', { alt: i % 2 === 1, optional: true })],
+    };
+  });
+}
+
+export function splitName(days: number, style: Answers['style'] = 'pesas'): string {
+  if (style === 'funcional' || style === 'suave') return 'cuerpo completo';
   if (days <= 3) return 'cuerpo completo';
   if (days === 4) return 'torso y pierna';
   if (days === 5) return 'torso, pierna, empuje y tirón';
@@ -248,9 +289,9 @@ const GENERAL_WATER = { waterLBase: 2, waterLGymBonus: 0.5, waterLKickboxingBonu
 export function weeklyTarget(a: Answers, gentle: boolean): number {
   if (gentle) return 6;
   const base = { 1: 8, 2: 12, 3: 15 }[a.level];
-  if (a.goal === 'salud') return Math.min(base, 8);
-  if (a.goal === 'fuerza') return base - 2;
-  return base;
+  const sets = a.goal === 'salud' ? Math.min(base, 8) : a.goal === 'fuerza' ? base - 2 : base;
+  // Too much is why they stopped before: start lower.
+  return a.stops?.includes('cansancio') ? Math.max(6, sets - 2) : sets;
 }
 
 const PRIORITY_MUSCLES: Record<NonNullable<Answers['priority']>, string[]> = {
@@ -267,26 +308,79 @@ const TRACKED = MUSCLES.filter((m) => m !== 'aductores');
 
 /* ---------- Choosing exercises ---------- */
 
-export function equipmentOf(a: Answers): Equipment[] {
+export function equipmentOf(a: Pick<Answers, 'place' | 'equipment'>): Equipment[] {
   return a.place === 'elegir' ? [...a.equipment] : EQUIPMENT_SETS[a.place];
 }
 
 /** Slots where body weight is as good a choice as a machine. In the rest, loads come first. */
-const BODYWEIGHT_IS_FINE: Slot[] = ['una_pierna', 'core', 'salto', 'pantorrilla'];
+const BODYWEIGHT_IS_FINE: Slot[] = ['una_pierna', 'core', 'salto', 'pantorrilla', 'potencia', 'carga'];
 
 const possible = (e: CatalogEntry, eq: readonly Equipment[], avoid: readonly Area[]) =>
-  e.needs.every((n) => eq.includes(n)) && !e.avoidIf.some((x) => avoid.includes(x));
-const loaded = (e: CatalogEntry) => e.needs.length > 0;
+  e.needs.every((n) => eq.includes(n)) && !avoid.some((x) => strains(e, x));
+const loaded = (e: CatalogEntry) => e.needs.length > 0 || (!!e.own && !e.noLoad);
+
+/** Trains one of these areas directly. */
+const trains = (e: CatalogEntry, areas: readonly Area[]) =>
+  areas.some((x) => AREA_MUSCLES[x].some((m) => e.muscles[m] === 1));
 
 /** Everything the person could do instead of an exercise: same movement, their equipment and areas. */
-export function alternatives(id: string, eq: readonly Equipment[], avoid: readonly Area[]): CatalogEntry[] {
-  const cur = CATALOG_BY_ID[id];
-  return cur ? CATALOG.filter((e) => e.slot === cur.slot && e.id !== id && possible(e, eq, avoid)) : [];
+export function alternatives(
+  id: string,
+  eq: readonly Equipment[],
+  avoid: readonly Area[],
+  own: readonly CatalogEntry[] = [],
+): CatalogEntry[] {
+  const cur = CATALOG_BY_ID[id] ?? own.find((e) => e.id === id);
+  if (!cur) return [];
+  return [...own, ...CATALOG].filter(
+    (e) =>
+      e.slot === cur.slot &&
+      e.id !== id &&
+      possible(e, eq, avoid) &&
+      (e.own || e.area === cur.area) &&
+      (!cur.skill || e.skill === cur.skill),
+  );
 }
 
+/** Bars, rings and bands: what calisthenics can use. Weights stay out. */
+const CALISTHENICS: Equipment[] = ['barra_fija', 'paralelas', 'anillas', 'bandas'];
+/** Free weights and the like come first in a functional routine. */
+const FREE: Equipment[] = ['barra', 'rack', 'mancuernas', 'kettlebell', 'banco', ...CALISTHENICS];
+
 /** Candidates for a slot, best first. A gentle plan prefers the steady options. */
-export function candidates(slot: Slot, eq: Equipment[], avoid: Area[], level: number, gentle: boolean) {
-  const all = CATALOG.filter((e) => e.slot === slot && possible(e, eq, avoid));
+export function candidates(
+  slot: Slot,
+  eq: readonly Equipment[],
+  avoid: readonly Area[],
+  level: number,
+  gentle: boolean,
+  style: Answers['style'] = 'pesas',
+  own: readonly CatalogEntry[] = [],
+): CatalogEntry[] {
+  // Their own machines go first, except where they would work an area they look after: then it is theirs to pick.
+  const mine = own.filter((e) => e.slot === slot && !trains(e, avoid));
+  return [...mine, ...fromCatalog(slot, eq, avoid, level, gentle, style)];
+}
+
+function fromCatalog(
+  slot: Slot,
+  eq: readonly Equipment[],
+  avoid: readonly Area[],
+  level: number,
+  gentle: boolean,
+  style: Answers['style'],
+) {
+  const all = CATALOG.filter(
+    (e) => e.slot === slot && possible(e, eq, avoid) && (style === 'calistenia' || !e.cali),
+  );
+  if (style === 'calistenia') {
+    // The hardest variant they can do, on a bar or the floor before a band.
+    const band = (e: CatalogEntry) => e.needs.length === 1 && e.needs[0] === 'bandas';
+    const rank = (e: CatalogEntry) => (gentle && !e.stable ? 100 : 0) + (band(e) ? 10 : 0) - e.level;
+    return all
+      .filter((e) => e.level <= level && e.needs.every((n) => CALISTHENICS.includes(n)))
+      .sort((x, y) => rank(x) - rank(y));
+  }
   let list = all.filter((e) => e.level <= level);
   // Better a lift one step above, starting light, than leaving a bar unused or the movement out.
   // Pull-ups and dips move the whole body, so they only come in when there is nothing else.
@@ -295,7 +389,12 @@ export function candidates(slot: Slot, eq: Equipment[], avoid: Area[], level: nu
       ...all.filter((e) => loaded(e) && e.level === level + 1 && (!e.bodyweightLoad || !list.length)),
       ...list,
     ];
-  return gentle ? [...list.filter((e) => e.stable), ...list.filter((e) => !e.stable)] : list;
+  const first = (test: (e: CatalogEntry) => boolean) => [
+    ...list.filter(test),
+    ...list.filter((e) => !test(e)),
+  ];
+  if (gentle) return first((e) => !!e.stable);
+  return style === 'funcional' ? first((e) => loaded(e) && e.needs.every((n) => FREE.includes(n))) : list;
 }
 
 /* ---------- Building ---------- */
@@ -321,12 +420,28 @@ interface Row {
   optional: boolean;
   /** Order of the slot in the day: lower = more important. */
   order: number;
+  /** Cardio, mobility or work for an area: outside the count of sets, and trimmed on its own. */
+  extra?: boolean;
+  /** Trains an area they are getting back to: far from failure. */
+  soft?: boolean;
+  /** Seconds, when they are not the ones of the exercise. */
+  seconds?: [number, number];
 }
 
 const shrink = (r: Row | undefined) => (r ? (r.sets--, true) : false);
 const drop = (rows: Row[], r: Row | undefined) => (r ? (rows.splice(rows.indexOf(r), 1), true) : false);
+const secondsOf = (r: Row) => r.seconds ?? r.entry.seconds;
 const rowMinutes = (r: Row) =>
+  r.entry.slot === 'cardio'
+    ? secondsOf(r)![1] / 60
+    : r.entry.slot === 'movilidad'
+      ? r.sets * (r.entry.perSide ? 2 : 1)
+      : setMinutes(r);
+const setMinutes = (r: Row) =>
   r.sets * SET_MIN[r.entry.category] * (r.entry.perSide ? 1.4 : 1) * (r.entry.needs.length ? 1 : 0.8);
+/** Minutes of a day of a built routine, counted the same way as when it was made. */
+export const minutesOf = (rows: { entry: CatalogEntry; sets: number; seconds?: [number, number] }[]) =>
+  Math.round(dayMinutes(rows as Row[]));
 const dayMinutes = (rows: Row[]) => WARMUP_MIN + rows.reduce((t, r) => t + rowMinutes(r), 0);
 
 function volumeOf(days: Row[][]) {
@@ -344,61 +459,144 @@ function dayVolume(rows: Row[], muscle: string) {
  * Turns the answers into a program. `template` supplies what the builder does not decide
  * (warm-ups, nutrition targets, meal ideas), and `today` the start date.
  */
-export function buildProgram(input: AnswersInput, template: Program, today: DayKey): BuildResult {
+export function buildProgram(
+  input: AnswersInput,
+  template: Program,
+  today: DayKey,
+  machines: readonly OwnExercise[] = [],
+): BuildResult {
   const a = answersSchema.parse(input);
+  const own = machines.filter((m) => !m.hidden && a.own.includes(m.id)).map(ownEntry);
+  // Getting back to an area starts by looking after it; the easy work comes once someone has seen it.
+  const avoid = [...new Set([...a.avoid, ...a.recover])];
+  const back = a.cleared ? a.recover : [];
   const gentle = a.health.length > 0;
   const seeDoctor = a.health.some((h) => SEE_DOCTOR_FIRST.includes(h));
-  const level = gentle ? 1 : a.level;
+  /** Prescribed like a gentle plan, for health or because they asked for it. */
+  const soft = gentle || a.style === 'suave';
+  const level = soft ? 1 : a.level;
   const eq = equipmentOf(a);
   const weekdays = [...new Set(a.weekdays)].sort((x, y) => x - y);
   const n = weekdays.length;
   const sport = a.sport?.name.trim() ? a.sport.weekdays : [];
-  const plan = arrange(splitFor(n), weekdays, sport);
+  const base = planFor(n, a.style, !!a.skill && !gentle);
+  const mineFirst = a.dayOrder.map((x) => base.find((d) => d.name === x)).filter((d) => !!d);
+  const plan =
+    mineFirst.length === n && new Set(mineFirst).size === n ? mineFirst : arrange(base, weekdays, sport);
   const legsOnSport = weekdays.filter((d, i) => sport.includes(d) && plan[i].lower);
-  const strength = a.goal === 'fuerza' || a.goal === 'ambas';
+  const strength = (a.goal === 'fuerza' || a.goal === 'ambas') && !soft;
+
+  const possibleSwap = (e: CatalogEntry | undefined, for_: CatalogEntry) =>
+    !!e && alternatives(for_.id, eq, avoid, own).some((x) => x.id === e.id);
+  /** What the person picked instead, when it still fits. */
+  const swapped = (pick: CatalogEntry, free: (e: CatalogEntry) => boolean) => {
+    const id = a.swaps[pick.id];
+    const mine = CATALOG_BY_ID[id] ?? own.find((e) => e.id === id);
+    return possibleSwap(mine, pick) && free(mine!) ? mine! : pick;
+  };
+
+  // Work added after the lifts: easy work for an area, cardio and mobility.
+  const cardioMin = (back.length ? { 30: 6, 45: 8, 60: 12, 75: 18 } : { 30: 6, 45: 10, 60: 15, 75: 20 })[
+    a.minutes
+  ];
+  const rehabADay = a.minutes === 30 ? 1 : 2;
+  const cardioSeconds: [number, number] = [Math.round(cardioMin * 0.7) * 60, cardioMin * 60];
+  const extra = (e: CatalogEntry, sets: number, seconds?: [number, number]): Row => ({
+    entry: e,
+    picked: e.id,
+    sets,
+    optional: false,
+    order: 100,
+    extra: true,
+    seconds,
+  });
+  const turn = <T>(xs: T[], di: number, count: number) =>
+    Array.from({ length: Math.min(count, xs.length) }, (_, k) => xs[(di * count + k) % xs.length]);
+  const ownRehab = own.filter((e) => e.slot === 'recuperacion');
+  const perArea = back.map((x) => CATALOG.filter((e) => e.area === x));
+  // One exercise of each area before the second one of any.
+  const rehab = [...ownRehab, ...perArea.map((x) => x[0]), ...perArea.map((x) => x[1])];
+  const mobility = CATALOG.filter((e) => e.slot === 'movilidad' && possible(e, eq, avoid));
+  const wantsMobility = a.extras.includes('movilidad') || a.style === 'suave';
+
+  function extrasFor(di: number): Row[] {
+    const out: Row[] = [];
+    const add = (e: CatalogEntry, sets: number, seconds?: [number, number]) => {
+      const e2 = swapped(e, (x) => !out.some((r) => r.entry.id === x.id));
+      if (!out.some((r) => r.entry.id === e2.id)) out.push({ ...extra(e2, sets, seconds), picked: e.id });
+    };
+    for (const e of turn(rehab, di, rehabADay)) add(e, 2);
+    if (a.extras.includes('cardio')) {
+      const hard = CATALOG_BY_ID.interval_cardio;
+      const intervals = di === 1 && level >= 2 && !back.length && possible(hard, eq, avoid);
+      add(intervals ? hard : CATALOG_BY_ID.easy_cardio, 1, cardioSeconds);
+    }
+    if (wantsMobility) for (const e of turn(mobility, di, 2)) add(e, 1);
+    // They never take more than 40 % of the time. Work for an area is the last to go.
+    const time = () => out.reduce((t, r) => t + rowMinutes(r), 0);
+    const last = (slot: Slot, keep: number) => {
+      const xs = out.filter((r) => r.entry.slot === slot);
+      return xs.length > keep ? xs[xs.length - 1] : undefined;
+    };
+    while (time() > (a.minutes - WARMUP_MIN) * 0.4) {
+      const r = last('movilidad', 1) ?? last('movilidad', 0) ?? last('cardio', 0);
+      if (!drop(out, r)) break;
+    }
+    return out;
+  }
 
   // 1. Pick an exercise for every slot.
-  const days: Row[][] = plan.map((d) => {
+  const days: Row[][] = plan.map((d, di) => {
     const rows: Row[] = [];
     const slots: DayPlanSlot[] =
-      a.goal === 'deporte' && d.lower && !gentle ? [{ slot: 'salto' }, ...d.slots] : d.slots;
+      a.goal === 'deporte' && d.lower && !soft && a.style !== 'funcional'
+        ? [{ slot: 'salto' }, ...d.slots]
+        : d.slots;
     slots.forEach((sl, order) => {
-      const list = candidates(sl.slot, eq, a.avoid, level, gentle);
+      const list =
+        sl.slot === 'habilidad'
+          ? CATALOG.filter((e) => e.skill === a.skill && e.level <= level && possible(e, eq, avoid)).reverse()
+          : candidates(sl.slot, eq, avoid, level, soft, a.style, own);
       if (!list.length) return;
       const free = (e: CatalogEntry | undefined) => !!e && !rows.some((r) => r.entry.id === e.id);
       // The second day repeats the main lift before falling back to a much lighter one.
       const second = list[1] && (loaded(list[1]) || !loaded(list[0]) || BODYWEIGHT_IS_FINE.includes(sl.slot));
       let pick = sl.alt && second ? list[1] : list[0];
       const picked = pick.id;
-      const mine = CATALOG_BY_ID[a.swaps[picked]];
-      if (mine && mine.slot === sl.slot && possible(mine, eq, a.avoid) && free(mine)) pick = mine;
+      pick = swapped(pick, free);
       if (!free(pick)) {
         const other = list.find(free);
         if (!other) return;
         pick = other;
       }
-      const base = pick.category === 'basico' ? 3 : 2;
+      const easy = trains(pick, a.recover);
+      const start = pick.category === 'basico' && !easy ? 3 : 2;
       rows.push({
         entry: pick,
         picked,
-        sets: pick.category === 'salto' ? 3 : base,
+        sets: ['salto', 'potencia', 'habilidad'].includes(pick.slot) ? 3 : start,
         optional: !!sl.optional,
         order,
+        // Easy too while nobody has seen it.
+        soft: easy,
       });
     });
+    for (const r of extrasFor(di)) if (!rows.some((x) => x.entry.id === r.entry.id)) rows.push(r);
+    // Nothing fits (many areas at once, no equipment): easy movement is still a day.
+    if (!rows.length) rows.push(extra(CATALOG_BY_ID.easy_cardio, 1, cardioSeconds));
     return rows;
   });
 
   // 2. Fill each muscle toward its weekly target, inside the per-session cap and the minutes.
-  const target = weeklyTarget(a, gentle);
-  const targets: Record<string, number> = Object.fromEntries(
-    TRACKED.map((m) => [
-      m,
-      m === 'core' || m === 'pantorrillas' ? Math.min(6, Math.ceil(target / 2)) : target,
-    ]),
-  );
+  const target = weeklyTarget(a, soft);
+  const small = (m: string) => m === 'core' || m === 'pantorrillas';
+  const dose = (m: string) => (small(m) ? Math.min(6, Math.ceil(target / 2)) : target);
+  const targets: Record<string, number> = Object.fromEntries(TRACKED.map((m) => [m, dose(m)]));
   if (a.priority && !gentle)
     for (const m of PRIORITY_MUSCLES[a.priority]) targets[m] = Math.min(20, target + 4);
+  // An area on its way back takes half, whatever the priority says.
+  const resting = new Set(a.recover.flatMap((x) => AREA_MUSCLES[x]));
+  for (const m of resting) if (targets[m]) targets[m] = Math.max(2, Math.round(dose(m) / 2));
   const budget = a.minutes;
   const roomFor = (r: Row, v: Record<string, number>) =>
     Object.entries(r.entry.muscles).every(
@@ -419,7 +617,8 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
         .filter(
           ({ r, di }) =>
             (r.entry.muscles[m] ?? 0) === 1 &&
-            r.entry.category !== 'salto' &&
+            !r.extra &&
+            !['salto', 'potencia', 'habilidad'].includes(r.entry.slot) &&
             r.sets < maxSets(r.entry) &&
             roomFor(r, v) &&
             dayVolume(days[di], m) + 1 <= SESSION_CAP &&
@@ -439,8 +638,9 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
   // 3. Over the time budget, in this order: optional rows down to 1 set, then out; other rows
   // down to 2 sets, then out from the end of the day; never the first lift of the day.
   for (const rows of days) {
+    const lifts = () => rows.filter((r) => !r.extra);
     const over = () => dayMinutes(rows) > budget;
-    const byLast = () => [...rows].sort((x, y) => y.order - x.order);
+    const byLast = () => lifts().sort((x, y) => y.order - x.order);
     const steps: (() => boolean)[] = [
       () => shrink(byLast().find((r) => r.optional && r.sets > 1)),
       () =>
@@ -452,7 +652,7 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
       () =>
         drop(
           rows,
-          byLast().find((r) => !r.optional && r !== rows[0]),
+          byLast().find((r) => !r.optional && r !== lifts()[0]),
         ),
       () => shrink(byLast().find((r) => r.sets > 1)),
     ];
@@ -462,11 +662,11 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
   // 4. Too much for one muscle (overlapping lifts): take sets back from the rows that train it.
   for (let guard = 0; guard < 200; guard++) {
     const v = volumeOf(days);
-    const m = TRACKED.find((x) => (v[x] ?? 0) > targets[x] * 1.3 + 1);
+    const m = TRACKED.find((x) => (v[x] ?? 0) > (resting.has(x) ? targets[x] : targets[x] * 1.3 + 1));
     if (!m) break;
     const r = days
       .flat()
-      .filter((x) => (x.entry.muscles[m] ?? 0) > 0 && x.sets > 2)
+      .filter((x) => !x.extra && (x.entry.muscles[m] ?? 0) > 0 && x.sets > 2)
       .sort((x, y) => y.sets - x.sets)[0];
     if (!r) break;
     r.sets--;
@@ -484,7 +684,12 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
       r.sets--;
     }
 
-  // 6. Write the program.
+  // 6. The order the person gave each day. What they never placed stays after its neighbour.
+  plan.forEach((d, di) => {
+    if (a.order[d.name]) days[di] = byOrder(days[di], a.order[d.name], (r) => r.entry.id);
+  });
+
+  // 7. Write the program.
   const ids = DAY_IDS.slice(0, n) as DayId[];
   const exercises: Program['exercises'] = {};
   for (const rows of days) for (const r of rows) exercises[r.entry.id] = toExercise(r.entry);
@@ -493,7 +698,9 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
   for (let w = 1; w <= BLOCK_WEEKS; w++) {
     const dayRows: Program['weeks'][number]['days'] = { A: [], B: [], C: [] };
     ids.forEach((id, di) => {
-      dayRows[id] = days[di].map((r, i) => prescribe(r, i, w, a.goal, strength, gentle));
+      dayRows[id] = days[di].map((r) =>
+        prescribe(r, r === days[di].find(isLift), w, a, strength, soft || !!r.soft),
+      );
     });
     weeks.push({
       week: w,
@@ -529,7 +736,17 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
 
   const volume = volumeOf(days);
   const minutes = Object.fromEntries(ids.map((id, di) => [id, Math.round(dayMinutes(days[di]))]));
+  const has = (slot: Slot) => days.flat().some((r) => r.entry.slot === slot);
   const reasons = reasonsFor(a, {
+    avoid,
+    back,
+    soft,
+    cardioMin: has('cardio') ? cardioMin : 0,
+    left: [
+      ...(a.extras.includes('cardio') && !has('cardio') ? ['cardio' as const] : []),
+      ...(a.extras.includes('movilidad') && !has('movilidad') ? ['movilidad' as const] : []),
+    ],
+    skill: has('habilidad'),
     gentle,
     seeDoctor,
     n,
@@ -545,7 +762,7 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
   const program: Program = {
     ...structuredClone(template),
     meta: {
-      title: `${GOAL_NAMES[a.goal]}: ${n} días de ${splitName(n)}`,
+      title: `${a.style === 'pesas' ? GOAL_NAMES[a.goal] : STYLE_NAMES[a.style]}: ${n} días de ${splitName(n, a.style)}`,
       weeks: BLOCK_WEEKS,
       daysPerWeek: n,
       language: 'es',
@@ -569,8 +786,8 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
         block: 1,
         weeks: [1, DELOAD_AT - 1],
         name: GOAL_NAMES[a.goal],
-        method: blockMethod(a.goal, strength, gentle),
-        summary: blockSummary(strength, gentle, a.goal),
+        method: blockMethod(a, strength, soft),
+        summary: blockSummary(a, strength, soft),
       },
       {
         block: 2,
@@ -582,7 +799,7 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
     ],
     dayTemplates,
     weeklySchedule,
-    warmups: warmupsFor(a.avoid, template.warmups.rampSets),
+    warmups: warmupsFor(avoid, template.warmups.rampSets),
     optional: {
       cardio: { ...template.optional.cardio, days: [], skipWeeks: [DELOAD_AT] },
       neck: { ...template.optional.neck, days: [] },
@@ -603,11 +820,17 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
     progressionRules: [
       {
         when: 'Llegas al tope de repeticiones en todas las series con el RIR indicado',
-        then: 'Sube 2.5 kg o la siguiente mancuerna y vuelve al mínimo del rango',
+        then:
+          a.style === 'calistenia'
+            ? 'Cambia el ejercicio por la variante siguiente y vuelve al mínimo del rango'
+            : 'Sube 2.5 kg o la siguiente mancuerna y vuelve al mínimo del rango',
       },
       {
         when: 'Fallas el mínimo de repeticiones dos sesiones seguidas',
-        then: 'Baja la carga y vuelve a construir',
+        then:
+          a.style === 'calistenia'
+            ? 'Vuelve a la variante anterior y construye desde ahí'
+            : 'Baja la carga y vuelve a construir',
       },
       {
         when: 'Dos sesiones seguidas mucho más débil, mal sueño o dolor articular',
@@ -620,8 +843,8 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
     builder: {
       version: BUILDER_VERSION,
       createdAt: today,
-      // Health answers stay out of the file: only their effect is kept.
-      answers: { ...a, health: [] },
+      // Health answers stay out of the file: only their effect is kept. The motive lives in the settings.
+      answers: { ...a, health: [], why: [], whyText: '' },
       gentle,
       reasons,
     },
@@ -636,29 +859,72 @@ export function buildProgram(input: AnswersInput, template: Program, today: DayK
 
 /** Weights the person picks by effort, or body weight when there is no number to write down. */
 export function loadOf(e: CatalogEntry): Prescription['load'] {
-  return e.bodyweightLoad || e.noLoad || !e.needs.length ? { type: 'bodyweight' } : { type: 'auto' };
+  return e.bodyweightLoad || e.noLoad || !loaded(e) ? { type: 'bodyweight' } : { type: 'auto' };
 }
 
 type Rir = [number, number];
 
+/** Counts as a lift: jumps, power, skills and what comes after them do not. */
+const isLift = (r: Row) =>
+  !r.extra &&
+  !['salto', 'potencia', 'habilidad', 'carga'].includes(r.entry.slot) &&
+  r.entry.category === 'basico';
+
+export const spanText = ([lo, hi]: [number, number]) =>
+  hi >= 120 ? `${lo / 60 === hi / 60 ? '' : `${lo / 60}-`}${hi / 60} min` : `${lo}-${hi} s`;
+
+const TIMED_EFFORT: Partial<Record<Slot, string>> = {
+  habilidad: 'con buena forma',
+  cardio: 'a tu ritmo',
+  movilidad: 'sin forzar',
+};
+
 function prescribe(
   r: Row,
-  i: number,
+  firstMain: boolean,
   week: number,
-  goal: Answers['goal'],
+  a: Answers,
   strength: boolean,
   gentle: boolean,
 ): Prescription {
   const e = r.entry;
+  const goal = a.goal;
   const deload = week === DELOAD_AT;
-  const sets = deload ? Math.max(1, Math.ceil(r.sets / 2)) : week === 1 ? Math.max(1, r.sets - 1) : r.sets;
-  const firstMain = i === 0 || (i === 1 && r.entry.category === 'basico' && goal === 'deporte');
+  const sets = deload
+    ? Math.max(1, Math.ceil(r.sets / 2))
+    : week === 1 && !r.extra
+      ? Math.max(1, r.sets - 1)
+      : r.sets;
+  const time = secondsOf(r);
+  if (time) {
+    const text = spanText(time);
+    const effort = TIMED_EFFORT[e.slot] ?? 'sin llegar al fallo';
+    return {
+      exerciseId: e.id,
+      label: e.name,
+      role: 'straight',
+      raw: `${sets}×${text}${e.perSide ? '/lado' : ''} · ${effort}`,
+      sets,
+      perSide: !!e.perSide,
+      durationSec: text,
+      durationMin: time[0],
+      durationMax: time[1],
+      load: loadOf(e),
+      effortTarget: effort,
+    };
+  }
 
   let reps: [number, number];
   let rir: Rir;
-  if (e.category === 'salto') {
+  if (e.category === 'salto' || e.slot === 'habilidad') {
     reps = [3, 5];
     rir = [3, 4];
+  } else if (e.slot === 'potencia') {
+    reps = [5, 8];
+    rir = [3, 4];
+  } else if (e.slot === 'recuperacion') {
+    reps = [10, 15];
+    rir = [4, 5];
   } else if (e.category === 'core') {
     reps = [8, 12];
     rir = [2, 3];
@@ -669,6 +935,10 @@ function prescribe(
     // Heavy main lift: about 80 % of 1RM or more (Currier et al., 2023).
     reps = week <= 4 ? [4, 6] : [3, 5];
     rir = week <= 4 ? [2, 3] : [1, 2];
+  } else if (e.category === 'basico' && a.style === 'calistenia') {
+    // The variant sets the difficulty, so the range is wide.
+    reps = strength ? [4, 8] : [5, 12];
+    rir = week <= 4 ? [2, 3] : [1, 2];
   } else if (e.category === 'basico') {
     reps = goal === 'salud' ? [8, 12] : [6, 10];
     rir = week <= 4 ? [2, 3] : [1, 2];
@@ -676,7 +946,7 @@ function prescribe(
     reps = goal === 'salud' ? [10, 15] : [10, 15];
     rir = week <= 4 ? [1, 2] : [0, 1];
   }
-  if (week === 1 && !deload) rir = [rir[0] + 1, rir[1] + 1];
+  if (week === 1 && e.slot !== 'recuperacion') rir = [rir[0] + 1, rir[1] + 1];
   if (deload) rir = [4, 4];
 
   const repsText = reps[0] === reps[1] ? `${reps[0]}` : `${reps[0]}-${reps[1]}`;
@@ -699,7 +969,9 @@ function prescribe(
   };
 }
 
-function blockMethod(goal: Answers['goal'], strength: boolean, gentle: boolean) {
+function blockMethod({ goal, style }: Answers, strength: boolean, gentle: boolean) {
+  if (style === 'calistenia' && !gentle)
+    return `Series de ${strength ? '4 a 8' : '5 a 12'} repeticiones con tu peso. Semana 1 de reentrada, más lejos del fallo. Cuando llegues al tope, pasa a la variante siguiente.`;
   if (gentle)
     return 'Series de 10 a 15 repeticiones lejos del fallo (RIR 3-4). Sube la carga solo cuando todo se sienta fácil.';
   const main = strength
@@ -710,8 +982,10 @@ function blockMethod(goal: Answers['goal'], strength: boolean, gentle: boolean) 
   return `${main} Semana 1 de reentrada, más lejos del fallo. Doble progresión: primero repeticiones, luego carga.`;
 }
 
-function blockSummary(strength: boolean, gentle: boolean, goal: Answers['goal']) {
+function blockSummary({ goal, style }: Answers, strength: boolean, gentle: boolean) {
   if (gentle) return ['10-15 reps · RIR 3-4', 'Suave', 'Sube cuando sea fácil'];
+  if (style === 'calistenia')
+    return [strength ? '4-8 reps' : '5-12 reps', 'RIR 1-3', 'Variante siguiente al llegar al tope'];
   if (strength) return ['3-6 reps en el primero', 'RIR 1-3', 'Doble progresión'];
   return [goal === 'salud' ? '8-15 reps' : '6-15 reps', 'RIR 0-3', 'Doble progresión'];
 }
@@ -721,6 +995,12 @@ function blockSummary(strength: boolean, gentle: boolean, goal: Answers['goal'])
 function reasonsFor(
   a: Answers,
   c: {
+    avoid: Area[];
+    back: Area[];
+    soft: boolean;
+    cardioMin: number;
+    left: Answers['extras'];
+    skill: boolean;
     gentle: boolean;
     seeDoctor: boolean;
     n: number;
@@ -735,14 +1015,25 @@ function reasonsFor(
   else if (c.gentle) out.push(REASONS.suave());
   out.push(REASONS.volumen(c.target, a.level));
   out.push(REASONS.frecuencia(c.n));
-  if (c.strength && !c.gentle) out.push(REASONS.pesado());
-  else out.push(REASONS.rango());
-  out.push(REASONS.esfuerzo(c.gentle));
+  if (a.style === 'funcional') out.push(REASONS.funcional());
+  if (a.style === 'suave') out.push(REASONS.movimiento());
+  if (a.style === 'calistenia') out.push(REASONS.calistenia());
+  else if (c.strength) out.push(REASONS.pesado());
+  else if (!c.soft) out.push(REASONS.rango());
+  if (a.style === 'calistenia' && a.skill)
+    out.push(c.skill ? REASONS.habilidad(a.skill) : REASONS.sinHabilidad(a.skill));
+  out.push(REASONS.esfuerzo(c.soft));
   if (c.budget <= 45 || a.level === 1) out.push(REASONS.corto(c.budget, a.level));
-  if (a.avoid.length) out.push(REASONS.evitar(a.avoid));
-  if (a.goal === 'deporte' && !c.gentle) out.push(REASONS.deporte());
+  if (c.back.length) out.push(REASONS.volver(c.back));
+  else if (a.recover.length) out.push(REASONS.descanso(a.recover));
+  const care = c.avoid.filter((x) => !a.recover.includes(x));
+  if (care.length) out.push(REASONS.evitar(care));
+  if (c.cardioMin) out.push(REASONS.cardio(c.cardioMin));
+  if (c.left.length) out.push(REASONS.noCabe(c.left, c.budget));
+  if (a.goal === 'deporte' && !c.soft && a.style !== 'funcional') out.push(REASONS.deporte());
   if (a.sport?.name.trim() && a.sport.weekdays.length)
     out.push(REASONS.diasDeporte(a.sport.name.trim(), c.legsOnSport));
+  for (const x of a.stops) out.push(REASONS.freno(x));
   out.push(REASONS.descarga());
   return out;
 }

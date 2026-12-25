@@ -1,13 +1,29 @@
 import { z } from 'zod';
-import { EQUIPMENT, equipmentFromStored } from './catalog';
+import { AREAS, EQUIPMENT, equipmentFromStored, SKILLS } from './catalog';
+
+export { AREAS, SKILLS };
 
 /** What the person answers in "Crear mi rutina". Everything optional has a safe default. */
 
 export const GOALS = ['musculo', 'fuerza', 'ambas', 'salud', 'deporte'] as const;
 export const LEVELS = [1, 2, 3] as const;
 export const MINUTES = [30, 45, 60, 75] as const;
-export const PLACES = ['gimnasio', 'basico', 'casa', 'nada', 'elegir'] as const;
-export const AREAS = ['hombro', 'rodilla', 'lumbar', 'muneca'] as const;
+export const PLACES = ['gimnasio', 'basico', 'casa', 'parque', 'nada', 'elegir'] as const;
+/** The kind of training. Decides the exercises and the shape of each day; the goal, the dose. */
+export const STYLES = ['pesas', 'calistenia', 'funcional', 'suave'] as const;
+export const EXTRAS = ['cardio', 'movilidad'] as const;
+/** Why the person wants to train. Shown back to them; it never changes the plan. */
+export const WHYS = ['energia', 'mente', 'salud', 'fuerte', 'verme', 'habito', 'deporte', 'mios'] as const;
+/** What made them stop before. Each one brings a tip, and tiredness also fewer sets. */
+export const STOPS = [
+  'tiempo',
+  'aburrimiento',
+  'cansancio',
+  'perdido',
+  'resultados',
+  'olvido',
+  'dolor',
+] as const;
 export const PRIORITIES = ['pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos'] as const;
 /**
  * Health questions. They follow the topics of the PAR-Q+ (Warburton et al., 2011), in Loop's own
@@ -42,7 +58,24 @@ export const answersSchema = z.object({
   /** Only with place = "elegir". */
   equipment: z.array(z.enum(EQUIPMENT)).default([]),
   sport: z.object({ name: z.string().max(40), weekdays: z.array(z.number().int().min(1).max(7)) }).optional(),
+  style: z.enum(STYLES).default('pesas'),
+  /** Only with style = "calistenia". */
+  skill: z.enum(SKILLS).optional(),
+  extras: z.array(z.enum(EXTRAS)).default([]),
   avoid: z.array(z.enum(AREAS)).default([]),
+  /** Areas they are getting back to after an injury. They count as `avoid` too. */
+  recover: z.array(z.enum(AREAS)).default([]),
+  /** A professional saw it and said they can move it. Without that, the area only rests. */
+  cleared: z.boolean().default(false),
+  /** Ids of their own machines and exercises to count on. */
+  own: z.array(z.string()).default([]),
+  why: z.array(z.enum(WHYS)).default([]),
+  whyText: z.string().max(120).default(''),
+  stops: z.array(z.enum(STOPS)).default([]),
+  /** Names of the days, in the order the person wants them. */
+  dayOrder: z.array(z.string()).default([]),
+  /** Day name → its exercises, in the order the person wants them. */
+  order: z.record(z.array(z.string())).default({}),
   priority: z.enum(PRIORITIES).optional(),
   /** Only for the protein goal. Without it, no goal is shown. */
   weightKg: z.number().min(30).max(250).optional(),
@@ -81,15 +114,26 @@ export const PLACE_NAMES: Record<Answers['place'], string> = {
   gimnasio: 'Gimnasio completo',
   basico: 'Gimnasio básico (barras, mancuernas y banco)',
   casa: 'Casa con mancuernas',
+  parque: 'Parque con barras',
   nada: 'Sin equipo',
   elegir: 'Elijo lo que tengo',
 };
 
 export const AREA_NAMES: Record<Answers['avoid'][number], string> = {
   hombro: 'Hombro',
-  rodilla: 'Rodilla',
-  lumbar: 'Zona lumbar',
+  codo: 'Codo',
   muneca: 'Muñeca',
+  cuello: 'Cuello',
+  lumbar: 'Zona lumbar',
+  cadera: 'Cadera',
+  rodilla: 'Rodilla',
+  tobillo: 'Tobillo',
+  isquios: 'Isquios',
+  cuadriceps: 'Cuádriceps',
+  pantorrilla: 'Pantorrilla',
+  aductores: 'Aductores',
+  pecho: 'Pecho',
+  biceps: 'Bíceps',
 };
 
 export const PRIORITY_NAMES: Record<NonNullable<Answers['priority']>, string> = {
@@ -100,3 +144,51 @@ export const PRIORITY_NAMES: Record<NonNullable<Answers['priority']>, string> = 
   piernas: 'Piernas',
   gluteos: 'Glúteos',
 };
+
+export const STYLE_NAMES: Record<Answers['style'], string> = {
+  pesas: 'Pesas y máquinas',
+  calistenia: 'Calistenia',
+  funcional: 'Funcional',
+  suave: 'Suave y movilidad',
+};
+
+export const EXTRA_NAMES: Record<Answers['extras'][number], string> = {
+  cardio: 'Cardio',
+  movilidad: 'Movilidad',
+};
+
+export const SKILL_NAMES: Record<NonNullable<Answers['skill']>, string> = {
+  parada: 'Parada de manos',
+  lsit: 'L-sit',
+  front: 'Front lever',
+  muscleup: 'Muscle-up',
+};
+
+export const WHY_NAMES: Record<Answers['why'][number], string> = {
+  energia: 'Tener más energía',
+  mente: 'Despejar la mente',
+  salud: 'Cuidar mi salud',
+  fuerte: 'Sentirme fuerte',
+  verme: 'Verme como quiero',
+  habito: 'Crear un hábito',
+  deporte: 'Rendir en mi deporte',
+  mios: 'Estar bien para los míos',
+};
+
+export const STOP_NAMES: Record<Answers['stops'][number], string> = {
+  tiempo: 'Falta de tiempo',
+  aburrimiento: 'Me aburría',
+  cansancio: 'Terminaba sin energía',
+  perdido: 'No sabía qué hacer',
+  resultados: 'No veía resultados',
+  olvido: 'Se me iba pasando',
+  dolor: 'Dolor o una lesión',
+};
+
+/** "Sentirme fuerte y crear un hábito", or their own words when they wrote some. */
+export function whyLine(m: { why?: readonly string[]; whyText?: string } | undefined): string {
+  if (m?.whyText?.trim()) return m.whyText.trim();
+  const names = (m?.why ?? []).map((w) => WHY_NAMES[w as Answers['why'][number]]).filter(Boolean);
+  const low = names.map((x, i) => (i ? x[0].toLowerCase() + x.slice(1) : x));
+  return low.length < 2 ? (low[0] ?? '') : `${low.slice(0, -1).join(', ')} y ${low[low.length - 1]}`;
+}

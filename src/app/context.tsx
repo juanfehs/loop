@@ -4,7 +4,7 @@ import { DEFAULT_BAR_LB, DEFAULT_PLATES_LB } from '../domain/strength';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Program } from '../data/programSchema';
-import { db, type Cycle, type Settings } from '../data/db';
+import { db, type Cycle, type OwnMachine, type Settings } from '../data/db';
 import { buildCycle1Program, type History } from '../data/history';
 import { fetchTemplate, parseHistory, parseProgram } from '../data/userProgram';
 import { C1, SE } from '../data/sources';
@@ -78,6 +78,12 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     const past = all.filter((f) => f.id.startsWith('program:'));
     return { program: of('program'), history: of('history'), past };
   }, []);
+  // Como texto: guardar cualquier otro ajuste no vuelve a armar el programa.
+  const ownJson = useLiveQuery(
+    async () => JSON.stringify((await db.settings.get('main'))?.machines ?? []),
+    [],
+  );
+  const machines = useMemo(() => JSON.parse(ownJson ?? '[]') as OwnMachine[], [ownJson]);
   useEffect(() => {
     fetchTemplate().then(setTemplate, (e: Error) => setError(e.message));
   }, []);
@@ -103,14 +109,17 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     const out = new Map<string, Program>();
     for (const f of stored?.past ?? [])
       try {
-        out.set(f.id.slice('program:'.length), withCatalog(parseProgram(f.json)));
+        out.set(f.id.slice('program:'.length), withCatalog(parseProgram(f.json), [], machines));
       } catch {
         // Sin ese programa, sus entrenos se leen con el actual.
       }
     return out;
-  }, [stored?.past]);
+  }, [stored?.past, machines]);
   const current = own.program ?? template;
-  const program = useMemo(() => current && withCatalog(current, [...past.values()]), [current, past]);
+  const program = useMemo(
+    () => current && withCatalog(current, [...past.values()], machines),
+    [current, past, machines],
+  );
   const cycle1 = useMemo<Cycle1 | null>(
     () => (program && history ? { history, program: buildCycle1Program(history, program) } : null),
     [program, history],
@@ -122,7 +131,7 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
         <p className="text-muted">{error}</p>
       </div>
     );
-  if (!program || stored === undefined)
+  if (!program || stored === undefined || ownJson === undefined)
     return (
       <div className="pt-safe-4 flex min-h-[100dvh] items-center justify-center text-muted" role="status">
         Cargando el plan…

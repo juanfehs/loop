@@ -9,6 +9,9 @@ import type { BuildResult } from './build';
 export interface About {
   name?: string;
   creatine: boolean;
+  motive?: Settings['motive'];
+  /** Every machine they added, the ones this routine does not use too. */
+  machines?: Settings['machines'];
 }
 
 function settingsOf(r: BuildResult, a: Answers, about: About): Partial<Settings> {
@@ -17,6 +20,8 @@ function settingsOf(r: BuildResult, a: Answers, about: About): Partial<Settings>
     sportName: a.sport?.name.trim() ?? '',
     noCreatine: !about.creatine || undefined,
     ...(about.name?.trim() ? { name: about.name.trim() } : {}),
+    ...(about.motive?.why.length || about.motive?.whyText.trim() ? { motive: about.motive } : {}),
+    ...(about.machines?.length ? { machines: about.machines } : {}),
     ...(a.weightKg ? { targetWeightKg: a.weightKg } : {}),
   };
 }

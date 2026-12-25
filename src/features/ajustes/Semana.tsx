@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { sportOf, useProgram } from '../../app/context';
 import type { Settings } from '../../data/db';
 import { patchSettings } from '../../data/repo';
-import { dayIdsOf } from '../../data/programSchema';
-import { buildSchedule, scheduleTypes, type DayType } from '../../domain/calendar';
+import { dayIdsOf, dayTemplateOf, type DayId } from '../../data/programSchema';
+import { moved, Reorder } from '../../ui/Reorder';
+import { buildSchedule, scheduleTypes, type DayType, type ScheduleEntry } from '../../domain/calendar';
 import { formatDateLong, isValidKey, parseNum, WEEKDAYS } from '../../domain/dates';
 import { NumberInput, Section, toast } from '../../ui/ui';
 
@@ -12,6 +13,14 @@ const TYPES: [DayType, string][] = [
   ['kickboxing', 'Kick'],
   ['rest', 'Libre'],
 ];
+
+/** Las sesiones en el orden en que caen en la semana. */
+function sequence(schedule: ScheduleEntry[], ids: DayId[]): DayId[] {
+  const now = [...schedule]
+    .sort((a, b) => a.weekday - b.weekday)
+    .flatMap((e) => (e.day && ids.includes(e.day) ? [e.day] : []));
+  return new Set(now).size === ids.length ? now : ids;
+}
 
 /** Tu semana tipo, cuándo empiezas kickboxing y tu dosis de creatina. */
 export function TuSemana({ s }: { s: Settings }) {
@@ -23,11 +32,12 @@ export function TuSemana({ s }: { s: Settings }) {
   const [bottle, setBottle] = useState(String(s.bottleMl ?? 600));
   const gyms = types.filter((t) => t === 'gym').length;
   const ids = dayIdsOf(program);
-  const schedule = buildSchedule(types, ids);
+  const [seq, setSeq] = useState(() => sequence(s.schedule ?? program.weeklySchedule, ids));
+  const schedule = buildSchedule(types, seq);
   const changed = JSON.stringify(schedule) !== JSON.stringify(s.schedule ?? program.weeklySchedule);
   const letters = (() => {
     let i = 0;
-    return types.map((t) => (t === 'gym' ? (ids[i++] ?? '?') : ''));
+    return types.map((t) => (t === 'gym' ? (seq[i++] ?? '?') : ''));
   })();
   return (
     <Section title="Tu semana">
@@ -62,6 +72,16 @@ export function TuSemana({ s }: { s: Settings }) {
           </li>
         ))}
       </ul>
+      {ids.length > 1 && (
+        <div>
+          <p className="label">Qué sesión va primero en la semana</p>
+          <Reorder
+            label="Orden de las sesiones"
+            items={seq.map((d) => ({ id: d, name: `${d} · ${dayTemplateOf(program, d).name}` }))}
+            onMove={(i, by) => setSeq(moved(seq, i, by))}
+          />
+        </div>
+      )}
       {gyms !== ids.length && (
         <p className="text-sm text-warn">
           Elige exactamente {ids.length} días de gym (tienes {gyms}).
@@ -84,6 +104,7 @@ export function TuSemana({ s }: { s: Settings }) {
             onClick={async () => {
               await patchSettings({ schedule: undefined });
               setTypes(scheduleTypes(program.weeklySchedule));
+              setSeq(sequence(program.weeklySchedule, ids));
               toast('Semana del programa');
             }}
           >

@@ -30,12 +30,33 @@ export const EQUIPMENT = [
   'talones_maq',
   'barra_fija',
   'paralelas',
+  'anillas',
   'bandas',
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
-/** Areas from the "¿Algo que evitar?" question. They only remove or swap exercises. */
-export type Area = 'hombro' | 'rodilla' | 'lumbar' | 'muneca';
+/** Joints and muscles from "¿Alguna zona que cuidar?". They remove or swap exercises. */
+export const AREAS = [
+  'hombro',
+  'codo',
+  'muneca',
+  'cuello',
+  'lumbar',
+  'cadera',
+  'rodilla',
+  'tobillo',
+  'isquios',
+  'cuadriceps',
+  'pantorrilla',
+  'aductores',
+  'pecho',
+  'biceps',
+] as const;
+export type Area = (typeof AREAS)[number];
+
+/** Skills of calisthenics. Each one has a step per level. */
+export const SKILLS = ['parada', 'lsit', 'front', 'muscleup'] as const;
+export type Skill = (typeof SKILLS)[number];
 
 /** 1 = starting out, 2 = 6 months to 2 years, 3 = more than 2 years. */
 export type Level = 1 | 2 | 3;
@@ -56,7 +77,13 @@ export type Slot =
   | 'biceps'
   | 'triceps'
   | 'core'
-  | 'salto';
+  | 'salto'
+  | 'potencia'
+  | 'carga'
+  | 'habilidad'
+  | 'recuperacion'
+  | 'movilidad'
+  | 'cardio';
 
 export interface CatalogEntry {
   id: string;
@@ -80,6 +107,15 @@ export interface CatalogEntry {
   perSide?: boolean;
   /** Resistance without a number in kg (bands): progress is in repetitions. */
   noLoad?: boolean;
+  /** Held or done for time: seconds, shortest and longest. */
+  seconds?: [number, number];
+  /** Only picked for calisthenics. Anyone can still swap to it. */
+  cali?: boolean;
+  skill?: Skill;
+  /** Easy work for an area the person is getting back to. */
+  area?: Area;
+  /** Added by the person: a machine Loop does not know, or something their physio gave them. */
+  own?: boolean;
 }
 
 const LEGS = { cuadriceps: 1, gluteos: 1 };
@@ -191,12 +227,231 @@ export const CATALOG: CatalogEntry[] = [
   { id: 'band_pallof', name: 'Press Pallof con banda', slot: 'core', category: 'core', needs: ['bandas'], avoidIf: [], level: 1, muscles: { core: 1 }, equipment: 'banda elástica', note: 'Resiste la rotación, pausa de 2 s', query: 'band pallof press', perSide: true, noLoad: true, stable: true },
   { id: 'hanging_leg_raise', name: 'Elevación de piernas colgado', slot: 'core', category: 'core', needs: ['barra_fija'], avoidIf: ['lumbar'], level: 2, muscles: { core: 1 }, equipment: 'barra fija', note: 'Sin balanceo; rodillas dobladas si cuesta', query: 'hanging leg raise' },
   { id: 'dead_bug', name: 'Dead bug', slot: 'core', category: 'core', needs: [], avoidIf: [], level: 1, muscles: { core: 1 }, equipment: 'peso corporal', note: 'Zona lumbar pegada al piso', query: 'dead bug exercise', stable: true },
-  { id: 'side_plank', name: 'Plancha lateral', slot: 'core', category: 'core', needs: [], avoidIf: ['hombro'], level: 1, muscles: { core: 1 }, equipment: 'peso corporal', note: 'Cuerpo en línea, cadera arriba', query: 'side plank', perSide: true, stable: true },
+  { id: 'side_plank', name: 'Plancha lateral', slot: 'core', category: 'core', needs: [], avoidIf: ['hombro'], level: 1, muscles: { core: 1 }, equipment: 'peso corporal', note: 'Cuerpo en línea, cadera arriba', query: 'side plank', perSide: true, stable: true, seconds: [20, 40] },
 
   // Saltos (solo para rendir en un deporte)
   { id: 'box_jump', name: 'Salto al cajón', slot: 'salto', category: 'salto', needs: [], avoidIf: ['rodilla'], level: 1, muscles: {}, equipment: 'cajón firme', note: 'Cae suave y baja caminando', query: 'box jump technique' },
   { id: 'broad_jump', name: 'Salto largo', slot: 'salto', category: 'salto', needs: [], avoidIf: ['rodilla'], level: 1, muscles: {}, equipment: 'peso corporal', note: 'Máxima distancia, aterriza estable', query: 'standing broad jump' },
+
+  // Calistenia: variantes por nivel
+  { id: 'cossack_squat', name: 'Sentadilla cossack', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: ['rodilla', 'aductores'], level: 2, muscles: LEGS, equipment: 'peso corporal', note: 'De lado a lado, talón en el piso', query: 'cossack squat technique', perSide: true, cali: true },
+  { id: 'assisted_pistol', name: 'Sentadilla a una pierna con apoyo', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: ['rodilla', 'tobillo'], level: 2, muscles: LEGS, equipment: 'un marco o una silla', note: 'Ayúdate con las manos solo para subir', query: 'assisted pistol squat', perSide: true, cali: true },
+  { id: 'pistol_squat', name: 'Sentadilla a una pierna (pistol)', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: ['rodilla', 'tobillo', 'lumbar'], level: 3, muscles: LEGS, equipment: 'peso corporal', note: 'Baja lento; si pierdes el equilibrio, vuelve al apoyo', query: 'pistol squat technique', perSide: true, cali: true },
+  { id: 'single_leg_rdl', name: 'Peso muerto a una pierna sin peso', slot: 'bisagra', category: 'basico', needs: [], avoidIf: ['lumbar'], level: 2, muscles: HINGE, equipment: 'peso corporal', note: 'Cadera cuadrada, espalda larga', query: 'bodyweight single leg rdl', perSide: true, cali: true },
+  { id: 'single_leg_hip_thrust', name: 'Hip thrust a una pierna', slot: 'bisagra', category: 'basico', needs: [], avoidIf: [], level: 3, muscles: { gluteos: 1, isquios: 0.5 }, equipment: 'sofá o banco', note: 'Pausa arriba, cadera nivelada', query: 'single leg hip thrust bodyweight', perSide: true, cali: true },
+  { id: 'decline_pushup', name: 'Flexiones con pies elevados', slot: 'empuje_h', category: 'basico', needs: [], avoidIf: ['muneca', 'hombro'], level: 2, muscles: PUSH, equipment: 'silla o banco', note: 'Cuerpo en línea, codos a 45°', query: 'decline push up technique', cali: true },
+  { id: 'ring_pushup', name: 'Flexiones en anillas', slot: 'empuje_h', category: 'basico', needs: ['anillas'], avoidIf: ['hombro'], level: 2, muscles: PUSH, equipment: 'anillas o TRX', note: 'Anillas pegadas al cuerpo al bajar', query: 'ring push up technique', noLoad: true, cali: true },
+  { id: 'archer_pushup', name: 'Flexiones arquero', slot: 'empuje_h', category: 'basico', needs: [], avoidIf: ['muneca', 'hombro', 'codo'], level: 3, muscles: PUSH, equipment: 'peso corporal', note: 'Un brazo empuja y el otro acompaña estirado', query: 'archer push up technique', perSide: true, cali: true },
+  { id: 'pseudo_planche_pushup', name: 'Flexiones con manos a la cadera', slot: 'empuje_h', category: 'basico', needs: [], avoidIf: ['muneca', 'hombro', 'codo'], level: 3, muscles: PUSH, equipment: 'peso corporal', note: 'Hombros por delante de las manos', query: 'pseudo planche push up', cali: true },
+  { id: 'incline_pike_pushup', name: 'Flexiones pica con manos elevadas', slot: 'empuje_v', category: 'basico', needs: [], avoidIf: ['hombro', 'cuello'], level: 1, muscles: OHP, equipment: 'mesa firme o banco', note: 'Cadera alta; cuanto más alto el apoyo, más fácil', query: 'incline pike push up', cali: true },
+  { id: 'elevated_pike_pushup', name: 'Flexiones pica con pies elevados', slot: 'empuje_v', category: 'basico', needs: [], avoidIf: ['hombro', 'muneca', 'cuello'], level: 3, muscles: OHP, equipment: 'silla o banco', note: 'Baja la cabeza adelante de las manos', query: 'elevated pike push up', cali: true },
+  { id: 'wall_hspu', name: 'Flexiones en parada de manos con pared', slot: 'empuje_v', category: 'basico', needs: [], avoidIf: ['hombro', 'muneca', 'cuello'], level: 3, muscles: OHP, equipment: 'una pared libre', note: 'Baja con control hasta rozar un cojín', query: 'wall handstand push up technique', cali: true },
+  { id: 'scap_pullup', name: 'Dominadas escapulares', slot: 'jalon_v', category: 'basico', needs: ['barra_fija'], avoidIf: ['hombro'], level: 1, muscles: { espalda: 1 }, equipment: 'barra fija', note: 'Brazos rectos: baja los hombros y suelta', query: 'scapular pull up technique', noLoad: true, cali: true },
+  { id: 'archer_pullup', name: 'Dominadas arquero', slot: 'jalon_v', category: 'basico', needs: ['barra_fija'], avoidIf: ['hombro', 'codo'], level: 3, muscles: PULL, equipment: 'barra fija', note: 'Sube hacia una mano, el otro brazo estirado', query: 'archer pull up technique', perSide: true, noLoad: true, cali: true },
+  { id: 'ring_row', name: 'Remo en anillas', slot: 'remo', category: 'basico', needs: ['anillas'], avoidIf: [], level: 1, muscles: PULL, equipment: 'anillas o TRX', note: 'Más fácil cuanto más de pie estés', query: 'ring row technique', noLoad: true, stable: true, cali: true },
+  { id: 'elevated_inverted_row', name: 'Remo invertido con pies elevados', slot: 'remo', category: 'basico', needs: ['barra_fija'], avoidIf: [], level: 2, muscles: PULL, equipment: 'barra baja o mesa firme y silla', note: 'Pecho a la barra, cuerpo recto', query: 'feet elevated inverted row', noLoad: true, cali: true },
+  { id: 'tuck_front_row', name: 'Remo colgado agrupado', slot: 'remo', category: 'basico', needs: ['barra_fija'], avoidIf: ['hombro', 'codo', 'lumbar'], level: 3, muscles: PULL, equipment: 'barra fija', note: 'Rodillas al pecho, espalda paralela al piso', query: 'tuck front lever row', noLoad: true, cali: true },
+  { id: 'chinup', name: 'Dominadas supinas', slot: 'biceps', category: 'accesorio', needs: ['barra_fija'], avoidIf: ['codo', 'hombro'], level: 2, muscles: { biceps: 1, espalda: 0.5 }, equipment: 'barra fija', note: 'Palmas hacia ti, baja completo', query: 'chin up technique', noLoad: true, cali: true },
+  { id: 'floor_triceps_ext', name: 'Extensión de tríceps en el piso', slot: 'triceps', category: 'accesorio', needs: [], avoidIf: ['codo', 'hombro'], level: 2, muscles: { triceps: 1 }, equipment: 'peso corporal', note: 'Antebrazos apoyados, estira los codos', query: 'bodyweight triceps extension floor', cali: true },
+  { id: 'ring_dip', name: 'Fondos en anillas', slot: 'triceps', category: 'accesorio', needs: ['anillas'], avoidIf: ['hombro', 'codo', 'pecho'], level: 3, muscles: { triceps: 1, pecho: 0.5 }, equipment: 'anillas', note: 'Gira las anillas hacia afuera arriba', query: 'ring dip technique', noLoad: true, cali: true },
+  { id: 'hollow_hold', name: 'Hollow hold', slot: 'core', category: 'core', needs: [], avoidIf: ['lumbar', 'cuello'], level: 1, muscles: { core: 1 }, equipment: 'peso corporal', note: 'Zona lumbar pegada al piso; dobla las rodillas si se despega', query: 'hollow body hold', seconds: [20, 40], cali: true },
+  { id: 'toes_to_bar', name: 'Pies a la barra', slot: 'core', category: 'core', needs: ['barra_fija'], avoidIf: ['lumbar', 'hombro'], level: 3, muscles: { core: 1 }, equipment: 'barra fija', note: 'Sin balanceo, baja lento', query: 'strict toes to bar', noLoad: true, cali: true },
+
+  // Habilidades de calistenia: un paso por nivel
+  { id: 'skill_wall_walk', name: 'Parada de manos, pecho a la pared', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['hombro', 'muneca', 'cuello'], level: 1, muscles: {}, equipment: 'una pared libre', note: 'Camina con los pies hasta donde te sientas bien; baja antes de cansarte', query: 'chest to wall handstand hold', skill: 'parada', seconds: [15, 30] },
+  { id: 'skill_wall_handstand', name: 'Parada de manos con talones en la pared', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['hombro', 'muneca', 'cuello'], level: 2, muscles: {}, equipment: 'una pared libre', note: 'Empuja el piso y despega un pie a la vez', query: 'wall handstand balance drill', skill: 'parada', seconds: [20, 40] },
+  { id: 'skill_handstand', name: 'Parada de manos libre', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['hombro', 'muneca', 'cuello'], level: 3, muscles: {}, equipment: 'espacio libre', note: 'Corrige con los dedos; sal de lado si caes', query: 'freestanding handstand practice', skill: 'parada', seconds: [10, 30] },
+  { id: 'skill_tuck_lsit', name: 'L-sit con rodillas dobladas', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['muneca', 'lumbar'], level: 1, muscles: { core: 1 }, equipment: 'piso, paralelas o dos sillas firmes', note: 'Brazos rectos, hombros abajo', query: 'tuck l sit progression', skill: 'lsit', seconds: [10, 20] },
+  { id: 'skill_one_leg_lsit', name: 'L-sit con una pierna estirada', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['muneca', 'lumbar'], level: 2, muscles: { core: 1 }, equipment: 'piso, paralelas o dos sillas firmes', note: 'Cambia de pierna a la mitad', query: 'one leg l sit progression', skill: 'lsit', seconds: [10, 20] },
+  { id: 'skill_lsit', name: 'L-sit', slot: 'habilidad', category: 'core', needs: [], avoidIf: ['muneca', 'lumbar'], level: 3, muscles: { core: 1 }, equipment: 'piso o paralelas', note: 'Rodillas rectas, puntas al frente', query: 'l sit hold technique', skill: 'lsit', seconds: [10, 20] },
+  { id: 'skill_tuck_hang', name: 'Colgado con rodillas al pecho', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo', 'lumbar'], level: 1, muscles: { core: 1 }, equipment: 'barra fija', note: 'Hombros activos, sin balanceo', query: 'tuck hang hold', skill: 'front', noLoad: true, seconds: [10, 20] },
+  { id: 'skill_tuck_front', name: 'Front lever agrupado', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo', 'lumbar'], level: 2, muscles: { core: 1 }, equipment: 'barra fija', note: 'Brazos rectos, espalda paralela al piso', query: 'tuck front lever hold', skill: 'front', noLoad: true, seconds: [8, 15] },
+  { id: 'skill_one_leg_front', name: 'Front lever con una pierna', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo', 'lumbar'], level: 3, muscles: { core: 1 }, equipment: 'barra fija', note: 'Una pierna estirada y la otra al pecho', query: 'one leg front lever hold', skill: 'front', noLoad: true, seconds: [5, 12] },
+  { id: 'skill_scap_pull', name: 'Tirón de hombros colgado', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo'], level: 1, muscles: {}, equipment: 'barra fija', note: 'Brazos rectos; sube el pecho juntando los omóplatos', query: 'scapular pull progression muscle up', skill: 'muscleup', noLoad: true },
+  { id: 'skill_high_pull', name: 'Dominadas explosivas al pecho', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo'], level: 2, muscles: {}, equipment: 'barra fija', note: 'Pocas y rápidas; para cuando pierdas velocidad', query: 'explosive high pull ups', skill: 'muscleup', noLoad: true },
+  { id: 'skill_muscleup_neg', name: 'Muscle-up, bajada lenta', slot: 'habilidad', category: 'core', needs: ['barra_fija'], avoidIf: ['hombro', 'codo', 'pecho', 'muneca'], level: 3, muscles: {}, equipment: 'barra fija', note: 'Sube con un salto o apoyo y baja en 5 segundos', query: 'negative muscle up', skill: 'muscleup', noLoad: true },
+
+  // Funcional: potencia al empezar, cargar y moverse al final
+  { id: 'kb_swing', name: 'Swing con pesa rusa', slot: 'potencia', category: 'potencia', needs: ['kettlebell'], avoidIf: ['lumbar', 'isquios'], level: 1, muscles: { gluteos: 0.5, isquios: 0.5 }, equipment: 'pesa rusa', note: 'Empuja con la cadera, no con los brazos', query: 'kettlebell swing technique' },
+  { id: 'db_snatch', name: 'Arranque con mancuerna', slot: 'potencia', category: 'potencia', needs: ['mancuernas'], avoidIf: ['lumbar', 'hombro'], level: 2, muscles: { gluteos: 0.5, hombros: 0.5 }, equipment: 'mancuerna', note: 'Pegada al cuerpo, recibe con el brazo recto', query: 'dumbbell snatch technique', perSide: true },
+  { id: 'db_thruster', name: 'Sentadilla y press con mancuernas', slot: 'potencia', category: 'potencia', needs: ['mancuernas'], avoidIf: ['hombro', 'rodilla'], level: 1, muscles: { cuadriceps: 0.5, hombros: 0.5 }, equipment: 'mancuernas', note: 'Un solo movimiento, liviano', query: 'dumbbell thruster technique' },
+  { id: 'step_burpee', name: 'Burpee sin salto', slot: 'potencia', category: 'potencia', needs: [], avoidIf: ['muneca', 'hombro', 'lumbar'], level: 1, muscles: { pecho: 0.5 }, equipment: 'peso corporal', note: 'Un pie a la vez, a tu ritmo', query: 'no jump burpee' },
+  { id: 'fast_chair_stand', name: 'Levantarte rápido de una silla', slot: 'potencia', category: 'potencia', needs: [], avoidIf: ['rodilla'], level: 1, muscles: { cuadriceps: 0.5 }, equipment: 'silla firme', note: 'Sube rápido y siéntate lento', query: 'sit to stand power exercise', stable: true },
+  { id: 'farmer_carry', name: 'Caminata de granjero', slot: 'carga', category: 'core', needs: ['mancuernas'], avoidIf: [], level: 1, muscles: { core: 0.5 }, equipment: 'mancuernas pesadas', note: 'Alto, pasos cortos, sin inclinarte', query: 'farmer carry technique', seconds: [30, 45] },
+  { id: 'kb_suitcase_carry', name: 'Caminata con una pesa rusa', slot: 'carga', category: 'core', needs: ['kettlebell'], avoidIf: [], level: 1, muscles: { core: 1 }, equipment: 'pesa rusa', note: 'Cambia de mano a la mitad', query: 'suitcase carry technique', seconds: [30, 45] },
+  { id: 'bear_crawl', name: 'Caminata de oso', slot: 'carga', category: 'core', needs: [], avoidIf: ['muneca', 'hombro', 'cuello'], level: 1, muscles: { core: 1 }, equipment: 'peso corporal', note: 'Rodillas cerca del piso, pasos cortos', query: 'bear crawl technique', seconds: [20, 30] },
+  { id: 'high_knee_march', name: 'Marcha con rodillas altas', slot: 'carga', category: 'core', needs: [], avoidIf: [], level: 1, muscles: { core: 0.5 }, equipment: 'peso corporal', note: 'Tronco alto, sube el ritmo poco a poco', query: 'high knee march exercise', stable: true, seconds: [30, 45] },
+
+  // Para sumar al final
+  { id: 'easy_cardio', name: 'Cardio suave', slot: 'cardio', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'caminar rápido, bici, elíptica o lo que tengas', note: 'A un ritmo en el que puedas hablar', query: 'zone 2 cardio beginner', stable: true, seconds: [600, 900] },
+  { id: 'interval_cardio', name: 'Cardio por intervalos', slot: 'cardio', category: 'core', needs: [], avoidIf: ['rodilla', 'tobillo', 'pantorrilla', 'isquios'], level: 2, muscles: {}, equipment: 'bici, remo, trote o lo que tengas', note: '1 minuto fuerte y 1 suave, sin llegar al máximo', query: 'interval cardio 1 minute on off', seconds: [600, 900] },
+  { id: 'mob_hips', name: 'Movilidad de cadera 90/90', slot: 'movilidad', category: 'core', needs: [], avoidIf: ['cadera', 'rodilla'], level: 1, muscles: {}, equipment: 'piso', note: 'Gira de un lado a otro, sin forzar', query: '90 90 hip switch', seconds: [30, 45] },
+  { id: 'mob_ankle', name: 'Movilidad de tobillo en la pared', slot: 'movilidad', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'una pared', note: 'Rodilla hacia la pared, talón en el piso', query: 'ankle dorsiflexion wall mobility', perSide: true, seconds: [30, 45] },
+  { id: 'mob_thoracic', name: 'Rotación de espalda acostado de lado', slot: 'movilidad', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Abre el brazo y síguelo con la mirada', query: 'side lying thoracic rotation', perSide: true, seconds: [30, 45] },
+  { id: 'mob_shoulders', name: 'Movilidad de hombros en la pared', slot: 'movilidad', category: 'core', needs: [], avoidIf: ['hombro'], level: 1, muscles: {}, equipment: 'una pared', note: 'Desliza los brazos hacia arriba sin arquear la espalda', query: 'wall slides shoulder mobility', seconds: [30, 45] },
+
+  // Trabajo suave para volver a una zona
+  { id: 're_shoulder_er', name: 'Rotación externa acostado de lado', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'botella pequeña o sin peso', note: 'Codo pegado al cuerpo', query: 'side lying external rotation', area: 'hombro', stable: true, perSide: true },
+  { id: 're_shoulder_slide', name: 'Deslizar los brazos por la pared', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'una pared', note: 'Solo hasta donde sea cómodo', query: 'wall slides shoulder', area: 'hombro', stable: true },
+  { id: 're_elbow_wrist_ext', name: 'Bajar la muñeca lento', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'botella pequeña o sin peso', note: 'Antebrazo apoyado; sube con ayuda y baja en 4 segundos', query: 'eccentric wrist extension', area: 'codo', stable: true, perSide: true },
+  { id: 're_elbow_rotation', name: 'Girar el antebrazo', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'botella pequeña o sin peso', note: 'Codo doblado al costado', query: 'forearm pronation supination', area: 'codo', stable: true, perSide: true },
+  { id: 're_wrist_flex', name: 'Doblar y estirar la muñeca', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin peso', note: 'Lento, sin forzar el final', query: 'wrist flexion extension mobility', area: 'muneca', stable: true, perSide: true },
+  { id: 're_wrist_grip', name: 'Apretar una toalla', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'toalla enrollada', note: 'Aprieta 5 segundos y suelta', query: 'towel grip squeeze', area: 'muneca', stable: true, perSide: true },
+  { id: 're_neck_chin', name: 'Llevar el mentón atrás', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin equipo', note: 'Como haciendo papada, sin bajar la cabeza', query: 'chin tuck exercise', area: 'cuello', stable: true },
+  { id: 're_neck_iso', name: 'Empuje suave de cabeza con la mano', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin equipo', note: 'La cabeza no se mueve; empuja muy poco, 5 segundos', query: 'isometric neck exercise gentle', area: 'cuello', stable: true, perSide: true },
+  { id: 're_back_birddog', name: 'Bird dog', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Brazo y pierna contrarios, espalda quieta', query: 'bird dog exercise', area: 'lumbar', stable: true, perSide: true },
+  { id: 're_back_bridge', name: 'Puente de glúteo corto', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Sube solo hasta donde no moleste', query: 'glute bridge gentle', area: 'lumbar', stable: true },
+  { id: 're_hip_clam', name: 'Almeja', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Pies juntos, abre la rodilla sin girar la cadera', query: 'clamshell exercise', area: 'cadera', stable: true, perSide: true },
+  { id: 're_hip_abduction', name: 'Subir la pierna acostado de lado', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Pierna recta, sube poco', query: 'side lying hip abduction', area: 'cadera', stable: true, perSide: true },
+  { id: 're_knee_slr', name: 'Elevación de pierna recta', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Aprieta el muslo antes de subir', query: 'straight leg raise exercise', area: 'rodilla', stable: true, perSide: true },
+  { id: 're_knee_sit', name: 'Sentarte y pararte de una silla alta', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'silla firme', note: 'Baja lento; más alta es más fácil', query: 'sit to stand exercise', area: 'rodilla', stable: true },
+  { id: 're_ankle_balance', name: 'Equilibrio en un pie', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'cerca de una pared', note: 'Apóyate con un dedo si lo necesitas', query: 'single leg balance ankle', area: 'tobillo', stable: true, perSide: true, seconds: [20, 40] },
+  { id: 're_ankle_raise', name: 'Subir los talones con apoyo', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'cerca de una pared', note: 'Con los dos pies, sube y baja lento', query: 'double leg calf raise support', area: 'tobillo', stable: true },
+  { id: 're_ham_bridge', name: 'Puente con talones lejos', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Rodillas a medio doblar, sube poco', query: 'long lever bridge hamstring', area: 'isquios', stable: true },
+  { id: 're_ham_heel', name: 'Clavar los talones en el piso', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Acostado, empuja los talones 5 segundos', query: 'hamstring isometric heel dig', area: 'isquios', stable: true },
+  { id: 're_quad_set', name: 'Apretar el muslo', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'toalla bajo la rodilla', note: 'Aprieta 5 segundos y suelta', query: 'quad set exercise', area: 'cuadriceps', stable: true, perSide: true },
+  { id: 're_quad_slr', name: 'Subir la pierna estirada', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Rodilla recta, sin tirones', query: 'straight leg raise quad', area: 'cuadriceps', stable: true, perSide: true },
+  { id: 're_calf_seated', name: 'Subir los talones sentado', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'silla', note: 'Sube y baja lento', query: 'seated calf raise bodyweight', area: 'pantorrilla', stable: true },
+  { id: 're_calf_double', name: 'Subir los talones de pie con apoyo', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'cerca de una pared', note: 'Con los dos pies; pasa peso poco a poco', query: 'double leg calf raise', area: 'pantorrilla', stable: true },
+  { id: 're_add_squeeze', name: 'Apretar un cojín entre las rodillas', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'cojín', note: 'Aprieta 5 segundos, sin dolor', query: 'adductor squeeze ball', area: 'aductores', stable: true },
+  { id: 're_add_side', name: 'Subir la pierna de abajo, de lado', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Pierna de abajo recta, sube poco', query: 'side lying hip adduction', area: 'aductores', stable: true, perSide: true },
+  { id: 're_chest_wall', name: 'Flexiones en la pared', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'una pared', note: 'Baja lento, rango cómodo', query: 'wall push up', area: 'pecho', stable: true },
+  { id: 're_chest_press', name: 'Apretar las palmas al frente', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin equipo', note: 'Aprieta 5 segundos y suelta', query: 'isometric palm press chest', area: 'pecho', stable: true },
+  { id: 're_biceps_iso', name: 'Empujar la mano contra la otra', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin equipo', note: 'Codo a 90°, 5 segundos sin mover', query: 'isometric biceps hold', area: 'biceps', stable: true, perSide: true },
+  { id: 're_biceps_light', name: 'Doblar el codo sin peso', slot: 'recuperacion', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'sin peso o botella pequeña', note: 'Lento, sobre todo al bajar', query: 'light biceps curl rehab', area: 'biceps', stable: true, perSide: true },
 ];
+
+/**
+ * Movements that ask the most of an area, beyond what each entry says in `avoidIf`. Rules, so a new
+ * exercise is covered without listing it. The easy work of `recuperacion` is never taken out.
+ */
+const STRAIN: Partial<Record<Area, (e: CatalogEntry) => boolean>> = {
+  codo: (e) =>
+    /skull|dip|close|barbell_curl/.test(e.id) || (e.slot === 'triceps' && !e.stable && !e.needs.length),
+  cuello: (e) => e.slot === 'empuje_v' && e.id !== 'landmine_press',
+  cadera: (e) =>
+    e.slot === 'salto' || (e.slot === 'sentadilla' && e.level > 1) || e.id === 'bulgarian_split_squat',
+  rodilla: (e) => e.slot === 'salto',
+  tobillo: (e) => e.slot === 'salto' || e.id === 'se_calf',
+  isquios: (e) =>
+    e.slot === 'salto' || e.id === 'nordic_curl' || (e.slot === 'bisagra' && (e.muscles.isquios ?? 0) >= 1),
+  cuadriceps: (e) =>
+    e.slot === 'salto' || (e.slot === 'sentadilla' && e.level > 1) || e.id === 'bulgarian_split_squat',
+  pantorrilla: (e) => e.slot === 'salto' || e.id === 'se_calf',
+  aductores: (e) =>
+    e.slot === 'salto' || e.id === 'bulgarian_split_squat' || (e.slot === 'sentadilla' && e.level > 1),
+  pecho: (e) => /^(bench_press|smith_bench_press|dips|pec_deck|se_chair_dip)$/.test(e.id),
+  biceps: (e) => e.slot === 'biceps' && e.level > 1,
+};
+export const strains = (e: CatalogEntry, area: Area) => e.avoidIf.includes(area) || !!STRAIN[area]?.(e);
+
+/** Muscles that train easier while the person gets back to an area. */
+export const AREA_MUSCLES: Record<Area, string[]> = {
+  hombro: ['hombros', 'pecho'],
+  codo: ['biceps', 'triceps'],
+  muneca: ['biceps', 'triceps'],
+  cuello: ['hombros'],
+  lumbar: ['espalda', 'isquios'],
+  cadera: ['gluteos', 'cuadriceps'],
+  rodilla: ['cuadriceps'],
+  tobillo: ['pantorrillas'],
+  isquios: ['isquios'],
+  cuadriceps: ['cuadriceps'],
+  pantorrilla: ['pantorrillas'],
+  aductores: ['aductores', 'cuadriceps'],
+  pecho: ['pecho'],
+  biceps: ['biceps'],
+};
+
+/* ---------- Machines and exercises of the person ---------- */
+
+/** What the person can say a machine does, in plain words. */
+export const OWN_SLOTS: { slot: Slot; label: string }[] = [
+  { slot: 'sentadilla', label: 'Empujar con las dos piernas' },
+  { slot: 'una_pierna', label: 'Empujar con una pierna' },
+  { slot: 'cuadriceps', label: 'Estirar la rodilla' },
+  { slot: 'isquios', label: 'Doblar la rodilla' },
+  { slot: 'bisagra', label: 'Glúteo: llevar la cadera al frente' },
+  { slot: 'pantorrilla', label: 'Subir los talones' },
+  { slot: 'empuje_h', label: 'Pecho: empujar al frente' },
+  { slot: 'empuje_v', label: 'Hombro: empujar arriba' },
+  { slot: 'jalon_v', label: 'Espalda: jalar hacia abajo' },
+  { slot: 'remo', label: 'Espalda: jalar hacia ti' },
+  { slot: 'hombro_lateral', label: 'Hombro: abrir los brazos a los lados' },
+  { slot: 'hombro_posterior', label: 'Hombro: abrir los brazos hacia atrás' },
+  { slot: 'biceps', label: 'Bíceps: doblar el codo' },
+  { slot: 'triceps', label: 'Tríceps: estirar el codo' },
+  { slot: 'core', label: 'Abdomen' },
+  { slot: 'recuperacion', label: 'Recuperación: me lo mandó un profesional' },
+];
+
+const OWN_MUSCLES: Partial<Record<Slot, Record<string, number>>> = {
+  sentadilla: LEGS,
+  una_pierna: LEGS,
+  cuadriceps: { cuadriceps: 1 },
+  isquios: { isquios: 1 },
+  bisagra: { gluteos: 1, isquios: 0.5 },
+  pantorrilla: { pantorrillas: 1 },
+  empuje_h: PUSH,
+  empuje_v: OHP,
+  jalon_v: PULL,
+  remo: PULL,
+  hombro_lateral: { hombros: 1 },
+  hombro_posterior: { hombros: 1, espalda: 0.5 },
+  biceps: { biceps: 1 },
+  triceps: { triceps: 1 },
+  core: { core: 1 },
+};
+const BIG: Slot[] = ['sentadilla', 'bisagra', 'empuje_h', 'empuje_v', 'jalon_v', 'remo'];
+
+export interface OwnExercise {
+  id: string;
+  name: string;
+  slot: string;
+  /** Has a weight to write down. */
+  kg: boolean;
+  /** Taken out of the list. The name stays for what was already trained with it. */
+  hidden?: boolean;
+}
+
+export const OWN = 'mia-';
+
+/** An id nobody else has in this list, readable in an export. */
+export function ownId(name: string, taken: readonly OwnExercise[]): string {
+  const base =
+    OWN +
+    (name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 30) || 'maquina');
+  let id = base;
+  for (let n = 2; taken.some((m) => m.id === id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+export function ownEntry(m: OwnExercise): CatalogEntry {
+  const slot = (OWN_SLOTS.find((s) => s.slot === m.slot)?.slot ?? 'core') as Slot;
+  const big = BIG.includes(slot);
+  return {
+    id: m.id,
+    name: m.name,
+    slot,
+    category: big ? 'basico' : slot === 'core' || slot === 'recuperacion' ? 'core' : 'accesorio',
+    needs: [],
+    avoidIf: [],
+    level: 1,
+    muscles: OWN_MUSCLES[slot] ?? {},
+    equipment: m.kg ? 'tu máquina' : 'tu ejercicio',
+    note: slot === 'recuperacion' ? 'Como te lo indicó tu profesional' : 'La agregaste tú',
+    query: `${m.name} técnica`,
+    stable: true,
+    own: true,
+    ...(m.kg ? (big ? { e1rm: true } : {}) : { noLoad: true }),
+  };
+}
 
 export const CATALOG_BY_ID: Record<string, CatalogEntry> = Object.fromEntries(CATALOG.map((e) => [e.id, e]));
 
@@ -219,6 +474,7 @@ export const EQUIPMENT_SETS: Record<string, Equipment[]> = {
   gimnasio: ['barra', 'rack', 'mancuernas', 'banco', 'polea', ...MACHINES, 'barra_fija', 'paralelas'],
   basico: ['barra', 'rack', 'mancuernas', 'banco', 'barra_fija'],
   casa: ['mancuernas'],
+  parque: ['barra_fija', 'paralelas'],
   nada: [],
 };
 
@@ -242,6 +498,7 @@ export const EQUIPMENT_NAMES: Record<Equipment, string> = {
   talones_maq: 'Talones de pie',
   barra_fija: 'Barra de dominadas',
   paralelas: 'Paralelas',
+  anillas: 'Anillas o TRX',
   bandas: 'Bandas elásticas',
 };
 
@@ -265,7 +522,7 @@ export const EQUIPMENT_GROUPS: { name: string; items: Equipment[] }[] = [
       'smith',
     ],
   },
-  { name: 'Para colgarse y casa', items: ['barra_fija', 'paralelas', 'bandas'] },
+  { name: 'Para colgarse y casa', items: ['barra_fija', 'paralelas', 'anillas', 'bandas'] },
 ];
 
 /** Answers saved by 0.23.0 had one "machines" box, and the rack went with the bar. */
@@ -280,7 +537,8 @@ export function equipmentFromStored(list: readonly string[]): Equipment[] {
   return [...out];
 }
 
-const yt = (q: string) => `https://www.youtube.com/results?search_query=${q.trim().split(/\s+/).join('+')}`;
+const yt = (q: string) =>
+  `https://www.youtube.com/results?search_query=${q.trim().split(/\s+/).map(encodeURIComponent).join('+')}`;
 
 const REST: Record<Exercise['category'], string> = {
   basico: '2-3 min',
@@ -325,4 +583,10 @@ export const SLOT_NAMES: Record<Slot, string> = {
   triceps: 'Tríceps',
   core: 'Core',
   salto: 'Salto',
+  potencia: 'Potencia',
+  carga: 'Cargar y moverse',
+  habilidad: 'Habilidad',
+  recuperacion: 'Recuperación',
+  movilidad: 'Movilidad',
+  cardio: 'Cardio',
 };

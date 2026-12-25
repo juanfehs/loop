@@ -1,4 +1,6 @@
-import { onBar, rowWith, swapOptions } from '../../builder/routine';
+import { entryOf, onBar, rowWith, swapOptions } from '../../builder/routine';
+import { OwnForm } from '../crear/Propias';
+import { OrdenSheet } from '../plan/Orden';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,6 +14,7 @@ import {
   pauseSession,
   resumeSession,
   saveSet,
+  patchSettings,
 } from '../../data/repo';
 import { addDays, formatDate } from '../../domain/dates';
 import {
@@ -38,7 +41,7 @@ import { PlatesSheet } from './Plates';
 import { BigRestClock, RestBar, RestPresetsSheet } from './RestClock';
 import { Summary } from './Summary';
 import { FocusView } from './Focus';
-import { loadLabel, pendingFrom, plannedFor, type Planned, type Slot } from './planned';
+import { loadLabel, pendingFrom, plannedFor, secondsText, type Planned, type Slot } from './planned';
 import { dayTemplateOf } from '../../data/programSchema';
 import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
@@ -96,12 +99,12 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const rows = useMemo(
     () =>
-      effectiveRows(program, session.week, session.day, adjs).map((r) =>
-        program.builder ? rowWith(r, subs[r.index]) : r,
-      ),
+      effectiveRows(program, session.week, session.day, adjs).map((r) => rowWith(program, r, subs[r.index])),
     [program, session.week, session.day, adjs, subs],
   );
-  const groups = useMemo(() => executionOrder(rows), [rows]);
+  // Solo la rutina en curso tiene orden propio: un bloque anterior se abre como era.
+  const order = cycleOf(session) === C2 ? settings?.order?.[session.day] : undefined;
+  const groups = useMemo(() => executionOrder(rows, order), [rows, order]);
   const exIdOf = (r: EffectiveRow) => subs[r.index] ?? r.exerciseId;
 
   const isC2 = cycleOf(session) === C2;
@@ -131,6 +134,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
   const [finishing, setFinishing] = useState(false);
   const [bigClock, setBigClock] = useState(false);
   const [presets, setPresets] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const [warmOpen, setWarmOpen] = useState(!(session.warmupDone ?? []).length);
   const [discarding, setDiscarding] = useState(false);
   const elapsed = useElapsed(session);
@@ -445,6 +449,12 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           )}
         </section>
 
+        {isC2 && groups.length > 1 && (
+          <button className="text-link" onClick={() => setOrdering(true)}>
+            Cambiar orden
+          </button>
+        )}
+        {ordering && <OrdenSheet week={session.week} day={session.day} onClose={() => setOrdering(false)} />}
         {groups.map((g, gi) => (
           <section key={gi} className={`space-y-3 ${g.group ? 'rounded-2xl border-l-4 border-b2 pl-2' : ''}`}>
             {g.group && g.rows.length > 1 && (
@@ -582,7 +592,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                               </span>
                               <span className="font-semibold">
                                 {shown.seconds !== undefined && shown.seconds !== null
-                                  ? `${shown.seconds} s`
+                                  ? secondsText(shown.seconds)
                                   : shown.meters !== undefined && shown.meters !== null
                                     ? `${shown.meters} m`
                                     : done
@@ -907,8 +917,21 @@ function SetEditor({
       <div className="space-y-4">
         {row.durationMin !== undefined ? (
           <div>
-            <p className="label">Segundos{row.perSide ? ' por lado' : ''}</p>
-            <Stepper value={sec} onChange={setSec} step={5} label="Segundos" suffix="s" />
+            <p className="label">
+              {row.durationMin >= 120 ? 'Minutos' : 'Segundos'}
+              {row.perSide ? ' por lado' : ''}
+            </p>
+            {row.durationMin >= 120 ? (
+              <Stepper
+                value={Math.round(sec / 60)}
+                onChange={(v) => setSec(v * 60)}
+                step={1}
+                label="Minutos"
+                suffix="min"
+              />
+            ) : (
+              <Stepper value={sec} onChange={setSec} step={5} label="Segundos" suffix="s" />
+            )}
           </div>
         ) : row.distanceMin !== undefined ? (
           <div>
@@ -1003,7 +1026,10 @@ function SubstituteSheet({
   onClose: () => void;
 }) {
   const program = useProgram();
-  const alts = swapOptions(program, row.exerciseId);
+  const settings = useSettings();
+  const machines = settings?.machines ?? [];
+  const { same: alts, mine } = swapOptions(program, row.exerciseId, machines);
+  const [adding, setAdding] = useState(false);
   return (
     <Sheet open onClose={onClose} title={`Sustituir ${row.exercise.name}`}>
       <p className="mb-3 text-sm text-muted">
@@ -1036,6 +1062,41 @@ function SubstituteSheet({
           </li>
         )}
       </ul>
+      {mine.length > 0 && (
+        <>
+          <p className="label mt-5">Tus otras máquinas</p>
+          <ul className="space-y-2">
+            {mine.map((a) => (
+              <li key={a.id}>
+                <button
+                  className="btn-ghost w-full justify-start"
+                  aria-pressed={current === a.id}
+                  onClick={() => onPick(a.id)}
+                >
+                  {a.name} <span className="text-xs text-muted">· {a.pattern}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="mt-5">
+        {adding ? (
+          <OwnForm
+            taken={machines}
+            slot={entryOf(program, row.exerciseId)?.slot}
+            onAdd={async (m) => {
+              await patchSettings({ machines: [...machines, m] });
+              onPick(m.id);
+            }}
+            onCancel={() => setAdding(false)}
+          />
+        ) : (
+          <button className="btn-ghost w-full" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={18} /> Usar una máquina que no está
+          </button>
+        )}
+      </div>
     </Sheet>
   );
 }

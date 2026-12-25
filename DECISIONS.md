@@ -602,4 +602,13 @@ Request (December 25): test the app as new people, look at the databases, and bu
 - **Goals the person did not set are not shown.** No weight goal, no protein number without a weight. Weight is optional and asked with its reason.
 - **The next block uses the answers, not the results yet.** Adjusting it with what the person did is still part 2 of the phase, so the app does not promise it. Loads do carry over.
 - **The warm-up belongs to the builder** (`warmup.ts`): 6 minutes without equipment or jumps. It is worked out when the program is read, so routines saved by 0.23 get it too.
+- **The style shapes the days; the goal sets the dose.** Weights keep the split. Functional and gentle routines are always whole body. Calisthenics progresses by variant, so its range of repetitions is wide and the rule at the top is "next variant", not "2.5 kg more".
+- **Calisthenics exercises are not picked for other styles**, but anyone can swap to them.
+- **Loop does not treat injuries.** "Recuperar" asks if a professional saw the area. Without a yes there is no recovery exercise, and what trains the area directly goes to half the sets, 3 or more repetitions in reserve. With a yes, one or two easy exercises a day are added. Warning signs ask to see a doctor.
+- **The new rules cite no studies**: "Criterio de Loop". The papers looked for could not be opened from here, and a source is only cited once read.
+- **Areas are checked with rules** (`strains` in `catalog.ts`), not only a list on each exercise, so a new one is covered.
+- **Their own machines live in the settings** (`machines`) and are hidden, never deleted. They go first for their movement, except when they work an area to look after: then the person chooses them.
+- **Order is a layer over the plan** (`settings.order`). A set is stored by the position of its row, so rows never move; only what is shown first changes. Supersets, and a top set with its back-offs, move together. A new block starts without it.
+- **The motive stays out of the program file**, which can be shared. It is in the settings and in backups. It never mentions streaks or guilt.
+- **What must be true of any routine is written once** (`src/builder/people.ts`). Tests use a sample; `scripts/everyone.ts` runs over 75,000 combinations.
 - **Loop still has no accounts.** Each person's data lives on their phone; the guide chapter says so and how to back up.

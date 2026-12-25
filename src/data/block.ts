@@ -96,6 +96,7 @@ export async function startBlock(
     await db.settings.put({
       ...settings,
       schedule: undefined,
+      order: undefined,
       prevStartDate: undefined,
       kickboxingFrom: undefined,
       blockStartedAt: now,

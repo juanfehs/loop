@@ -199,12 +199,54 @@ export interface SetSlot {
 }
 
 /**
+ * Ordena según una lista de ids. Lo que no está en la lista sigue a lo que tenía antes, así una rutina
+ * que cambió desde entonces conserva su forma.
+ */
+export function byOrder<T>(xs: T[], order: readonly string[], id: (x: T) => string): T[] {
+  let last = -1;
+  const rank = xs.map((x) => {
+    const k = order.indexOf(id(x));
+    if (k >= 0) last = k;
+    return last;
+  });
+  return xs
+    .map((x, i) => ({ x, i }))
+    .sort((p, q) => rank[p.i] - rank[q.i] || p.i - q.i)
+    .map((p) => p.x);
+}
+
+/**
+ * Las filas en el orden que eligió la persona. Cada fila conserva su `index`: las series guardadas lo
+ * usan, así que aquí nunca se cambia. Una superserie, o el top y sus backoff, se mueven juntos.
+ */
+export function inOrder(rows: EffectiveRow[], order?: readonly string[]): EffectiveRow[] {
+  if (!order?.length) return rows;
+  return byOrder(unitsOf(rows), order, (u) => u[0].exerciseId).flat();
+}
+
+/** Lo que se mueve junto al ordenar un día. */
+export function unitsOf(rows: EffectiveRow[]): EffectiveRow[][] {
+  const units: EffectiveRow[][] = [];
+  for (const r of rows) {
+    const last = units[units.length - 1];
+    const g = supersetGroup(supersetOf(r));
+    const prev = last?.[last.length - 1];
+    if (prev && (g ? supersetGroup(supersetOf(prev)) === g : prev.exerciseId === r.exerciseId)) last.push(r);
+    else units.push([r]);
+  }
+  return units;
+}
+
+/**
  * Orden de ejecución: las superseries (4a/4b, 6a/6b/6c) se alternan serie a serie.
  * Filas consecutivas del mismo ejercicio (top + backoff) se tratan como un solo miembro.
  */
-export function executionOrder(rows: EffectiveRow[]): { group?: string; rows: number[]; slots: SetSlot[] }[] {
+export function executionOrder(
+  rows: EffectiveRow[],
+  order?: readonly string[],
+): { group?: string; rows: number[]; slots: SetSlot[] }[] {
   const groups: { group?: string; members: number[][] }[] = [];
-  for (const r of rows) {
+  for (const r of inOrder(rows, order)) {
     const g = supersetGroup(supersetOf(r));
     const last = groups[groups.length - 1];
     if (g && last && last.group === g) {

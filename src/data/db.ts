@@ -60,9 +60,25 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   blockStartedAt?: number;
   /** No tomas creatina: no se muestra ni se analiza (sin valor = sí se muestra). */
   noCreatine?: boolean;
+  /** Máquinas y ejercicios que agregó la persona. No se borran: `hidden` los quita de las listas. */
+  machines?: OwnMachine[];
+  /** Orden que eligió para los ejercicios de cada día de su rutina en curso (ids). Solo cambia cómo se muestran. */
+  order?: Partial<Record<DayId, string[]>>;
+  /** Por qué entrena, con sus palabras o eligiendo. Solo se le muestra a la persona. */
+  motive?: { why: string[]; whyText: string };
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;
+}
+
+export interface OwnMachine {
+  id: string;
+  name: string;
+  /** Movimiento que hace (los `Slot` del catálogo). */
+  slot: string;
+  /** Se anota en kilos. */
+  kg: boolean;
+  hidden?: boolean;
 }
 
 export interface Demo {

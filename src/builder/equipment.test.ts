@@ -6,20 +6,11 @@ import { effectiveRows } from '../domain/program';
 import { AREAS, GOALS, storedAnswers, type Answers } from './answers';
 import { alternatives, arrange, buildProgram, equipmentOf, splitFor } from './build';
 import { CATALOG, CATALOG_BY_ID, EQUIPMENT, EQUIPMENT_GROUPS, type Equipment } from './catalog';
+import { rng } from './people';
 import { keyLifts, knowsWeight, rowWith, swapOptions, withCatalog } from './routine';
 
 const template = parseProgram(JSON.parse(readFileSync('public/programa_plantilla.json', 'utf8')));
 const TODAY = '2027-01-06';
-
-/** Repeatable random numbers, so a failure can be run again. */
-function rng(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const base: Answers = {
   goal: 'musculo',
@@ -31,6 +22,16 @@ const base: Answers = {
   avoid: [],
   health: [],
   swaps: {},
+  style: 'pesas',
+  extras: [],
+  recover: [],
+  cleared: false,
+  own: [],
+  why: [],
+  whyText: '',
+  stops: [],
+  dayOrder: [],
+  order: {},
 };
 
 describe('any mix of equipment', () => {
@@ -81,7 +82,8 @@ describe('any mix of equipment', () => {
         const e = CATALOG_BY_ID[id];
         if (e.needs.length || free.includes(e.slot)) continue;
         const better = alternatives(id, a.equipment, a.avoid).filter(
-          (x) => x.needs.length && x.level <= a.level && !x.bodyweightLoad && x.category === e.category,
+          (x) =>
+            !x.cali && x.needs.length && x.level <= a.level && !x.bodyweightLoad && x.category === e.category,
         );
         const inPlan = better.filter((x) => r.program.exercises[x.id]);
         // Only acceptable next to a loaded one of the same movement on the same day.
@@ -217,14 +219,14 @@ describe('what the app knows about a built routine', () => {
 
   it('offers a swap in the workout for nearly every exercise of a gym', () => {
     const ids = [...new Set(built.weeks[2].days.A.map((r) => r.exerciseId))];
-    for (const id of ids) expect(swapOptions(built, id).length, id).toBeGreaterThan(0);
+    for (const id of ids) expect(swapOptions(built, id).same.length, id).toBeGreaterThan(0);
   });
 
   it('a swap to a band hides the kilos and to a machine asks for them', () => {
     const row = effectiveRows(built, 3, 'A', []).find((r) => r.load.type === 'auto')!;
-    expect(rowWith(row, undefined)).toBe(row);
-    expect(rowWith(row, 'band_row').load.type).toBe('bodyweight');
-    expect(rowWith({ ...row, load: { type: 'bodyweight' } }, 'pec_deck').load.type).toBe('auto');
+    expect(rowWith(built, row, undefined)).toBe(row);
+    expect(rowWith(built, row, 'band_row').load.type).toBe('bodyweight');
+    expect(rowWith(built, { ...row, load: { type: 'bodyweight' } }, 'pec_deck').load.type).toBe('auto');
   });
 
   it('has no protein goal without a weight, and uses it when given', () => {

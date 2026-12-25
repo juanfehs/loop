@@ -7,8 +7,12 @@ const TABS = ['musculos', 'fuerza', 'cuerpo', 'nutricion', 'recuperacion', 'volu
 );
 
 /** Alguien que empieza, tres días y 45 minutos, hasta la pregunta de dónde entrena. */
-async function toPlace(page: Page) {
+async function toPlace(page: Page, style = /Pesas y máquinas/) {
   await page.getByRole('button', { name: /Ganar músculo/ }).click();
+  await page.getByRole('button', { name: /^(Saltar|Continuar)$/ }).click();
+  await page.getByRole('button', { name: style }).click();
+  if (style.source.includes('Calistenia'))
+    await page.getByRole('button', { name: 'Continuar sin habilidad' }).click();
   await page.getByRole('button', { name: /Empiezo o volví/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: '45 minutos' }).click();
@@ -19,7 +23,13 @@ async function toRoutine(page: Page) {
   await page.getByRole('button', { name: 'Ninguna aplica' }).click();
   await page.getByRole('button', { name: 'Ninguna', exact: true }).click();
   await page.getByRole('button', { name: 'No hago otro' }).click();
+  await toEnd(page);
+}
+
+/** Desde la prioridad hasta la rutina. */
+async function toEnd(page: Page) {
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Nada de esto' }).click();
   await page.getByRole('button', { name: 'Ver mi rutina' }).click();
   await expect(page.getByRole('heading', { name: 'Por qué es así' })).toBeVisible();
 }
@@ -32,6 +42,10 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await page.getByRole('button', { name: 'Crear mi rutina' }).click();
 
   await page.getByRole('button', { name: /Ganar músculo/ }).click();
+  await page.getByRole('button', { name: 'Sentirme fuerte' }).click();
+  await page.getByRole('button', { name: 'Crear un hábito' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: /Pesas y máquinas/ }).click();
   await page.getByRole('button', { name: /Entre 6 meses y 2 años/ }).click();
   // Lunes, miércoles y viernes vienen marcados; se agrega el sábado.
   await page.getByRole('button', { name: 'Sábado' }).click();
@@ -45,6 +59,8 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await page.getByRole('button', { name: 'No hago otro' }).click();
   await page.getByRole('radio', { name: 'Espalda' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Falta de tiempo' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByLabel('Cómo te llamas').fill('Ana');
   await page.getByRole('button', { name: 'Ver mi rutina' }).click();
 
@@ -52,6 +68,8 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await expect(page.getByRole('heading', { name: 'Por qué es así' })).toBeVisible();
   await expect(page.getByText('La semana 8 es de descarga', { exact: true })).toBeVisible();
   await expect(page.getByText('Sentadilla búlgara')).toHaveCount(0);
+  await expect(page.getByText('Sentirme fuerte y crear un hábito')).toBeVisible();
+  await expect(page.getByText('Si un día no tienes tiempo')).toBeVisible();
   await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
 
   await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
@@ -70,6 +88,8 @@ test('una respuesta de salud pide hablar con un médico antes de empezar', async
   await page.goto('./');
   await page.getByRole('button', { name: 'Crear mi rutina' }).click();
   await page.getByRole('button', { name: /Estar en forma/ }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await page.getByRole('button', { name: /Suave y movilidad/ }).click();
   await page.getByRole('button', { name: /Empiezo o volví/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: '30 minutos' }).click();
@@ -78,8 +98,7 @@ test('una respuesta de salud pide hablar con un médico antes de empezar', async
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Ninguna' }).click();
   await page.getByRole('button', { name: 'No hago otro' }).click();
-  await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('button', { name: 'Ver mi rutina' }).click();
+  await toEnd(page);
   await expect(page.getByRole('alert')).toContainText('habla con un médico');
   const start = page.getByRole('button', { name: 'Empezar con esta rutina' });
   await expect(start).toBeDisabled();
@@ -171,5 +190,139 @@ test('entrenar, terminar el bloque y empezar otra rutina sin perder nada', async
     await page.waitForTimeout(300);
     await expect(page.getByText('Algo falló')).toHaveCount(0);
   }
+  expect(errors).toEqual([]);
+});
+
+test('una máquina propia, el orden de días y ejercicios, y el motivo que vuelve a la semana', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install({ time: new Date('2027-01-11T09:00:00-05:00') });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await page.getByRole('button', { name: /Ganar músculo/ }).click();
+  await page.getByLabel('Con tus palabras').fill('subir la escalera sin cansarme');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: /Pesas y máquinas/ }).click();
+  await page.getByRole('button', { name: /Empiezo o volví/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: '60 minutos' }).click();
+  await page.getByRole('button', { name: /Elijo lo que tengo/ }).click();
+  await page.getByRole('button', { name: 'Marcar todo: Poleas y máquinas' }).click();
+  await page.getByRole('button', { name: 'Agregar una que no está' }).click();
+  await page.getByLabel('Cómo se llama').fill('Péndulo');
+  await page.getByLabel('Qué haces en ella').selectOption({ label: 'Empujar con las dos piernas' });
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Péndulo' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await toRoutine(page);
+
+  // La máquina propia va primero; el orden se cambia antes de empezar.
+  const days = page.getByRole('list', { name: 'Tu semana' }).locator('> li');
+  await expect(days.first()).toContainText('Lunes · Cuerpo completo A');
+  await expect(days.first().getByRole('button').first()).toHaveAccessibleName('Cambiar Péndulo');
+  await page.getByRole('button', { name: 'Cambiar orden' }).click();
+  await page.getByRole('button', { name: 'Bajar Péndulo' }).click();
+  await page.getByRole('button', { name: 'Mover Cuerpo completo B antes' }).click();
+  await page.getByRole('button', { name: 'Listo' }).click();
+  await expect(days.first()).toContainText('Lunes · Cuerpo completo B');
+  await expect(days.nth(1).getByRole('button').nth(1)).toHaveAccessibleName('Cambiar Péndulo');
+  await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
+
+  // Una serie anotada sigue en su ejercicio aunque después cambie el orden.
+  await page.goto('./#/plan/sesion/1/B');
+  await page.getByRole('link', { name: /Hacer esta sesión hoy/ }).click();
+  await showList(page);
+  await page
+    .getByRole('button', { name: /como planeada$/ })
+    .first()
+    .click();
+  const titles = () => page.locator('main h2, main h3').allInnerTexts();
+  const before = await titles();
+  const session = page.url();
+  await page.getByRole('button', { name: 'Cambiar orden' }).click();
+  const sheet = page.getByRole('dialog');
+  const names = await sheet.getByRole('listitem').allInnerTexts();
+  await sheet
+    .getByRole('button', { name: /^Bajar/ })
+    .first()
+    .click();
+  await sheet.getByRole('button', { name: 'Guardar orden' }).click();
+  await expect.poll(async () => (await titles()).join()).not.toBe(before.join());
+  await page.reload();
+  await expect(page.getByText(/1\/\d+ series/).first()).toBeVisible();
+  await expect.poll(async () => (await titles()).join()).not.toBe(before.join());
+  const stored = await page.evaluate(
+    () =>
+      new Promise<{ rowIndex: number }[]>((done) => {
+        const open = indexedDB.open('loop');
+        open.onsuccess = () => {
+          const q = open.result.transaction('sets').objectStore('sets').getAll();
+          q.onsuccess = () => done(q.result);
+        };
+      }),
+  );
+  expect(stored.map((x) => x.rowIndex)).toEqual([0]);
+  expect(names.length).toBeGreaterThan(3);
+
+  // En el entreno se puede usar otra máquina que no estaba.
+  await page.getByRole('button', { name: 'Sustituir Péndulo' }).click();
+  await page.getByRole('button', { name: 'Usar una máquina que no está' }).click();
+  await page.getByLabel('Cómo se llama').fill('Hack squat');
+  await page.getByRole('button', { name: 'Agregar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sustituir Hack squat' })).toBeVisible();
+
+  // Las dos están en Ajustes; quitar una no toca lo entrenado.
+  await page.goto('./#/ajustes');
+  await page.getByRole('button', { name: 'Quitar Hack squat' }).click();
+  await expect(page.getByRole('button', { name: 'Quitar Hack squat' })).toHaveCount(0);
+  await page.goto(session);
+  await expect(page.getByRole('button', { name: 'Sustituir Hack squat' })).toBeVisible();
+
+  // Una semana sin entrenar: el motivo, sin reproche.
+  await page.clock.setFixedTime(new Date('2027-01-20T09:00:00-05:00'));
+  await page.goto('./#/');
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Tu motivo' })).toContainText('subir la escalera');
+  expect(errors).toEqual([]);
+});
+
+test('calistenia y volver a una zona: solo con el sí de un profesional', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install({ time: TODAY });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await toPlace(page, /Calistenia/);
+  await page.getByRole('button', { name: /Parque con barras/ }).click();
+  await page.getByRole('button', { name: 'Ninguna aplica' }).click();
+  await page.getByRole('button', { name: 'Tobillo' }).click();
+  await page.getByRole('radio', { name: 'Recuperar' }).click();
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Todavía no' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'No hago otro' }).click();
+  await page.getByRole('button', { name: 'Movilidad' }).click();
+  await toEnd(page);
+  await expect(page.getByText('Primero, que un profesional revise: tobillo')).toBeVisible();
+  await expect(page.getByText('Equilibrio en un pie')).toHaveCount(0);
+
+  // Con el visto bueno, los ejercicios suaves aparecen.
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Atrás', exact: true }).click();
+  await page.getByRole('radio', { name: 'Sí' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'No hago otro' }).click();
+  await toEnd(page);
+  await expect(page.getByText('Volver poco a poco: tobillo')).toBeVisible();
+  await expect(page.getByText('Equilibrio en un pie').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Calistenia: 3 días/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
+  await page
+    .getByRole('button', { name: /^Empezar Día A/ })
+    .or(page.getByRole('link', { name: /^Empezar Día A/ }))
+    .click();
+  await showList(page);
+  expect(await logPlannedSets(page)).toBeGreaterThan(4);
   expect(errors).toEqual([]);
 });

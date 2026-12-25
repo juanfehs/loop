@@ -55,6 +55,14 @@ Each rule cites the source it comes from. Numbers are starting points that the n
 9. **First loads**: a new person has no records, so week 1 uses `load: auto` ("elige un peso que te deje 3 repeticiones en reserva"), and the existing progression engine suggests loads from week 2. Someone who enters their marks at onboarding gets loads from them, as today with `personalize()`.
 10. **Other sport**: on its days, no heavy lower-body session the day before or after when the calendar allows it, and one fewer hard set on legs that week.
 
+## Styles, areas and motives (0.24)
+
+- Style: weights and machines, calisthenics (with an optional skill), functional, or gentle with mobility.
+- Areas: 14 joints and muscles, each to look after or to get back to. Getting back needs a yes to "a professional saw it".
+- Extras at the end of the day: cardio, mobility. Together with the work for an area they take at most 40 % of the time; if something does not fit, "Por qué es así" says so.
+- Motives: why they train, and what made them stop before. Both optional.
+- These rules are Loop's own criteria and say so. They cite no studies.
+
 ## Choosing exercises
 
 A catalog in code, `src/data/catalog.ts`, built from the template's 38 exercises and the no-equipment ones, plus common basics that are missing (goblet squat, leg press, dumbbell bench, dumbbell row, Romanian deadlift, push-up, lunges, machine chest press). Each entry adds:

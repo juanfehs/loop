@@ -1,5 +1,8 @@
 import { usePlanName } from '../../app/planName';
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { whyLine } from '../../builder/answers';
+import { db } from '../../data/db';
 import { Link } from 'react-router-dom';
 import {
   useBottleMl,
@@ -16,7 +19,7 @@ import { useDay, useTargets } from '../../app/hooks';
 import { addWater, patchDaily, saveQuickCheckin, undoQuickCheckin, undoWater } from '../../data/repo';
 import { planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import { gymAvailability, kickAvailability } from '../../domain/availability';
-import { formatDateLong, formatDayShort } from '../../domain/dates';
+import { diffDays, formatDateLong, formatDayShort, type DayKey } from '../../domain/dates';
 import { weekInfo } from '../../domain/program';
 import { Icon, MiniRing, Sheet, toast } from '../../ui/ui';
 import { useTraining } from './TrainCards';
@@ -166,12 +169,19 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         )}
       </ReadinessHero>
 
+      {ws.status === 'active' && <Vuelve today={today} />}
+
       {ws.status === 'finished' && !c1Today && (
         <section className="card mt-4 space-y-3" aria-label="Lo que sigue">
           <h2 className="h2">Tu siguiente rutina</h2>
           <p className="text-muted">
             Responde unas preguntas y empieza otro bloque. Tus entrenos, cargas y récords se quedan.
           </p>
+          {whyLine(settings?.motive) && (
+            <p className="text-sm">
+              Empezaste para: <b>{whyLine(settings?.motive)}</b>. ¿Sigue siendo tu motivo?
+            </p>
+          )}
           <Link to="/crear" className="btn-primary w-full">
             Crear mi siguiente rutina
           </Link>
@@ -369,6 +379,27 @@ function fallbackHeadline(
     default:
       return { title: 'Hoy toca gimnasio' };
   }
+}
+
+/** Tras una semana sin entrenar, el motivo que escribió la persona. Sin rachas perdidas ni reproches. */
+function Vuelve({ today }: { today: DayKey }) {
+  const settings = useSettings();
+  const line = whyLine(settings?.motive);
+  const last = useLiveQuery(async () => {
+    const all = [...(await db.sessions.toArray()), ...(await db.kickboxing.toArray())];
+    return all.reduce((d, s) => (s.date > d ? s.date : d), '');
+  }, []);
+  if (!line || !settings || last === undefined) return null;
+  const from = last > settings.startDate ? last : settings.startDate;
+  const days = diffDays(from, today);
+  if (days < 7) return null;
+  return (
+    <section className="card mt-4 space-y-1 p-4" aria-label="Tu motivo">
+      <p className="text-sm text-muted">Hace {days} días de tu último entreno. Empezaste para:</p>
+      <p className="text-[17px] font-semibold">{line}</p>
+      <p className="text-sm text-muted">Hoy puede ser corto: con los dos primeros ejercicios ya cuenta.</p>
+    </section>
+  );
 }
 
 export function ReadinessBadge({ score, color }: { score: number; color: string }) {

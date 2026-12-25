@@ -10,7 +10,13 @@ Loop for people who start from zero: routines for the equipment they have, block
 
 ### Added
 
-- **Machine by machine.** "Elijo lo que tengo" lists 20 pieces of equipment in three groups, with "Marcar todo". There are about 30 more exercises.
+- **Four ways to train**: weights and machines, calisthenics, functional, or gentle with mobility. Calisthenics picks the variant for each level and can practise a skill (handstand, L-sit, front lever, muscle-up). About 80 more exercises.
+- **Your own machines and exercises.** Add one when creating a routine, while changing an exercise, during a workout or in Ajustes: a name and what it does, in plain words. Taking it off the list keeps what was trained with it.
+- **Order.** Move days and exercises with arrows before starting. In a routine already started, "Cambiar orden" is in each day of Plan and in the list of a workout, and Ajustes → Tu semana says which session goes first. Sets already logged stay with their exercise.
+- **Getting back to an area.** 14 joints and muscles to look after or get back to. Loop adds easy work for an area only after the person says a professional saw it; until then the area only rests. They can add the exercises their professional gave them.
+- **Why you train.** Two optional questions: the reason, also in their own words, and what made them stop before. The reason comes back after a week without training and when a block ends. What stopped them brings a tip each, and tiredness also fewer sets. Editable in Ajustes.
+- **Cardio and mobility** at the end of each day, if wanted.
+- **Machine by machine.** "Elijo lo que tengo" lists 21 pieces of equipment in three groups, with "Marcar todo". There are about 30 more exercises.
 - **Change an exercise** before starting: tap it in "Tu rutina" and pick another one of the same movement. **"No hay …"** rebuilds the routine without that machine.
 - **"Sustituir ejercicio" offers options** during a workout of a routine made in Loop, only with the equipment the person has. It was always empty.
 - **The next routine.** When the block ends, Hoy offers "Crear mi siguiente rutina" with the previous answers filled in. It can also be done at any time from Ajustes. Past workouts, loads and records stay, and each past workout opens with its own exercises. Loop makes a copy first.
@@ -26,6 +32,7 @@ Loop for people who start from zero: routines for the equipment they have, block
 
 ### Fixed
 
+- Hoy counted more minutes for a day than the screen where the routine was made.
 - Routines made in Loop used the warm-up of the example program, with bands, a pull-up bar and jumps, even without equipment or after a health "yes". They now have their own: 6 minutes, no equipment, no jumps, and adapted to the areas to look after.
 - **Progreso → Fuerza crashed** with any routine made in Loop, and the other tabs stayed broken until leaving the screen.
 - On small phones the bottom bar covered "Ver mi rutina" when creating a routine from Ajustes.

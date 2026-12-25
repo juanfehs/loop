@@ -16,12 +16,13 @@ import { isPastBlock } from '../../data/block';
 import { C1, C2, cycleOf, sourceOf } from '../../data/sources';
 import { addDays, formatDateLong, isValidKey, mondayOf, type DayKey } from '../../domain/dates';
 import type { EffectiveRow } from '../../domain/program';
+import { secondsText } from './planned';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 
 /** "80 kg × 8 · RIR 2", "+10 kg × 6", "PC × 12", "45 s", "40 m". */
 export function setText(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'seconds' | 'meters' | 'bodyweightKg'>) {
   const rir = s.rir !== null && s.rir !== undefined ? ` · RIR ${s.rir >= 4 ? '4+' : s.rir}` : '';
-  if (s.seconds !== null && s.seconds !== undefined) return `${s.seconds} s${rir}`;
+  if (s.seconds !== null && s.seconds !== undefined) return `${secondsText(s.seconds)}${rir}`;
   if (s.meters !== null && s.meters !== undefined) return `${s.meters} m${s.kg ? ` · ${s.kg} kg` : ''}`;
   // Con lastre: peso corporal + kg. Sin carga anotada: solo las repeticiones.
   if (s.bodyweightKg !== undefined) return `${s.kg ? `+${s.kg} kg` : 'PC'} × ${s.reps ?? '–'}${rir}`;

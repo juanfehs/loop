@@ -1,6 +1,7 @@
 import { usePlanName } from '../../app/planName';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { OrdenSheet } from './Orden';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   useCalendar,
@@ -37,6 +38,7 @@ import {
   blockOf,
   displayPrescription,
   effectiveRows,
+  inOrder,
   loadText,
   supersetOf,
   noteText,
@@ -551,6 +553,8 @@ export function SessionTable() {
   const program = useProgram();
   const adjs = useLoadAdjustments();
   const nav = useNavigate();
+  const settings = useSettings();
+  const [ordering, setOrdering] = useState(false);
   const w = Number(week);
   const d = day as DayId;
   const t = dayTemplateOf(program, d);
@@ -563,7 +567,16 @@ export function SessionTable() {
       title={`S${w} · Día ${d}`}
       weekday={t.weekdayName}
       back={() => nav(-1)}
-      extra={<DoThisSession week={w} day={d} />}
+      order={settings?.order?.[d]}
+      extra={
+        <>
+          <DoThisSession week={w} day={d} />
+          <button className="text-link mb-2" onClick={() => setOrdering(true)}>
+            Cambiar orden
+          </button>
+          {ordering && <OrdenSheet week={w} day={d} onClose={() => setOrdering(false)} />}
+        </>
+      }
     />
   );
 }
@@ -622,6 +635,7 @@ export function SessionDetail({
   weekday,
   back,
   extra,
+  order,
 }: {
   program: Program;
   week: number;
@@ -631,8 +645,10 @@ export function SessionDetail({
   weekday: string;
   back: () => void;
   extra?: ReactNode;
+  /** Orden propio de la persona, si lo cambió. */
+  order?: string[];
 }) {
-  const rows = effectiveRows(program, w, d, adjs);
+  const rows = inOrder(effectiveRows(program, w, d, adjs), order);
   const t = dayTemplateOf(program, d);
   if (!rows.length)
     return (

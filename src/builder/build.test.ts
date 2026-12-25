@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AREAS, GOALS, type Answers as FullAnswers } from './answers';
+import { AREAS, GOALS, type Answers as FullAnswers, type AnswersInput } from './answers';
 import { buildProgram, candidates, equipmentOf } from './build';
 import { CATALOG_BY_ID } from './catalog';
 import { parseProgram } from '../data/userProgram';
 import { dayIdsOf, programSchema } from '../data/programSchema';
 
 const template = parseProgram(JSON.parse(readFileSync('public/programa_plantilla.json', 'utf8')));
-type Answers = Omit<FullAnswers, 'swaps'>;
+type Answers = AnswersInput & Pick<FullAnswers, 'avoid' | 'health' | 'equipment'>;
 const TODAY = '2026-12-25';
 
 const DAYS: Record<number, number[]> = {
@@ -68,7 +68,7 @@ describe('routine builder, over every combination of answers', () => {
 
   it('uses only the equipment the person has and nothing marked for an area they avoid', () => {
     for (const { a, r } of all) {
-      const eq = equipmentOf({ ...a, swaps: {} });
+      const eq = equipmentOf(a);
       for (const id of Object.keys(r.program.exercises)) {
         const e = CATALOG_BY_ID[id];
         expect(e.needs.every((n) => eq.includes(n))).toBe(true);
@@ -119,7 +119,7 @@ describe('routine builder, over every combination of answers', () => {
         const normal = r.program.weeks[2].days[d] ?? [];
         (r.program.weeks[7].days[d] ?? []).forEach((row, i) => {
           expect(row.sets).toBe(Math.max(1, Math.ceil(normal[i].sets / 2)));
-          expect(row.rirTarget).toEqual([4, 4]);
+          if (row.repsMin) expect(row.rirTarget).toEqual([4, 4]);
         });
       }
   });

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { ComidaAjustes, TuSemana } from './Semana';
+import { TuMotivo, TusMaquinas } from './Personal';
 import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings } from '../../app/context';
@@ -50,8 +51,10 @@ export default function Ajustes() {
       <div className="space-y-8">
         <Comentarios />
         <Perfil s={s} />
+        <TuMotivo s={s} />
         <TuPrograma />
         <TuSemana s={s} />
+        <TusMaquinas s={s} />
         <ComidaAjustes s={s} />
         <Gimnasio s={s} />
         <Ciclo1Ajustes />

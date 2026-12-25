@@ -1,3 +1,4 @@
+import { dayMinutes } from '../../builder/routine';
 import { usePlanName } from '../../app/planName';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,7 +20,7 @@ import {
   WEEKDAYS,
   type DayKey,
 } from '../../domain/dates';
-import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
+import { dayName, displayPrescription, effectiveRows, inOrder } from '../../domain/program';
 import {
   muscleFatigue,
   topMuscles,
@@ -172,13 +173,15 @@ export function GymCard({
 }) {
   const c2 = useProgram();
   const c2Adjs = useLoadAdjustments();
+  const settings = useSettings();
   const program = programOverride ?? c2;
   const adjs = programOverride ? [] : c2Adjs;
   const [pick, setPick] = useState<DayId | null>(null);
   const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
   const slot = slots.find((s) => s.day === pick) ?? fallback;
   if (!slot) return null;
-  const rows = effectiveRows(program, slot.week, slot.day, adjs);
+  const order = programOverride ? undefined : settings?.order?.[slot.day];
+  const rows = inOrder(effectiveRows(program, slot.week, slot.day, adjs), order);
   // Un ejercicio por línea: el top y sus series de descarga van juntos.
   const byName = new Map<string, { main: boolean; presc: string[] }>();
   for (const r of rows) {
@@ -186,7 +189,10 @@ export function GymCard({
     byName.set(r.exercise.name, { ...x, presc: [...x.presc, displayPrescription(r)] });
   }
   const all = [...byName];
-  const shown = [...all.filter(([, x]) => x.main), ...all.filter(([, x]) => !x.main)].slice(0, PREVIEW);
+  const shown = (order ? all : [...all.filter(([, x]) => x.main), ...all.filter(([, x]) => !x.main)]).slice(
+    0,
+    PREVIEW,
+  );
   const focus = topMuscles(
     rows.map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
     program.exercises,
@@ -241,7 +247,7 @@ export function GymCard({
           <h2 className="text-[24px] font-semibold leading-tight tracking-tight">
             <span className="block text-sm font-medium tracking-normal text-muted">
               Día {slot.day}
-              <span className="num"> · {estimateMinutes(rows, overheadMin)} min</span>
+              <span className="num"> · {dayMinutes(program, rows, overheadMin)} min</span>
             </span>
             {dayName(program, slot.week, slot.day)}
           </h2>
