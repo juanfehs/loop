@@ -26,7 +26,7 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
 
   await expect(page.getByRole('heading', { name: /Ganar músculo: 4 días de torso y pierna/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Por qué es así' })).toBeVisible();
-  await expect(page.getByText('La semana 8 es de descarga')).toBeVisible();
+  await expect(page.getByText('La semana 8 es de descarga', { exact: true })).toBeVisible();
   await expect(page.getByText('Sentadilla búlgara')).toHaveCount(0);
   await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
 
