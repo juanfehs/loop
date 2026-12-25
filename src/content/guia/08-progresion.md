@@ -11,6 +11,19 @@ Las cargas de las tablas son la guía; el RIR manda.
 | Sparring duro el martes o el jueves                                      | Al día siguiente quita 1 serie a cada ejercicio, pero no el calentamiento ni el core                                |
 | Faltaste a una sesión                                                    | Haz solo los básicos de ese día en la siguiente sesión y sigue el orden; nunca juntes dos días de gimnasio seguidos |
 
+### Entre una serie y otra
+
+Durante el descanso dices cuántas repeticiones te quedaban. Si la serie se apartó del plan, Loop propone la carga de la siguiente y tú decides: si no tocas la propuesta, no cambia nada.
+
+- **Baja** si no llegaste a las repeticiones, si se rompió la técnica o si te quedaban al menos 2 menos de las pedidas. Como máximo, 10 %.
+- **Sube** si te sobraban al menos 2 más de las pedidas. Como máximo, 5 % y una sola vez por ejercicio en cada entreno. «4+» no dice cuántas eran: si el plan pide hasta 3, no sube en ese momento; la regla de la semana siguiente ya lo cubre.
+- **No sube** en la semana de descarga, en un día amarillo o rojo, con molestias en rodilla o espalda, después de sparring duro ni en series de más de 12 repeticiones.
+- **Una repetición de diferencia no cuenta**: es el error normal al estimarlas (Halperin et al., 2021; Refalo et al., 2024).
+
+### Qué pasa con lo que sugiero
+
+En **Análisis → Tu plan** ves si salió lo que aceptaste. Si un accesorio no sale con la carga nueva, Loop propone volver a la de antes. Si dices que no dos veces seguidas a subir un ejercicio, deja de ofrecerlo 4 semanas, o hasta que toques **Reactivar**.
+
 ### Press inclinado y militar
 
 Se estancaron en el ciclo 1 por dos razones: la tabla subía más rápido de lo que corresponde a la banca, y quedaban al final de un día con mucha pierna. En este ciclo arrancan más abajo (65 kg y 40 kg) y suben solo si completas todas las repeticiones; el inclinado es el primer ejercicio pesado del miércoles, con el banco a 30° (no 45°); usa discos de 1.25 kg si el salto de 2.5 kg es mucho; si fallas repeticiones dos sesiones seguidas, baja 5 kg y vuelve a construir. Si en la semana 1 te quedan muy fáciles (RIR 4 o más), sube 2.5 kg desde la semana 2 y corre todo el bloque.

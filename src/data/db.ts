@@ -54,6 +54,8 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   barLb?: number;
   /** Discos en lb que hay en tu gimnasio (sin valor = 45, 35, 25, 10, 5 y 2.5). */
   platesLb?: number[];
+  /** Ejercicio → desde cuándo volver a sugerir subidas (después de haberlas pausado con dos "no"). */
+  raisesResumed?: Record<string, number>;
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;

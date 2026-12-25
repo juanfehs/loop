@@ -30,9 +30,10 @@ export interface SuggestionDraft {
 
 const DAYS: DayId[] = ['A', 'B', 'C'];
 
-const isDeload = (program: Program, week: number) => !!program.weeks.find((w) => w.week === week)?.deload;
+export const isDeload = (program: Program, week: number) =>
+  !!program.weeks.find((w) => w.week === week)?.deload;
 
-function nextRow(
+export function nextRow(
   program: Program,
   adjustments: LoadAdjustment[],
   week: number,

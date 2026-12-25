@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { NextLoad } from '../../domain/nextSet';
 import { usePlateSetup } from '../../app/context';
 import { kgToLb, lbToKg, nearestLoadable, rampSets } from '../../domain/strength';
 
@@ -71,6 +72,41 @@ export function LbHint({
           Usar {f(exact)} kg
         </button>
       )}
+    </div>
+  );
+}
+
+/** Propuesta para la siguiente serie: por qué y un botón. Si no la tocas, nada cambia. */
+export function NextLoadCard({
+  p,
+  using,
+  onPick,
+  className = '',
+}: {
+  p: NextLoad;
+  /** ¿Ya es la carga con la que vas a hacer la serie? */
+  using: boolean;
+  onPick: (kg: number) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Carga para la siguiente serie"
+      className={`flex items-center gap-3 rounded-[20px] bg-raised p-3 pl-4 ${className}`}
+    >
+      <p className="min-w-0 flex-1 text-[15px] leading-snug" aria-live="polite">
+        {using ? `Cambiaste a ${p.kg} kg.` : p.why}
+        <span className="block text-muted">
+          {using ? `Antes: ${p.from} kg` : `${p.dir === 'baja' ? 'Bajaría' : 'Subiría'} a ${p.kg} kg`}
+        </span>
+      </p>
+      <button
+        className={`btn-ghost btn-sm num shrink-0 ${using ? '' : 'text-accent-text'}`}
+        onClick={() => onPick(using ? p.from : p.kg)}
+      >
+        {using ? `Volver a ${p.from} kg` : `Usar ${p.kg} kg`}
+      </button>
     </div>
   );
 }

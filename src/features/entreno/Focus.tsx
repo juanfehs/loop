@@ -10,7 +10,8 @@ import type { Exercise, Program } from '../../data/programSchema';
 import { noteText, rirText, supersetOf, type EffectiveRow } from '../../domain/program';
 import { ChipScale, Icon, Sheet, range } from '../../ui/ui';
 import { bestOfLast, loadLabel, pendingFrom, setText, takesKg, type Planned, type Slot } from './planned';
-import { LbHint, Ramp } from './SetParts';
+import type { NextLoad } from '../../domain/nextSet';
+import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { fmtClock, type useRestTimer } from './timer';
 
 type LogFn = (
@@ -41,6 +42,10 @@ export function FocusView(props: {
   loaded: boolean;
   exerciseOf: (row: EffectiveRow) => Exercise;
   planned: (row: EffectiveRow, setIndex: number) => Planned;
+  /** La carga que elegiste para una serie que viene, y la propuesta si la anterior se apartó del plan. */
+  chosen: (s: Slot) => number | undefined;
+  onChoose: (s: Slot, kg: number) => void;
+  proposalFor: (s: Slot) => NextLoad | null;
   warningsOf: (row: EffectiveRow) => string[];
   notice?: string;
   rampSteps: { pct: number; reps: number | string; label?: string }[];
@@ -167,6 +172,7 @@ export function FocusView(props: {
   const row = rows[cur.rowIndex];
   const ex = props.exerciseOf(row);
   const ofRow = slots.filter((s) => s.rowIndex === cur.rowIndex);
+  const proposal = props.proposalFor(cur);
 
   if (resting)
     return (
@@ -194,6 +200,10 @@ export function FocusView(props: {
             )
           }
           onEdit={() => last && props.onEdit(last.rowIndex, last.setIndex)}
+          // En una superserie sigue otro ejercicio: la propuesta espera a que le toque.
+          proposal={proposal && last?.exerciseId === ex.id ? proposal : null}
+          using={!!proposal && props.chosen(cur) === proposal.kg}
+          onPick={(kg) => props.onChoose(cur, kg)}
         />
       </>
     );
@@ -217,6 +227,8 @@ export function FocusView(props: {
             .filter((x) => x.rowIndex === cur.rowIndex && x.exerciseId === ex.id)
             .sort((a, b) => b.ts - a.ts)[0]?.kg
         }
+        chosenKg={props.chosen(cur)}
+        proposal={proposal}
         warnings={props.warningsOf(row)}
         canMove={open.length > 1}
         onMove={go}
@@ -302,6 +314,8 @@ function SetView({
   currentAt,
   planned,
   lastKg,
+  chosenKg,
+  proposal,
   warnings,
   canMove,
   onMove,
@@ -318,6 +332,9 @@ function SetView({
   planned: Planned;
   /** La carga de tu serie anterior en este ejercicio: si la cambiaste, la siguiente parte de ahí. */
   lastKg?: number | null;
+  /** La que elegiste durante el descanso. */
+  chosenKg?: number;
+  proposal: NextLoad | null;
   warnings: string[];
   canMove: boolean;
   onMove: (step: 1 | -1) => void;
@@ -328,7 +345,8 @@ function SetView({
   const [draft, setDraft] = useState<Planned>({});
   const [saving, setSaving] = useState(false);
   const ps = usePlateSetup();
-  const v: Planned = { ...planned, ...(lastKg != null ? { kg: lastKg } : {}), ...draft };
+  const startKg = chosenKg ?? lastKg;
+  const v: Planned = { ...planned, ...(startKg != null ? { kg: startKg } : {}), ...draft };
   const timed = row.durationMin !== undefined;
   const distance = row.distanceMin !== undefined;
   const hasKg = takesKg(row);
@@ -417,6 +435,15 @@ function SetView({
       </div>
       {ps.unit === 'lb' && bigKg && (
         <LbHint kg={v.kg!} barbell={row.exercise.equipment === 'barra'} onUse={(kg) => set({ kg })} />
+      )}
+
+      {proposal && (
+        <NextLoadCard
+          className="mt-4"
+          p={proposal}
+          using={v.kg === proposal.kg}
+          onPick={(kg) => set({ kg })}
+        />
       )}
 
       <div className="mt-4 divide-y divide-line rounded-[24px] bg-card px-4">
@@ -519,6 +546,9 @@ function Rest({
   lastName,
   onRir,
   onEdit,
+  proposal,
+  using,
+  onPick,
 }: {
   timer: ReturnType<typeof useRestTimer>;
   /** Sin series todavía (descanso a mano) no hay nada que preguntar. */
@@ -526,6 +556,9 @@ function Rest({
   lastName?: string;
   onRir: (rir: number) => void;
   onEdit: () => void;
+  proposal: NextLoad | null;
+  using: boolean;
+  onPick: (kg: number) => void;
 }) {
   // "Empezar ya" queda donde estaba "Hecho": un doble toque no debe saltarse el descanso.
   const shown = useRef(Date.now());
@@ -589,6 +622,7 @@ function Rest({
             onChange={onRir}
             options={[...range(0, 3), { v: 4, t: '4+' }]}
           />
+          {proposal && <NextLoadCard className="mt-3" p={proposal} using={using} onPick={onPick} />}
           <button className="text-link" onClick={onEdit}>
             Corregir esa serie
           </button>
