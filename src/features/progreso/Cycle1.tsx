@@ -1,3 +1,4 @@
+import { keyLifts } from '../../builder/routine';
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCycle1, useCycle1Record, useProgram } from '../../app/context';
@@ -133,33 +134,33 @@ export function RecordsBoard({ allSets, bw }: { allSets: SetLog[]; bw: number })
   const program = useProgram();
   const [fix, setFix] = useState<SetLog | null>(null);
   const [reps, setReps] = useState('');
-  const rows = useMemo(
-    () =>
-      Object.values(program.exercises)
-        .filter((e) => e.e1rm)
-        .map((e) => {
-          const cands: Best[] = [];
-          const base = baselineE1rm(program, e.id, bw);
-          if (base) cands.push({ v: base, source: 'línea base' });
-          for (const s of allSets) {
-            if (s.exerciseId !== e.id || !s.e1rm || !isReal(s)) continue;
-            cands.push({
-              v: e.bodyweightLoad ? s.e1rm - (s.bodyweightKg ?? 0) : s.e1rm,
-              set: s,
-              source: `${SOURCE_LABEL[sourceOf(s)]}${cycleOf(s) === C1 ? ' · ciclo 1' : ''}`,
-            });
-          }
-          const best = cands.sort((a, b) => b.v - a.v)[0];
-          const noReps = allSets.filter(
-            (s) =>
-              s.exerciseId === e.id &&
-              sourceOf(s) === 'reportado' &&
-              (s.reps === null || s.reps === undefined),
-          );
-          return { e, best, noReps };
-        }),
-    [program, allSets, bw],
-  );
+  const rows = useMemo(() => {
+    // Con el catálogo del creador hay muchos ejercicios: solo los de tu plan y los que ya hiciste.
+    const shown = program.builder
+      ? new Set([...keyLifts(program).map((e) => e.id), ...allSets.filter(isReal).map((s) => s.exerciseId)])
+      : null;
+    return Object.values(program.exercises)
+      .filter((e) => e.e1rm && (!shown || shown.has(e.id)))
+      .map((e) => {
+        const cands: Best[] = [];
+        const base = baselineE1rm(program, e.id, bw);
+        if (base) cands.push({ v: base, source: 'línea base' });
+        for (const s of allSets) {
+          if (s.exerciseId !== e.id || !s.e1rm || !isReal(s)) continue;
+          cands.push({
+            v: e.bodyweightLoad ? s.e1rm - (s.bodyweightKg ?? 0) : s.e1rm,
+            set: s,
+            source: `${SOURCE_LABEL[sourceOf(s)]}${cycleOf(s) === C1 ? ' · ciclo 1' : ''}`,
+          });
+        }
+        const best = cands.sort((a, b) => b.v - a.v)[0];
+        const noReps = allSets.filter(
+          (s) =>
+            s.exerciseId === e.id && sourceOf(s) === 'reportado' && (s.reps === null || s.reps === undefined),
+        );
+        return { e, best, noReps };
+      });
+  }, [program, allSets, bw]);
   return (
     <Section
       title="Récords (e1RM)"

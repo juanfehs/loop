@@ -4,6 +4,33 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-25
+
+Loop for people who start from zero: routines for the equipment they have, block after block.
+
+### Added
+
+- **Machine by machine.** "Elijo lo que tengo" lists 20 pieces of equipment in three groups, with "Marcar todo". There are about 30 more exercises.
+- **Change an exercise** before starting: tap it in "Tu rutina" and pick another one of the same movement. **"No hay …"** rebuilds the routine without that machine.
+- **"Sustituir ejercicio" offers options** during a workout of a routine made in Loop, only with the equipment the person has. It was always empty.
+- **The next routine.** When the block ends, Hoy offers "Crear mi siguiente rutina" with the previous answers filled in. It can also be done at any time from Ajustes. Past workouts, loads and records stay, and each past workout opens with its own exercises. Loop makes a copy first.
+- **"Sobre ti"**, all optional: name, weight (only to work out protein) and whether you take creatine.
+- A guide chapter for these routines: "Cómo funciona tu rutina".
+
+### Changed
+
+- Without a weight there is no protein goal, and people who do not take creatine no longer see it. Before, they saw the numbers of the example program.
+- Legs are placed away from the days of the other sport when the week allows it. When it does not, "Por qué es así" says so.
+- Beginners in a gym start with loaded exercises instead of push-ups when there is a machine or a weight for that movement.
+- Texts say "Tu rutina" or "Tu programa" unless there is a cycle 1.
+
+### Fixed
+
+- Routines made in Loop used the warm-up of the example program, with bands, a pull-up bar and jumps, even without equipment or after a health "yes". They now have their own: 6 minutes, no equipment, no jumps, and adapted to the areas to look after.
+- **Progreso → Fuerza crashed** with any routine made in Loop, and the other tabs stayed broken until leaving the screen.
+- On small phones the bottom bar covered "Ver mi rutina" when creating a routine from Ajustes.
+- The routine said it kept heavy legs away from the other sport without checking.
+
 ## [0.23.0] - 2026-12-25
 
 A routine made for each person, from a few questions.

@@ -1,6 +1,6 @@
 # Phase 2 design: a routine builder grounded in research
 
-Status: **approved on 2026-12-25, with additions.** The owner asked for health questions and for the science behind short sessions by level. Part 1 (the builder) is in 0.23.0; part 2 (the next block) has no code yet.
+Status: **approved on 2026-12-25, with additions.** The owner asked for health questions and for the science behind short sessions by level. Part 1 (the builder) is in 0.23.0; starting the next block, with past workouts kept, is in 0.24.0. Adjusting that block with what the person did (part 2) has no code yet.
 
 ## Goal
 

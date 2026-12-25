@@ -1,9 +1,11 @@
+import { warmupsFor } from './warmup';
 import { addDays, isoWeekday, mondayOf, WEEKDAYS, type DayKey } from '../domain/dates';
 import { MUSCLES } from '../domain/training';
 import { DAY_IDS, programSchema, type DayId, type Prescription, type Program } from '../data/programSchema';
-import { answersSchema, GOAL_NAMES, SEE_DOCTOR_FIRST, type Answers } from './answers';
+import { answersSchema, GOAL_NAMES, SEE_DOCTOR_FIRST, type Answers, type AnswersInput } from './answers';
 import {
   CATALOG,
+  CATALOG_BY_ID,
   EQUIPMENT_SETS,
   toExercise,
   type Area,
@@ -207,6 +209,39 @@ export function splitName(days: number): string {
   return 'empuje, tirón y pierna';
 }
 
+function permutations<T>(xs: T[]): T[][] {
+  if (xs.length < 2) return [xs];
+  return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r]));
+}
+
+/**
+ * Which session goes on each gym day. With another sport, legs move away from its days and, if it
+ * can be, from the day before. Without one, the order of the split stays. Ties keep that order too.
+ */
+export function arrange(plan: DayPlan[], weekdays: number[], sport: number[]): DayPlan[] {
+  if (!sport.length || plan.every((d) => d.lower)) return plan;
+  const cost = (order: DayPlan[]) =>
+    order.reduce((t, d, i) => {
+      const day = weekdays[i];
+      const nextIsGym = weekdays[i + 1] === day + 1;
+      return (
+        t +
+        (d.lower && sport.includes(day) ? 100 : 0) +
+        (d.lower && sport.includes((day % 7) + 1) ? 10 : 0) +
+        // Two leg days, or two upper days, in a row.
+        (nextIsGym && order[i + 1].lower === d.lower ? 3 : 0) +
+        Math.abs(plan.indexOf(d) - i) * 0.1
+      );
+    }, 0);
+  return permutations(plan).reduce((best, x) => (cost(x) < cost(best) ? x : best), plan);
+}
+
+/**
+ * Water for a routine made here: 2 L a day, the general reference for adults (EFSA, 2010), and not
+ * the amounts of the template, which belong to one person. The person does not see it as a rule.
+ */
+const GENERAL_WATER = { waterLBase: 2, waterLGymBonus: 0.5, waterLKickboxingBonus: 0.5, waterLMax: 3 };
+
 /* ---------- Volume ---------- */
 
 /** Weekly fractional sets per muscle, before the time budget. */
@@ -236,15 +271,30 @@ export function equipmentOf(a: Answers): Equipment[] {
   return a.place === 'elegir' ? [...a.equipment] : EQUIPMENT_SETS[a.place];
 }
 
-function fits(e: CatalogEntry, eq: Equipment[], avoid: Area[], level: number) {
-  return (
-    e.needs.every((n) => eq.includes(n)) && !e.avoidIf.some((x) => avoid.includes(x)) && e.level <= level
-  );
+/** Slots where body weight is as good a choice as a machine. In the rest, loads come first. */
+const BODYWEIGHT_IS_FINE: Slot[] = ['una_pierna', 'core', 'salto', 'pantorrilla'];
+
+const possible = (e: CatalogEntry, eq: readonly Equipment[], avoid: readonly Area[]) =>
+  e.needs.every((n) => eq.includes(n)) && !e.avoidIf.some((x) => avoid.includes(x));
+const loaded = (e: CatalogEntry) => e.needs.length > 0;
+
+/** Everything the person could do instead of an exercise: same movement, their equipment and areas. */
+export function alternatives(id: string, eq: readonly Equipment[], avoid: readonly Area[]): CatalogEntry[] {
+  const cur = CATALOG_BY_ID[id];
+  return cur ? CATALOG.filter((e) => e.slot === cur.slot && e.id !== id && possible(e, eq, avoid)) : [];
 }
 
 /** Candidates for a slot, best first. A gentle plan prefers the steady options. */
 export function candidates(slot: Slot, eq: Equipment[], avoid: Area[], level: number, gentle: boolean) {
-  const list = CATALOG.filter((e) => e.slot === slot && fits(e, eq, avoid, level));
+  const all = CATALOG.filter((e) => e.slot === slot && possible(e, eq, avoid));
+  let list = all.filter((e) => e.level <= level);
+  // Better a lift one step above, starting light, than leaving a bar unused or the movement out.
+  // Pull-ups and dips move the whole body, so they only come in when there is nothing else.
+  if (!gentle && !BODYWEIGHT_IS_FINE.includes(slot) && !list.some(loaded))
+    list = [
+      ...all.filter((e) => loaded(e) && e.level === level + 1 && (!e.bodyweightLoad || !list.length)),
+      ...list,
+    ];
   return gentle ? [...list.filter((e) => e.stable), ...list.filter((e) => !e.stable)] : list;
 }
 
@@ -259,10 +309,14 @@ export interface BuildResult {
   minutes: Record<string, number>;
   gentle: boolean;
   seeDoctor: boolean;
+  /** `day:exercise` → what Loop had picked there, to change it or go back. */
+  picks: Record<string, string>;
 }
 
 interface Row {
   entry: CatalogEntry;
+  /** What Loop picks without the person's change. */
+  picked: string;
   sets: number;
   optional: boolean;
   /** Order of the slot in the day: lower = more important. */
@@ -290,7 +344,7 @@ function dayVolume(rows: Row[], muscle: string) {
  * Turns the answers into a program. `template` supplies what the builder does not decide
  * (warm-ups, nutrition targets, meal ideas), and `today` the start date.
  */
-export function buildProgram(input: Answers, template: Program, today: DayKey): BuildResult {
+export function buildProgram(input: AnswersInput, template: Program, today: DayKey): BuildResult {
   const a = answersSchema.parse(input);
   const gentle = a.health.length > 0;
   const seeDoctor = a.health.some((h) => SEE_DOCTOR_FIRST.includes(h));
@@ -298,11 +352,12 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
   const eq = equipmentOf(a);
   const weekdays = [...new Set(a.weekdays)].sort((x, y) => x - y);
   const n = weekdays.length;
-  const plan = splitFor(n);
+  const sport = a.sport?.name.trim() ? a.sport.weekdays : [];
+  const plan = arrange(splitFor(n), weekdays, sport);
+  const legsOnSport = weekdays.filter((d, i) => sport.includes(d) && plan[i].lower);
   const strength = a.goal === 'fuerza' || a.goal === 'ambas';
 
   // 1. Pick an exercise for every slot.
-  const used = new Set<string>();
   const days: Row[][] = plan.map((d) => {
     const rows: Row[] = [];
     const slots: DayPlanSlot[] =
@@ -310,11 +365,26 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
     slots.forEach((sl, order) => {
       const list = candidates(sl.slot, eq, a.avoid, level, gentle);
       if (!list.length) return;
-      const pick = (sl.alt ? list[1] : list[0]) ?? list.find((e) => !used.has(e.id)) ?? list[0];
-      if (rows.some((r) => r.entry.id === pick.id)) return;
-      used.add(pick.id);
+      const free = (e: CatalogEntry | undefined) => !!e && !rows.some((r) => r.entry.id === e.id);
+      // The second day repeats the main lift before falling back to a much lighter one.
+      const second = list[1] && (loaded(list[1]) || !loaded(list[0]) || BODYWEIGHT_IS_FINE.includes(sl.slot));
+      let pick = sl.alt && second ? list[1] : list[0];
+      const picked = pick.id;
+      const mine = CATALOG_BY_ID[a.swaps[picked]];
+      if (mine && mine.slot === sl.slot && possible(mine, eq, a.avoid) && free(mine)) pick = mine;
+      if (!free(pick)) {
+        const other = list.find(free);
+        if (!other) return;
+        pick = other;
+      }
       const base = pick.category === 'basico' ? 3 : 2;
-      rows.push({ entry: pick, sets: pick.category === 'salto' ? 3 : base, optional: !!sl.optional, order });
+      rows.push({
+        entry: pick,
+        picked,
+        sets: pick.category === 'salto' ? 3 : base,
+        optional: !!sl.optional,
+        order,
+      });
     });
     return rows;
   });
@@ -448,9 +518,7 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
     };
   });
 
-  const sportDays = new Set(
-    (a.sport?.name.trim() ? a.sport.weekdays : []).filter((d) => !weekdays.includes(d)),
-  );
+  const sportDays = new Set(sport.filter((d) => !weekdays.includes(d)));
   const weeklySchedule: Program['weeklySchedule'] = Array.from({ length: 7 }, (_, k) => {
     const wd = k + 1;
     const gi = weekdays.indexOf(wd);
@@ -461,7 +529,15 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
 
   const volume = volumeOf(days);
   const minutes = Object.fromEntries(ids.map((id, di) => [id, Math.round(dayMinutes(days[di]))]));
-  const reasons = reasonsFor(a, { gentle, seeDoctor, n, target, strength, budget });
+  const reasons = reasonsFor(a, {
+    gentle,
+    seeDoctor,
+    n,
+    target,
+    strength,
+    budget,
+    legsOnSport: legsOnSport.length > 0,
+  });
   const start = isoWeekday(today) === 1 ? today : addDays(mondayOf(today), 7);
   const lowSets = Math.round(Math.min(...TRACKED.map((m) => volume[m] ?? 0)));
   const highSets = Math.round(Math.max(...TRACKED.map((m) => volume[m] ?? 0)));
@@ -478,7 +554,13 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
       barKg: template.meta.barKg,
       loadIncrementKg: template.meta.loadIncrementKg,
     },
-    athlete: { ...template.athlete, sport: a.sport?.name.trim() ?? '', gym: '', history: [] },
+    athlete: {
+      ...template.athlete,
+      ...(a.weightKg ? { startWeightKg: a.weightKg, targetWeightKg: a.weightKg } : {}),
+      sport: a.sport?.name.trim() ?? '',
+      gym: '',
+      history: [],
+    },
     baselinePRs: [],
     goals: [],
     bodyweightCheckpoints: [],
@@ -500,11 +582,24 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
     ],
     dayTemplates,
     weeklySchedule,
+    warmups: warmupsFor(a.avoid, template.warmups.rampSets),
     optional: {
       cardio: { ...template.optional.cardio, days: [], skipWeeks: [DELOAD_AT] },
       neck: { ...template.optional.neck, days: [] },
     },
-    targets: { ...template.targets, weeklyHardSetsPerMuscle: [lowSets, Math.max(lowSets, highSets)] },
+    targets: {
+      ...template.targets,
+      ...GENERAL_WATER,
+      ...(a.weightKg
+        ? {
+            proteinGDay: template.targets.proteinGPerKg.map((g) => Math.round(g * a.weightKg!)) as [
+              number,
+              number,
+            ],
+          }
+        : {}),
+      weeklyHardSetsPerMuscle: [lowSets, Math.max(lowSets, highSets)],
+    },
     progressionRules: [
       {
         when: 'Llegas al tope de repeticiones en todas las series con el RIR indicado',
@@ -531,10 +626,18 @@ export function buildProgram(input: Answers, template: Program, today: DayKey): 
       reasons,
     },
   };
-  return { program: programSchema.parse(program), reasons, volume, minutes, gentle, seeDoctor };
+  const picks = Object.fromEntries(
+    days.flatMap((rows, di) => rows.map((r) => [`${ids[di]}:${r.entry.id}`, r.picked])),
+  );
+  return { program: programSchema.parse(program), reasons, volume, minutes, gentle, seeDoctor, picks };
 }
 
 /* ---------- Prescriptions ---------- */
+
+/** Weights the person picks by effort, or body weight when there is no number to write down. */
+export function loadOf(e: CatalogEntry): Prescription['load'] {
+  return e.bodyweightLoad || e.noLoad || !e.needs.length ? { type: 'bodyweight' } : { type: 'auto' };
+}
 
 type Rir = [number, number];
 
@@ -579,8 +682,7 @@ function prescribe(
   const repsText = reps[0] === reps[1] ? `${reps[0]}` : `${reps[0]}-${reps[1]}`;
   const rirText = rir[0] === rir[1] ? `RIR ${rir[0]}` : `RIR ${rir[0]}-${rir[1]}`;
   const side = e.perSide ? '/lado' : '';
-  const load: Prescription['load'] =
-    e.bodyweightLoad || e.needs.length === 0 ? { type: 'bodyweight' } : { type: 'auto' };
+  const load: Prescription['load'] = loadOf(e);
   return {
     exerciseId: e.id,
     label: e.name,
@@ -618,7 +720,15 @@ function blockSummary(strength: boolean, gentle: boolean, goal: Answers['goal'])
 
 function reasonsFor(
   a: Answers,
-  c: { gentle: boolean; seeDoctor: boolean; n: number; target: number; strength: boolean; budget: number },
+  c: {
+    gentle: boolean;
+    seeDoctor: boolean;
+    n: number;
+    target: number;
+    strength: boolean;
+    budget: number;
+    legsOnSport: boolean;
+  },
 ): Reason[] {
   const out: Reason[] = [];
   if (c.seeDoctor) out.push(REASONS.medico());
@@ -631,6 +741,8 @@ function reasonsFor(
   if (c.budget <= 45 || a.level === 1) out.push(REASONS.corto(c.budget, a.level));
   if (a.avoid.length) out.push(REASONS.evitar(a.avoid));
   if (a.goal === 'deporte' && !c.gentle) out.push(REASONS.deporte());
+  if (a.sport?.name.trim() && a.sport.weekdays.length)
+    out.push(REASONS.diasDeporte(a.sport.name.trim(), c.legsOnSport));
   out.push(REASONS.descarga());
   return out;
 }

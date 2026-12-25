@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AREAS, GOALS, type Answers } from './answers';
+import { AREAS, GOALS, type Answers as FullAnswers } from './answers';
 import { buildProgram, candidates, equipmentOf } from './build';
 import { CATALOG_BY_ID } from './catalog';
 import { parseProgram } from '../data/userProgram';
 import { dayIdsOf, programSchema } from '../data/programSchema';
 
 const template = parseProgram(JSON.parse(readFileSync('public/programa_plantilla.json', 'utf8')));
+type Answers = Omit<FullAnswers, 'swaps'>;
 const TODAY = '2026-12-25';
 
 const DAYS: Record<number, number[]> = {
@@ -67,7 +68,7 @@ describe('routine builder, over every combination of answers', () => {
 
   it('uses only the equipment the person has and nothing marked for an area they avoid', () => {
     for (const { a, r } of all) {
-      const eq = equipmentOf(a);
+      const eq = equipmentOf({ ...a, swaps: {} });
       for (const id of Object.keys(r.program.exercises)) {
         const e = CATALOG_BY_ID[id];
         expect(e.needs.every((n) => eq.includes(n))).toBe(true);

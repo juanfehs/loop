@@ -1,3 +1,5 @@
+import { weeklyTarget } from '../../builder/build';
+import { answersOf, keyLifts, knowsWeight } from '../../builder/routine';
 import { useMemo } from 'react';
 import {
   useCalendar,
@@ -6,6 +8,7 @@ import {
   useProgram,
   useSport,
   useToday,
+  useTakesCreatine,
 } from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
 import { bodyweightOn, dayFacts, loadEntries, sessionsWithoutLoad, weekMonitor } from '../../data/analytics';
@@ -27,7 +30,8 @@ export function useAnalysis() {
   const today = useToday();
   const sport = useSport().name;
   const data = useAllData();
-  const { current: bodyweight } = useTrend(today);
+  const { current: bodyweight, hasData: hasWeights } = useTrend(today);
+  const takesCreatine = useTakesCreatine();
   return useMemo(() => {
     if (!data || !cal) return null;
     const exercises = withSinEquipo(c1?.program.exercises ?? program.exercises);
@@ -50,9 +54,12 @@ export function useAnalysis() {
         planAhead = Object.fromEntries(Object.entries(sum).map(([m, v]) => [m, v / weeks.length]));
       }
     }
+    const answers = answersOf(program);
+    const noWeight = !hasWeights && !knowsWeight(program);
     const bwFallback = program.athlete.startWeightKg;
     const facts = dayFacts(program, data, adjs, {
-      proteinMin: (d) => bodyweightOn(data.daily, d, bwFallback) * program.targets.proteinGPerKg[0],
+      proteinMin: (d) =>
+        noWeight ? Infinity : bodyweightOn(data.daily, d, bwFallback) * program.targets.proteinGPerKg[0],
       waterL: program.targets.waterLBase,
     });
     const impacts = impactsOf(facts, today, { sleepTarget: program.targets.sleepH[0], sport });
@@ -60,7 +67,7 @@ export function useAnalysis() {
     const input: AnalysisInput = {
       today,
       exercises,
-      mainIds: all.filter((e) => e.main).map((e) => e.id),
+      mainIds: keyLifts(program).map((e) => e.id),
       powerIds: all.filter((e) => e.category === 'potencia' && e.e1rm).map((e) => e.id),
       jumpIds: all.filter((e) => e.category === 'salto').map((e) => e.id),
       sets: data.allSets
@@ -94,6 +101,9 @@ export function useAnalysis() {
       bodyweight,
       proteinPerKg: program.targets.proteinGPerKg,
       sleepTarget: program.targets.sleepH,
+      built: answers ? { sets: weeklyTarget(answers, !!program.builder?.gentle) } : undefined,
+      noCreatine: !takesCreatine,
+      noWeight,
       weightGainKgPerMonth: program.targets.weightGainKgPerMonth,
       planAhead,
       sport,
@@ -102,7 +112,7 @@ export function useAnalysis() {
       unrated: sessionsWithoutLoad(data, today),
     };
     return { analysis: analyze(input), trends: trends(input), monitor: weekMonitor(data, today), impacts };
-  }, [data, cal, program, c1, adjs, today, bodyweight, sport]);
+  }, [data, cal, program, c1, adjs, today, bodyweight, hasWeights, takesCreatine, sport]);
 }
 
 const SEEN_KEY = 'loop.analisis.vistos';

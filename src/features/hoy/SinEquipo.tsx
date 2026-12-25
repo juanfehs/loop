@@ -1,3 +1,4 @@
+import { usePlanName } from '../../app/planName';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -49,6 +50,7 @@ export function useSinEquipoSlots(today: DayKey): WeekSlot[] | undefined {
 export function SinEquipoCard({ today, gymDay }: { today: DayKey; gymDay: boolean }) {
   const program = useSinEquipoProgram();
   const slots = useSinEquipoSlots(today);
+  const plan = usePlanName();
   const nav = useNavigate();
   if (!slots) return null;
   const week = slots[0].week;
@@ -84,7 +86,7 @@ export function SinEquipoCard({ today, gymDay }: { today: DayKey; gymDay: boolea
                 <Link to="/plan" className="underline">
                   Pausa la semana en Plan
                 </Link>{' '}
-                y el ciclo 2 te espera.
+                y {plan.the.toLowerCase()} te espera.
               </p>
             )}
           </Info>

@@ -1,3 +1,4 @@
+import { usePlanName } from '../../app/planName';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -11,8 +12,9 @@ import {
   restoreSession,
   type SessionSnapshot,
 } from '../../data/repo';
-import { C2, cycleOf, sourceOf } from '../../data/sources';
-import { addDays, formatDateLong, isValidKey, type DayKey } from '../../domain/dates';
+import { isPastBlock } from '../../data/block';
+import { C1, C2, cycleOf, sourceOf } from '../../data/sources';
+import { addDays, formatDateLong, isValidKey, mondayOf, type DayKey } from '../../domain/dates';
 import type { EffectiveRow } from '../../domain/program';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
 
@@ -71,6 +73,12 @@ export function SessionDetailsCard({ session }: { session: Session }) {
   const rec = useCycle1Record();
   const isC2 = cycleOf(session) === C2;
   const bounds = useLiveQuery(async () => {
+    if (isPastBlock(session.cycleId)) {
+      // Un bloque ya terminado: dentro de la misma semana.
+      const mon = mondayOf(session.date);
+      const end = addDays(mon, 6);
+      return { min: mon, max: end < today ? end : today };
+    }
     if (!isC2) {
       const min = rec?.startDate ?? c1?.history.cycle.startDate ?? session.date;
       return { min: min < session.date ? min : session.date, max: today };
@@ -164,6 +172,7 @@ export function DeleteSessionSheet({
 }) {
   const nav = useNavigate();
   const settings = useSettings();
+  const plan = usePlanName();
   const [busy, setBusy] = useState(false);
   const [revert, setRevert] = useState(true);
   const setsCount =
@@ -193,7 +202,7 @@ export function DeleteSessionSheet({
           del {formatDateLong(session.date)} y sus <b>{setsCount}</b> series. Deja de contar en récords,
           gráficas y el mapa de músculos.
         </p>
-        {!isC2 && (
+        {session.cycleId === C1 && (
           <p className="text-muted">
             La versión estimada del ciclo 1 se queda en el historial como estaba (sin contar), y puedes volver
             a registrar esta sesión cuando la hagas.
@@ -208,14 +217,14 @@ export function DeleteSessionSheet({
               onChange={(e) => setRevert(e.target.checked)}
             />
             <span>
-              Volver a empezar el Ciclo 2 el <b>{formatDateLong(prev!)}</b>, como estaba antes
+              Volver a empezar {plan.the} el <b>{formatDateLong(prev!)}</b>, como estaba antes
             </span>
           </label>
         )}
         {lastC2 && !canRevert && settings && (
           <p className="text-muted">
-            El Ciclo 2 sigue empezando el {formatDateLong(settings.startDate)}. Si no quieres empezar todavía,
-            cambia la fecha en Ajustes → Perfil.
+            La semana 1 {plan.of} sigue empezando el {formatDateLong(settings.startDate)}. Si no quieres
+            empezar todavía, cambia la fecha en Ajustes → Perfil.
           </p>
         )}
         <button

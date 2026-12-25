@@ -32,7 +32,7 @@ export const REASONS = {
     text:
       level === 1
         ? 'Al empezar, pocas series ya dan mucho. Más series dan más músculo, pero cada serie extra suma menos que la anterior.'
-        : 'Más series dan más músculo, con retornos que bajan. Este número es un punto de partida: el siguiente bloque lo ajusta con lo que entrenes.',
+        : 'Más series dan más músculo, con retornos que bajan. Este número es un punto de partida.',
     source: 'Pelland et al., 2025; Schoenfeld et al., 2016',
   }),
   frecuencia: (days: number): Reason => ({
@@ -80,6 +80,16 @@ export const REASONS = {
     id: 'deporte',
     title: 'Saltos al inicio de los días de pierna',
     text: 'Pocos saltos, frescos y con buena técnica, entrenan la potencia que usa tu deporte sin cansarte para el resto.',
+    source: 'Criterio de Loop',
+  }),
+  diasDeporte: (name: string, clash: boolean): Reason => ({
+    id: 'dias-deporte',
+    title: clash
+      ? `Algún día de pierna cae con tu ${name.toLowerCase()}`
+      : `La pierna, lejos de tu ${name.toLowerCase()}`,
+    text: clash
+      ? 'Con los días que elegiste no se puede separar todo. Haz primero lo que más te importe ese día, o cambia un día de gimnasio.'
+      : 'Loop ordenó tu semana para no poner pierna los días de tu deporte y, si se puede, tampoco el día antes.',
     source: 'Criterio de Loop',
   }),
   descarga: (): Reason => ({

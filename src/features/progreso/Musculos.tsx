@@ -1,3 +1,4 @@
+import { plannedIds } from '../../builder/routine';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCycle1, useProgram, useToday } from '../../app/context';
@@ -506,8 +507,11 @@ function ArmsFocus({
     }
     return out;
   }, [program]);
+  const planned = plannedIds(program);
   const armExercises = Object.values(program.exercises).filter(
-    (e) => (e.muscles.biceps ?? 0) >= 1 || (e.muscles.triceps ?? 0) >= 1,
+    (e) =>
+      (planned.has(e.id) || data.allSets.some((s) => s.exerciseId === e.id && isReal(s))) &&
+      ((e.muscles.biceps ?? 0) >= 1 || (e.muscles.triceps ?? 0) >= 1),
   );
   const last = (id: string) => {
     const sets = data.allSets.filter((s) => s.exerciseId === id && isReal(s));
@@ -532,14 +536,14 @@ function ArmsFocus({
     <section className="card space-y-4" aria-label="Brazos">
       <div className="flex items-center justify-between">
         <div>
-          <p className="metric-label">Tu objetivo</p>
-          <h2 className="h2">Brazos más grandes</h2>
+          {!program.builder && <p className="metric-label">Tu objetivo</p>}
+          <h2 className="h2">{program.builder ? 'Brazos' : 'Brazos más grandes'}</h2>
         </div>
         <Info>
           <p>
-            Tu ciclo 2 trae trabajo directo de bíceps y tríceps los 3 días (A, B y C), con ejercicios que los
-            cargan estirados y cerca del fallo (RIR 3 al reentrar, luego RIR 1). Los básicos suman como apoyo:
-            dominada, remo y jalón al bíceps; press y fondos al tríceps.
+            {program.builder
+              ? 'Cuenta el trabajo directo de bíceps y tríceps y la mitad de lo que suman los básicos: remo y jalón al bíceps; press y fondos al tríceps.'
+              : 'Tu programa trae trabajo directo de bíceps y tríceps los 3 días (A, B y C), con ejercicios que los cargan estirados y cerca del fallo (RIR 3 al reentrar, luego RIR 1). Los básicos suman como apoyo: dominada, remo y jalón al bíceps; press y fondos al tríceps.'}
           </p>
           <p>Detalle y fuentes en Guía → La ciencia aplicada a ti.</p>
         </Info>

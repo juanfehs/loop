@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EQUIPMENT, equipmentFromStored } from './catalog';
 
 /** What the person answers in "Crear mi rutina". Everything optional has a safe default. */
 
@@ -8,16 +9,6 @@ export const MINUTES = [30, 45, 60, 75] as const;
 export const PLACES = ['gimnasio', 'basico', 'casa', 'nada', 'elegir'] as const;
 export const AREAS = ['hombro', 'rodilla', 'lumbar', 'muneca'] as const;
 export const PRIORITIES = ['pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos'] as const;
-export const EQUIPMENT = [
-  'barra',
-  'mancuernas',
-  'banco',
-  'polea',
-  'maquinas',
-  'barra_fija',
-  'paralelas',
-] as const;
-
 /**
  * Health questions. They follow the topics of the PAR-Q+ (Warburton et al., 2011), in Loop's own
  * words. A "yes" never blocks: it makes the plan gentler and asks the person to talk to a
@@ -53,10 +44,24 @@ export const answersSchema = z.object({
   sport: z.object({ name: z.string().max(40), weekdays: z.array(z.number().int().min(1).max(7)) }).optional(),
   avoid: z.array(z.enum(AREAS)).default([]),
   priority: z.enum(PRIORITIES).optional(),
+  /** Only for the protein goal. Without it, no goal is shown. */
+  weightKg: z.number().min(30).max(250).optional(),
+  /** Exercises the person changed for another one in the preview: chosen by Loop → chosen by them. */
+  swaps: z.record(z.string()).default({}),
   health: z.array(z.enum(HEALTH_QUESTIONS.map((q) => q.id) as [HealthId, ...HealthId[]])).default([]),
 });
 
 export type Answers = z.infer<typeof answersSchema>;
+/** What the screens pass: fields with a default may be missing. */
+export type AnswersInput = z.input<typeof answersSchema>;
+
+/** The answers kept with a routine, to start the next one from them. Null if they cannot be read. */
+export function storedAnswers(raw: Record<string, unknown> | undefined): Answers | null {
+  if (!raw) return null;
+  const equipment = Array.isArray(raw.equipment) ? equipmentFromStored(raw.equipment.map(String)) : [];
+  const r = answersSchema.safeParse({ ...raw, equipment, health: [] });
+  return r.success ? r.data : null;
+}
 
 export const GOAL_NAMES: Record<Answers['goal'], string> = {
   musculo: 'Ganar músculo',

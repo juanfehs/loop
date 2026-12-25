@@ -1,3 +1,4 @@
+import { onBar, rowWith, swapOptions } from '../../builder/routine';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -92,12 +93,15 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       [session.date],
     ) ?? [];
   const { current: bw } = useTrend(session.date);
+  const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const rows = useMemo(
-    () => effectiveRows(program, session.week, session.day, adjs),
-    [program, session.week, session.day, adjs],
+    () =>
+      effectiveRows(program, session.week, session.day, adjs).map((r) =>
+        program.builder ? rowWith(r, subs[r.index]) : r,
+      ),
+    [program, session.week, session.day, adjs, subs],
   );
   const groups = useMemo(() => executionOrder(rows), [rows]);
-  const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const exIdOf = (r: EffectiveRow) => subs[r.index] ?? r.exerciseId;
 
   const isC2 = cycleOf(session) === C2;
@@ -213,7 +217,8 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
         !hardSparring &&
         !jointWarnings(row.exerciseId, knee, back).length,
       fit:
-        ps.unit === 'lb' && program.exercises[exId].equipment === 'barra'
+        ps.unit === 'lb' &&
+        (program.exercises[exId].equipment === 'barra' || onBar(program, program.exercises[exId]))
           ? (kg) => Math.round(lbToKg(nearestLoadable(kgToLb(kg), ps.bar, ps.plates)) * 10) / 10
           : undefined,
     });
@@ -456,7 +461,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                 const warnings = jointWarnings(row.exerciseId, knee, back);
                 const firstPlanned = plannedFor(row, 0, lastLoads, testRef, exId);
                 const showRamp =
-                  row.exercise.main &&
+                  onBar(program, ex) &&
                   (row.role === 'top' ||
                     (row.role === 'straight' &&
                       rows.findIndex((x) => x.exerciseId === row.exerciseId) === ri)) &&
@@ -998,9 +1003,7 @@ function SubstituteSheet({
   onClose: () => void;
 }) {
   const program = useProgram();
-  const alts = Object.values(program.exercises).filter(
-    (e) => e.pattern === row.exercise.pattern && e.id !== row.exerciseId,
-  );
+  const alts = swapOptions(program, row.exerciseId);
   return (
     <Sheet open onClose={onClose} title={`Sustituir ${row.exercise.name}`}>
       <p className="mb-3 text-sm text-muted">
@@ -1027,8 +1030,9 @@ function SubstituteSheet({
         ))}
         {!alts.length && (
           <li className="text-sm text-muted">
-            No hay otro ejercicio de este patrón en el programa. Usa la variante más parecida que tengas libre
-            y anótala al terminar.
+            {program.builder
+              ? 'Con el equipo que marcaste no hay otro parecido. Si ahora tienes más, crea una rutina nueva en Ajustes.'
+              : 'No hay otro ejercicio de este patrón en el programa. Usa la variante más parecida que tengas libre y anótala al terminar.'}
           </li>
         )}
       </ul>

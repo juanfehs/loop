@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AREA_NAMES,
   AREAS,
-  EQUIPMENT,
   GOAL_NAMES,
   GOALS,
   HEALTH_QUESTIONS,
@@ -15,12 +14,19 @@ import {
   type Answers,
   type HealthId,
 } from '../../builder/answers';
-import { buildProgram, type BuildResult } from '../../builder/build';
-import { EQUIPMENT_NAMES, type Equipment } from '../../builder/catalog';
-import { dayIdsOf, type Program } from '../../data/programSchema';
+import { alternatives, buildProgram, equipmentOf, type BuildResult } from '../../builder/build';
+import {
+  CATALOG_BY_ID,
+  EQUIPMENT_GROUPS,
+  EQUIPMENT_NAMES,
+  EQUIPMENT_SETS,
+  type Equipment,
+} from '../../builder/catalog';
+import type { About } from '../../builder/save';
+import { dayIdsOf, type DayId, type Program } from '../../data/programSchema';
 import { fetchTemplate } from '../../data/userProgram';
-import { formatDateLong, WEEKDAYS, WEEKDAYS_SHORT, type DayKey } from '../../domain/dates';
-import { Icon } from '../../ui/ui';
+import { formatDateLong, WEEKDAYS, WEEKDAYS_SHORT, parseNum, type DayKey } from '../../domain/dates';
+import { Icon, Sheet, toast } from '../../ui/ui';
 
 /**
  * "Crear mi rutina": one question per screen, then the plan with its reasons.
@@ -28,7 +34,17 @@ import { Icon } from '../../ui/ui';
  */
 
 type Step =
-  'goal' | 'level' | 'days' | 'minutes' | 'place' | 'health' | 'avoid' | 'sport' | 'priority' | 'plan';
+  | 'goal'
+  | 'level'
+  | 'days'
+  | 'minutes'
+  | 'place'
+  | 'health'
+  | 'avoid'
+  | 'sport'
+  | 'priority'
+  | 'about'
+  | 'plan';
 
 const ORDER: Step[] = [
   'goal',
@@ -40,6 +56,7 @@ const ORDER: Step[] = [
   'avoid',
   'sport',
   'priority',
+  'about',
   'plan',
 ];
 
@@ -55,26 +72,45 @@ export interface CrearProps {
   today: DayKey;
   /** Template to build from. Without it, the public template is loaded. */
   template?: Program;
-  onSave: (r: BuildResult, a: Answers) => Promise<void>;
+  /** Answers of the last routine, to start from them. Health is always asked again. */
+  initial?: Answers;
+  about?: About;
+  /** Workouts done with the current routine: says where they go. */
+  workouts?: number;
+  onSave: (r: BuildResult, a: Answers, about: About) => Promise<void>;
   onCancel?: () => void;
 }
 
-export function CrearRutina({ today, template: given, onSave, onCancel }: CrearProps) {
+export function CrearRutina({
+  today,
+  template: given,
+  initial,
+  about,
+  workouts = 0,
+  onSave,
+  onCancel,
+}: CrearProps) {
   const [template, setTemplate] = useState<Program | null>(given ?? null);
   const [loadErr, setLoadErr] = useState('');
   const [step, setStep] = useState<Step>('goal');
   const [saving, setSaving] = useState(false);
-  const [goal, setGoal] = useState<Answers['goal'] | null>(null);
-  const [level, setLevel] = useState<Answers['level'] | null>(null);
-  const [weekdays, setWeekdays] = useState<number[]>([1, 3, 5]);
-  const [minutes, setMinutes] = useState<Answers['minutes'] | null>(null);
-  const [place, setPlace] = useState<Answers['place'] | null>(null);
-  const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [goal, setGoal] = useState<Answers['goal'] | null>(initial?.goal ?? null);
+  const [level, setLevel] = useState<Answers['level'] | null>(initial?.level ?? null);
+  const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 3, 5]);
+  const [minutes, setMinutes] = useState<Answers['minutes'] | null>(initial?.minutes ?? null);
+  const [place, setPlace] = useState<Answers['place'] | null>(initial?.place ?? null);
+  const [equipment, setEquipment] = useState<Equipment[]>(initial?.equipment ?? []);
   const [health, setHealth] = useState<HealthId[]>([]);
-  const [avoid, setAvoid] = useState<Answers['avoid']>([]);
-  const [sportName, setSportName] = useState('');
-  const [sportDays, setSportDays] = useState<number[]>([]);
-  const [priority, setPriority] = useState<Answers['priority']>();
+  const [avoid, setAvoid] = useState<Answers['avoid']>(initial?.avoid ?? []);
+  const [sportName, setSportName] = useState(initial?.sport?.name ?? '');
+  const [sportDays, setSportDays] = useState<number[]>(initial?.sport?.weekdays ?? []);
+  const [priority, setPriority] = useState<Answers['priority']>(initial?.priority);
+  const [name, setName] = useState(about?.name ?? '');
+  const [weight, setWeight] = useState(initial?.weightKg ? String(initial.weightKg) : '');
+  const [creatine, setCreatine] = useState(about?.creatine ?? false);
+  const [swaps, setSwaps] = useState<Record<string, string>>(initial?.swaps ?? {});
+  const kg = parseNum(weight);
+  const weightOk = !weight.trim() || (kg >= 30 && kg <= 250);
 
   useEffect(() => {
     if (template) return;
@@ -95,6 +131,8 @@ export function CrearRutina({ today, template: given, onSave, onCancel }: CrearP
           avoid,
           health,
           priority,
+          swaps,
+          ...(weight.trim() && weightOk ? { weightKg: kg } : {}),
           ...(sportName.trim() ? { sport: { name: sportName.trim(), weekdays: sportDays } } : {}),
         }
       : null;
@@ -205,32 +243,27 @@ export function CrearRutina({ today, template: given, onSave, onCancel }: CrearP
       )}
 
       {step === 'place' && (
-        <Question title="¿Dónde entrenas?">
+        <Question title="¿Dónde entrenas?" hint="Si tu gimnasio no tiene todo, elige máquina por máquina.">
           {PLACES.map((p) => (
             <Choice
               key={p}
               selected={place === p}
-              onClick={() => (p === 'elegir' ? setPlace(p) : pick(setPlace)(p))}
+              onClick={() => {
+                if (p !== 'elegir') return pick(setPlace)(p);
+                // Starts from what the last choice included, so most people only take a few away.
+                if (!equipment.length && place && place !== 'elegir')
+                  setEquipment([...EQUIPMENT_SETS[place]]);
+                setPlace(p);
+              }}
             >
               {PLACE_NAMES[p]}
             </Choice>
           ))}
           {place === 'elegir' && (
             <>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Equipo que tienes">
-                {EQUIPMENT.map((e) => (
-                  <button
-                    key={e}
-                    className="chip"
-                    aria-pressed={equipment.includes(e)}
-                    onClick={() => setEquipment(toggle(equipment, e))}
-                  >
-                    {EQUIPMENT_NAMES[e]}
-                  </button>
-                ))}
-              </div>
+              <EquipmentPicker value={equipment} onChange={setEquipment} />
               <button className="btn-primary w-full" onClick={next}>
-                Continuar
+                {equipment.length ? 'Continuar' : 'Continuar sin equipo'}
               </button>
             </>
           )}
@@ -291,7 +324,10 @@ export function CrearRutina({ today, template: given, onSave, onCancel }: CrearP
       )}
 
       {step === 'sport' && (
-        <Question title="¿Haces otro deporte?" hint="Opcional. Loop no pone pierna pesada esos días.">
+        <Question
+          title="¿Haces otro deporte?"
+          hint="Opcional. Loop intenta no poner pierna esos días ni el día antes."
+        >
           <input
             className="field"
             aria-label="Tu deporte"
@@ -336,7 +372,56 @@ export function CrearRutina({ today, template: given, onSave, onCancel }: CrearP
               </button>
             ))}
           </div>
-          <button className="btn-primary w-full" disabled={!template} onClick={next}>
+          <button className="btn-primary w-full" onClick={next}>
+            Continuar
+          </button>
+        </Question>
+      )}
+
+      {step === 'about' && (
+        <Question title="Sobre ti" hint="Todo es opcional y se queda en este teléfono.">
+          <div>
+            <label htmlFor="cr-name" className="label">
+              Cómo te llamas
+            </label>
+            <input
+              id="cr-name"
+              className="field"
+              autoComplete="given-name"
+              maxLength={40}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="cr-kg" className="label">
+              Tu peso (kg)
+            </label>
+            <input
+              id="cr-kg"
+              className="field num"
+              inputMode="decimal"
+              value={weight}
+              aria-describedby="cr-kg-hint"
+              aria-invalid={!weightOk}
+              onChange={(e) => setWeight(e.target.value)}
+            />
+            <p id="cr-kg-hint" className={`mt-1 text-sm ${weightOk ? 'text-muted' : 'text-bad'}`}>
+              {weightOk
+                ? 'Solo para calcular tu proteína. Si no lo pones, Loop no te muestra una meta.'
+                : 'Escribe un peso entre 30 y 250 kg.'}
+            </p>
+          </div>
+          <label className="card flex cursor-pointer items-center gap-3 p-4">
+            <input
+              type="checkbox"
+              className="h-5 w-5 accent-[rgb(var(--c-accent))]"
+              checked={creatine}
+              onChange={(e) => setCreatine(e.target.checked)}
+            />
+            <span className="text-[15px]">Tomo creatina y quiero marcarla cada día</span>
+          </label>
+          <button className="btn-primary w-full" disabled={!template || !weightOk} onClick={next}>
             {template ? 'Ver mi rutina' : 'Cargando…'}
           </button>
           {loadErr && (
@@ -350,12 +435,25 @@ export function CrearRutina({ today, template: given, onSave, onCancel }: CrearP
       {step === 'plan' && result && answers && (
         <Plan
           r={result}
+          a={answers}
           saving={saving}
+          workouts={workouts}
+          onSwap={(from, to) =>
+            setSwaps((s) => {
+              const { [from]: _, ...rest } = s;
+              return from === to ? rest : { ...rest, [from]: to };
+            })
+          }
+          onMissing={(items) => {
+            setEquipment(equipmentOf(answers).filter((e) => !items.includes(e)));
+            setPlace('elegir');
+            toast(`Rutina rehecha sin ${items.map((e) => EQUIPMENT_NAMES[e].toLowerCase()).join(' ni ')}`);
+          }}
           onAdjust={() => go('goal')}
           onSave={async () => {
             setSaving(true);
             try {
-              await onSave(result, answers);
+              await onSave(result, answers, { name, creatine });
             } finally {
               setSaving(false);
             }
@@ -404,20 +502,137 @@ function Choice({
   );
 }
 
+function EquipmentPicker({ value, onChange }: { value: Equipment[]; onChange: (v: Equipment[]) => void }) {
+  return (
+    <div className="space-y-5 pt-2">
+      {EQUIPMENT_GROUPS.map((g) => {
+        const all = g.items.every((e) => value.includes(e));
+        return (
+          <div key={g.name} role="group" aria-label={g.name}>
+            <div className="flex items-center justify-between">
+              <p className="label !mb-0">{g.name}</p>
+              <button
+                className="text-link"
+                aria-label={`${all ? 'Quitar' : 'Marcar'} todo: ${g.name}`}
+                onClick={() =>
+                  onChange(
+                    all ? value.filter((e) => !g.items.includes(e)) : [...new Set([...value, ...g.items])],
+                  )
+                }
+              >
+                {all ? 'Quitar todo' : 'Marcar todo'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {g.items.map((e) => (
+                <button
+                  key={e}
+                  className="chip"
+                  aria-pressed={value.includes(e)}
+                  onClick={() => onChange(value.includes(e) ? value.filter((x) => x !== e) : [...value, e])}
+                >
+                  {EQUIPMENT_NAMES[e]}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Change one exercise before saving, or say the gym does not have what it needs. */
+function SwapSheet({
+  id,
+  picked,
+  a,
+  taken,
+  onSwap,
+  onMissing,
+  onClose,
+}: {
+  id: string;
+  picked: string;
+  a: Answers;
+  taken: string[];
+  onSwap: (from: string, to: string) => void;
+  onMissing: (items: Equipment[]) => void;
+  onClose: () => void;
+}) {
+  const cur = CATALOG_BY_ID[id];
+  const options = alternatives(id, equipmentOf(a), a.avoid).filter((e) => !taken.includes(e.id));
+  return (
+    <Sheet open onClose={onClose} title={`Cambiar ${cur.name}`}>
+      {options.length ? (
+        <ul className="space-y-2">
+          {options.map((e) => (
+            <li key={e.id}>
+              <button
+                className="btn-ghost h-auto w-full !justify-between gap-3 !py-3 text-left"
+                onClick={() => {
+                  onSwap(picked, e.id);
+                  onClose();
+                }}
+              >
+                <span>{e.name}</span>
+                <span className="shrink-0 text-xs text-muted">
+                  {e.id === picked ? 'elección de Loop' : e.equipment}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted">Con tu equipo no hay otro ejercicio para este movimiento.</p>
+      )}
+      {cur.needs.length > 0 && (
+        <div className="mt-5 border-t border-[var(--line)] pt-4">
+          <p className="label">¿No lo hay donde entrenas?</p>
+          <div className="flex flex-wrap gap-2">
+            {cur.needs.map((e) => (
+              <button
+                key={e}
+                className="chip"
+                onClick={() => {
+                  onMissing([e]);
+                  onClose();
+                }}
+              >
+                No hay {e === 'smith' ? 'Smith' : EQUIPMENT_NAMES[e].toLowerCase()}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-muted">Loop rehace la rutina sin eso.</p>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 function Plan({
   r,
+  a,
   saving,
+  workouts,
+  onSwap,
+  onMissing,
   onAdjust,
   onSave,
 }: {
   r: BuildResult;
+  a: Answers;
   saving: boolean;
+  workouts: number;
+  onSwap: (from: string, to: string) => void;
+  onMissing: (items: Equipment[]) => void;
   onAdjust: () => void;
   onSave: () => void;
 }) {
   const p = r.program;
   const week = p.weeks[2];
   const [doctorOk, setDoctorOk] = useState(!r.seeDoctor);
+  const [swap, setSwap] = useState<{ day: DayId; id: string } | null>(null);
   return (
     <section className="space-y-4">
       <div>
@@ -426,6 +641,7 @@ function Plan({
         <p className="mt-1 text-muted">
           8 semanas desde el {formatDateLong(p.meta.defaultStartDate)}. La semana 8 es de descarga.
         </p>
+        <p className="mt-1 text-muted">Toca un ejercicio para cambiarlo.</p>
       </div>
 
       {r.seeDoctor && (
@@ -447,17 +663,26 @@ function Plan({
           const t = p.dayTemplates[d]!;
           return (
             <li key={d} className="card p-4">
-              <div className="flex items-baseline justify-between">
+              <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold">
                   {t.weekdayName} · {t.name}
                 </p>
-                <p className="num text-sm text-muted">~{r.minutes[d]} min</p>
+                <p className="num shrink-0 text-sm text-muted">~{r.minutes[d]} min</p>
               </div>
-              <ul className="mt-2 space-y-1 text-[15px]">
+              <ul className="mt-1 text-[15px]">
                 {(week.days[d] ?? []).map((row) => (
-                  <li key={row.exerciseId} className="flex justify-between gap-3">
-                    <span>{row.label}</span>
-                    <span className="num shrink-0 text-muted">{row.raw.split(' · ')[0]}</span>
+                  <li key={row.exerciseId}>
+                    <button
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 py-1 text-left leading-snug"
+                      aria-label={`Cambiar ${row.label}`}
+                      onClick={() => setSwap({ day: d, id: row.exerciseId })}
+                    >
+                      <span>{row.label}</span>
+                      <span className="num flex shrink-0 items-center gap-1 text-muted">
+                        {row.raw.split(' · ')[0]}
+                        <Icon name="next" size={14} />
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -482,6 +707,25 @@ function Plan({
             ))}
         </ul>
       </section>
+
+      {swap && (
+        <SwapSheet
+          id={swap.id}
+          picked={r.picks[`${swap.day}:${swap.id}`] ?? swap.id}
+          a={a}
+          taken={(week.days[swap.day] ?? []).map((x) => x.exerciseId)}
+          onSwap={onSwap}
+          onMissing={onMissing}
+          onClose={() => setSwap(null)}
+        />
+      )}
+
+      {workouts > 0 && (
+        <p className="card p-4 text-sm">
+          Tus {workouts === 1 ? 'entreno' : `${workouts} entrenos`} de ahora se guardan aparte con su plan. No
+          se borra nada: tus cargas, récords y progreso siguen contando.
+        </p>
+      )}
 
       <div className="space-y-2 pt-2">
         <button className="btn-primary w-full text-lg" disabled={saving || !doctorOk} onClick={onSave}>

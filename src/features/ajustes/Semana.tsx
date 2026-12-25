@@ -121,23 +121,35 @@ export function TuSemana({ s }: { s: Settings }) {
         </p>
       </div>
 
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <NumberInput label="Creatina que tomas" suffix="g" value={creatine} onChange={setCreatine} />
+      <label className="flex min-h-[44px] items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-[rgb(var(--c-accent))]"
+          checked={!s.noCreatine}
+          onChange={(e) => patchSettings({ noCreatine: !e.target.checked || undefined })}
+        />
+        Tomo creatina y quiero marcarla cada día
+      </label>
+      {!s.noCreatine && (
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <NumberInput label="Creatina que tomas" suffix="g" value={creatine} onChange={setCreatine} />
+          </div>
+          <button
+            className="btn-ghost"
+            disabled={
+              parseNum(creatine) === (s.creatineG ?? 3) ||
+              !(parseNum(creatine) > 0 && parseNum(creatine) <= 20)
+            }
+            onClick={async () => {
+              await patchSettings({ creatineG: parseNum(creatine) });
+              toast(`Creatina: ${parseNum(creatine)} g`);
+            }}
+          >
+            Guardar
+          </button>
         </div>
-        <button
-          className="btn-ghost"
-          disabled={
-            parseNum(creatine) === (s.creatineG ?? 3) || !(parseNum(creatine) > 0 && parseNum(creatine) <= 20)
-          }
-          onClick={async () => {
-            await patchSettings({ creatineG: parseNum(creatine) });
-            toast(`Creatina: ${parseNum(creatine)} g`);
-          }}
-        >
-          Guardar
-        </button>
-      </div>
+      )}
 
       <div className="flex items-end gap-2">
         <div className="flex-1">

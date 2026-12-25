@@ -187,10 +187,10 @@ test('antes del ciclo 2 también se empieza un entreno desde Hoy (y el ciclo arr
   await dismissOverlays(page);
   await trainAtGym(page);
   const card = page.getByRole('region', { name: 'Tu entreno' });
-  await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
+  await expect(card.getByText('Tu programa · Semana 1')).toBeVisible();
   await card.getByRole('radio', { name: 'Día B' }).click();
   await card.getByRole('button', { name: 'Empezar Día B' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Empieza el Ciclo 2' });
+  const sheet = page.getByRole('dialog', { name: 'Empieza tu programa' });
   await expect(sheet.getByText(/4 de enero de 2027/)).toBeVisible();
   await sheet.getByRole('button', { name: 'Empezar el Día B ahora' }).click();
   await showList(page);
@@ -208,7 +208,7 @@ test('antes del ciclo 2, el Plan ofrece empezar con una sesión de la semana 1',
   await onboard(page);
   await dismissOverlays(page);
   await page.goto('./#/plan/sesion/1/C');
-  await page.getByRole('button', { name: 'Empezar el Ciclo 2 con esta sesión' }).click();
+  await page.getByRole('button', { name: 'Empezar tu programa con esta sesión' }).click();
   await page.getByRole('button', { name: 'Empezar el Día C ahora' }).click();
   await showList(page);
   await expect(page.getByRole('heading', { name: /^Día C/ })).toBeVisible();
@@ -387,7 +387,7 @@ test('descartar el entreno que arrancó el ciclo 2 devuelve la fecha de inicio',
   await confirm.getByRole('button', { name: 'Descartar sesión' }).click();
   await expect(page).toHaveURL(/#\/$/);
   // Vuelve la pretemporada: empezar un entreno pide otra vez arrancar el ciclo.
-  await expect(card.getByText('Al empezar una sesión, el Ciclo 2 arranca esta semana.')).toBeVisible();
+  await expect(card.getByText('Al empezar una sesión, tu programa arranca esta semana.')).toBeVisible();
   await expect(card.getByRole('button', { name: 'Empezar Día A' })).toBeVisible();
 });
 
@@ -545,7 +545,7 @@ test('sin equipo: entre ciclos se entrena donde estés y cuenta en músculos y a
   await expect(card.getByRole('radio', { name: 'Día B, hecha' })).toBeVisible();
   // Gimnasio sigue a un toque (el ciclo 2 sin tocar).
   await where.getByRole('radio', { name: 'Gimnasio' }).click();
-  await expect(card.getByText('Ciclo 2 · Semana 1')).toBeVisible();
+  await expect(card.getByText('Tu programa · Semana 1')).toBeVisible();
 
   await page.goto('./#/analisis');
   await expect(page.getByText('Sin equipo: 1 sesión en 4 semanas').first()).toBeVisible();

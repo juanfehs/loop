@@ -150,6 +150,15 @@ export interface AnalysisInput {
   sport?: string;
   /** Qué te ayuda y qué te frena, ya calculado. */
   impacts: Impact[];
+  /**
+   * Rutina hecha en Loop: series por semana que busca. Los consejos se comparan con eso y no nombran los
+   * ejercicios ni los días del programa de ejemplo.
+   */
+  built?: { sets: number };
+  /** No tomas creatina: no se habla de ella. */
+  noCreatine?: boolean;
+  /** No sabemos tu peso: no hay meta de proteína por kilo. */
+  noWeight?: boolean;
   /** Entrenos de 28 días sin esfuerzo o duración: no entran en la carga. */
   unrated?: number;
 }
@@ -165,7 +174,7 @@ export function analyzeAdherence(i: AnalysisInput, gaps: Gap[]): Finding[] {
   if (due.length < 3) {
     gaps.push({
       area: 'constancia',
-      text: 'Constancia: necesito al menos una semana del ciclo 2 para medirla.',
+      text: 'Constancia: necesito al menos una semana de tu plan para medirla.',
     });
     return [];
   }
@@ -353,7 +362,7 @@ export function explainLift(i: AnalysisInput, id: string): { checks: Check[]; ac
       mean(sleep) >= i.sleepTarget[0] - 0.25,
       `Empieza por el sueño: te faltan ${fmt(i.sleepTarget[0] - mean(sleep))} h por noche.`,
     );
-  const w = weightChange(i);
+  const w = i.built ? null : weightChange(i);
   if (w) {
     const need = i.weightGainKgPerMonth / 2;
     add(
@@ -365,7 +374,7 @@ export function explainLift(i: AnalysisInput, id: string): { checks: Check[]; ac
   }
   const prot = new Map<DayKey, number>();
   for (const f of i.food) if (recent(f.date)) prot.set(f.date, (prot.get(f.date) ?? 0) + f.proteinG);
-  if (prot.size >= 8) {
+  if (prot.size >= 8 && !i.noWeight) {
     const min = i.bodyweight * i.proteinPerKg[0];
     const hit = [...prot.values()].filter((g) => g >= min).length;
     add(
@@ -570,8 +579,13 @@ export function analyzeMuscles(i: AnalysisInput, gaps: Gap[], recoveryOk: boolea
   );
   const conf: Confidence = k >= 3 ? 'media' : 'baja';
   const out: Finding[] = [];
-  const inRange = MUSCLES.filter((m) => (avg.get(m) ?? 0) >= 10 && (avg.get(m) ?? 0) <= 20);
-  const low = MUSCLES.filter((m) => m !== 'core' && (avg.get(m) ?? 0) < 10);
+  const min = Math.min(10, i.built?.sets ?? 10);
+  const inRange = MUSCLES.filter((m) => (avg.get(m) ?? 0) >= min && (avg.get(m) ?? 0) <= 20);
+  // En una rutina hecha a tu tiempo, lo bajo es quedarse lejos de lo que ella misma pide.
+  const low = MUSCLES.filter(
+    (m) =>
+      m !== 'core' && (avg.get(m) ?? 0) < (i.built ? Math.min(min, i.planAhead?.[m] ?? min) * 0.75 : min),
+  );
   const per = (m: string) => `${MUSCLE_NAMES[m].toLowerCase()} ${fmt(avg.get(m) ?? 0)}`;
   if (inRange.length)
     out.push(
@@ -579,14 +593,29 @@ export function analyzeMuscles(i: AnalysisInput, gaps: Gap[], recoveryOk: boolea
         id: 'musculos-rango',
         area: 'musculos',
         tone: 'bien',
-        title: `${inRange.length} de ${MUSCLES.length} músculos con 10-20 series por semana`,
+        title: `${inRange.length} de ${MUSCLES.length} músculos con ${min}-20 series por semana`,
         detail: `Promedio de ${k === 1 ? 'la última semana completa' : `las últimas ${k} semanas completas`}: ${inRange.map(per).join(', ')}.`,
         confidence: conf,
         n: k,
         link: { to: '/progreso?tab=musculos', label: 'Ver músculos' },
       }),
     );
-  if (low.length) {
+  if (low.length && i.built)
+    out.push(
+      finding({
+        id: 'musculos-bajo',
+        area: 'musculos',
+        tone: 'atento',
+        title: `Menos series de las que pide tu rutina: ${list(low.slice(0, 3).map((m) => MUSCLE_NAMES[m].toLowerCase()))}`,
+        detail: `Series efectivas por semana: ${low.map(per).join(', ')}.`,
+        action:
+          'Completa las series que faltan antes de sumar nada. Si no te alcanza el tiempo, crea una rutina con menos minutos o menos días.',
+        confidence: conf,
+        n: k,
+        link: { to: '/progreso?tab=musculos', label: 'Ver músculos' },
+      }),
+    );
+  if (low.length && !i.built) {
     const planLow = low.filter((m) => (i.planAhead?.[m] ?? 0) < 9.5);
     const planOk = low.filter((m) => !planLow.includes(m));
     const actions: string[] = [];
@@ -645,9 +674,8 @@ export function analyzeMuscles(i: AnalysisInput, gaps: Gap[], recoveryOk: boolea
         area: 'musculos',
         tone: 'atento',
         title: 'Más empuje que tracción',
-        detail: `Pecho y hombros suman ${fmt(push)} series contra ${fmt(pull)} de espalda. Para la postura y los hombros (y para el clinch), conviene que la espalda no se quede atrás.`,
-        action:
-          'Completa las series de remo y jalón; si te recuperas bien, una serie extra de remo el Día B.',
+        detail: `Pecho y hombros suman ${fmt(push)} series contra ${fmt(pull)} de espalda. Para la postura y los hombros conviene que la espalda no se quede atrás.`,
+        action: 'Completa las series de remo y jalón; si te recuperas bien, haz una serie extra de remo.',
         confidence: conf,
         n: k,
       }),
@@ -718,6 +746,8 @@ export function analyzeArms(i: AnalysisInput, gaps: Gap[]): Finding[] {
 /* ---------- Cuerpo ---------- */
 
 export function analyzeBody(i: AnalysisInput, gaps: Gap[]): Finding[] {
+  // Una rutina hecha en Loop no pide subir de peso: no se juzga la báscula.
+  if (i.built) return [];
   const change = weightChange(i);
   if (!change) {
     gaps.push({
@@ -811,7 +841,7 @@ export function analyzeFood(i: AnalysisInput, gaps: Gap[]): Finding[] {
   // Creatina (no depende de registrar comida).
   const cDays = i.daily.filter((d) => d.date >= from && d.date < i.today);
   const creatine = cDays.filter((d) => d.creatine).length;
-  if (cDays.length >= 7)
+  if (cDays.length >= 7 && !i.noCreatine)
     out.push(
       finding({
         id: 'creatina',
@@ -831,6 +861,13 @@ export function analyzeFood(i: AnalysisInput, gaps: Gap[]): Finding[] {
     gaps.push({
       area: 'comida',
       text: 'Comida: escribe lo que comes 4 días (aunque sea aproximado) y te digo cómo vas con la proteína.',
+    });
+    return out;
+  }
+  if (i.noWeight) {
+    gaps.push({
+      area: 'comida',
+      text: 'Comida: con tu peso (una vez, si quieres) te digo cómo vas con la proteína.',
     });
     return out;
   }
@@ -1010,7 +1047,7 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
             detail:
               'Dolor de más de 3/10 varios días seguidos es una señal para bajar la carga, no para aguantar.',
             action:
-              'Sigue el protocolo de la Guía (lesiones y escalas): −20 % de carga en lo que moleste y menos impacto en kickboxing. Si no mejora en 2 semanas, consulta a un fisioterapeuta.',
+              'Sigue el protocolo de la Guía (lesiones y escalas): −20 % de carga en lo que moleste y menos impacto en tu otro deporte. Si no mejora en 2 semanas, consulta a un fisioterapeuta.',
             confidence: 'media',
             n: lastWeek.length,
             link: { to: '/guia/lesiones-escalas', label: 'Ver protocolo' },
@@ -1030,7 +1067,7 @@ export function analyzeRecovery(i: AnalysisInput, gaps: Gap[]): { findings: Find
         area: 'recuperacion',
         tone: 'atento',
         title: 'Subiste la carga muy rápido esta semana',
-        detail: `Carga de 7 días ${fmt(a.ratio, 2)} veces tu promedio del último mes (gym + kickboxing). Es una referencia discutida, no una regla.`,
+        detail: `Carga de 7 días ${fmt(a.ratio, 2)} veces tu promedio del último mes (gimnasio y tu otro deporte). Es una referencia discutida, no una regla.`,
         action: 'Vigila el sueño y el dolor; si el check-in sale amarillo, quita una serie a los accesorios.',
         confidence: 'baja',
       }),
@@ -1075,6 +1112,48 @@ const EXTRA_FOR: Record<string, string> = {
   triceps: '1 serie extra de extensión sobre la cabeza el Día A',
 };
 
+/** El plan de una rutina hecha en Loop: contra las series que ella misma busca, sin nombrar días ajenos. */
+function builtPlan(
+  i: AnalysisInput,
+  target: number,
+  realAvg: Record<string, number> | null,
+  stalled: string[],
+): FuturePlan {
+  const rows: PlanRowView[] = MUSCLES.filter((m) => m !== 'core').map((m) => {
+    const plan = r1(i.planAhead![m] ?? 0);
+    // Las pantorrillas crecen con menos trabajo directo: la rutina les busca la mitad.
+    const goal = m === 'pantorrillas' ? target / 2 : target;
+    return {
+      muscle: m,
+      plan,
+      real: realAvg?.[m],
+      level: plan >= goal * 0.9 ? 'cubierto' : plan >= goal * 0.6 ? 'justo' : 'bajo',
+    };
+  });
+  const bajo = rows.filter((r) => r.level === 'bajo');
+  const now = [
+    `Tu rutina busca unas ${fmt(target)} series por músculo y semana, según tu nivel y tu tiempo.`,
+    ...(bajo.length
+      ? [
+          `${cap(list(bajo.map((r) => MUSCLE_NAMES[r.muscle].toLowerCase())))} reciben menos: no caben en tus minutos o tu equipo no los trabaja directo. Si un día tienes tiempo, usa «+ Serie extra» en la sesión.`,
+        ]
+      : []),
+    'En la semana 8, la de descarga, no sumes nada: el volumen baja a propósito.',
+  ];
+  const nextCycle = [
+    'Al terminar el bloque, crea tu siguiente rutina desde Hoy. Tus cargas y récords se quedan.',
+    ...(bajo.length
+      ? [
+          `Para dar más a ${list(bajo.slice(0, 2).map((r) => MUSCLE_NAMES[r.muscle].toLowerCase()))}, suma minutos o un día, o elígelo como prioridad.`,
+        ]
+      : []),
+    ...(stalled.length
+      ? [`Cambia la variante de ${list(stalled.map((s) => s.toLowerCase()))}: lleva semanas sin subir.`]
+      : []),
+  ];
+  return { rows, now, nextCycle };
+}
+
 export function futurePlan(
   i: AnalysisInput,
   realAvg: Record<string, number> | null,
@@ -1082,6 +1161,7 @@ export function futurePlan(
   stalled: string[],
 ): FuturePlan | null {
   if (!i.planAhead) return null;
+  if (i.built) return builtPlan(i, i.built.sets, realAvg, stalled);
   const rows: PlanRowView[] = MUSCLES.filter((m) => m !== 'core').map((m) => {
     const plan = r1(i.planAhead![m] ?? 0);
     return {

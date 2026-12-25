@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useProgram, useToday } from '../../app/context';
+import { useCalendar, useProgram, useSettings, useToday } from '../../app/context';
+import { ofBlock } from '../../data/block';
 import { db, type Suggestion } from '../../data/db';
 import { acceptSuggestion, ignoreSuggestion, undoSuggestion } from '../../data/repo';
 import { weekOf } from '../../domain/calendar';
@@ -12,7 +13,9 @@ import { toast } from '../../ui/ui';
 export function usePendingSuggestions(): Suggestion[] {
   const cal = useCalendar();
   const today = useToday();
-  const all = useLiveQuery(() => db.suggestions.where('status').equals('pendiente').toArray(), []) ?? [];
+  const settings = useSettings();
+  const rows = useLiveQuery(() => db.suggestions.where('status').equals('pendiente').toArray(), []) ?? [];
+  const all = ofBlock(rows, settings);
   const ws = cal ? weekOf(today, cal.cfg, cal.timeline) : undefined;
   const week = ws?.status === 'active' ? ws.week : undefined;
   return all.filter((s) => !isExpired(s, week));

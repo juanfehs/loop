@@ -1,3 +1,5 @@
+import { useProgram } from '../../app/context';
+import { usePlanName } from '../../app/planName';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -168,6 +170,8 @@ function TrendLine({ row }: { row: TrendRow }) {
 }
 
 function PlanAhead({ plan }: { plan: FuturePlan }) {
+  const program = useProgram();
+  const name = usePlanName();
   const LEVEL: Record<FuturePlan['rows'][number]['level'], [string, string]> = {
     cubierto: ['Cubierto', 'text-ok'],
     justo: ['Justo', 'text-warn'],
@@ -180,8 +184,12 @@ function PlanAhead({ plan }: { plan: FuturePlan }) {
         right={
           <Info label="Cómo se calcula">
             <p>
-              Series efectivas por semana que tu programa le da a cada músculo en lo que queda del ciclo 2 (1
-              por serie directa, 0.5 por indirecta), contra la referencia de 10-20 para crecer.
+              Series efectivas por semana que tu programa le da a cada músculo en lo que queda {name.of} (1
+              por serie directa, 0.5 por indirecta), contra{' '}
+              {program.builder
+                ? 'las que busca según tu nivel y tu tiempo'
+                : 'la referencia de 10-20 para crecer'}
+              .
             </p>
             <p>«Tus series» es lo que de verdad hiciste en las últimas semanas completas.</p>
             <p>Nada de esto cambia tu programa: las series extra se agregan en la sesión, si quieres.</p>
@@ -194,7 +202,7 @@ function PlanAhead({ plan }: { plan: FuturePlan }) {
               <th className="py-1 font-semibold">Músculo</th>
               <th className="py-1 text-right font-semibold">Plan</th>
               <th className="py-1 text-right font-semibold">Tus series</th>
-              <th className="py-1 text-right font-semibold">Para crecer</th>
+              <th className="py-1 text-right font-semibold">{program.builder ? 'Tu meta' : 'Para crecer'}</th>
             </tr>
           </thead>
           <tbody className="group-rows">
@@ -218,7 +226,7 @@ function PlanAhead({ plan }: { plan: FuturePlan }) {
           ))}
         </ul>
       </Section>
-      <Section title="Para tu próximo ciclo">
+      <Section title={program.builder ? 'Para tu próxima rutina' : 'Para tu próximo ciclo'}>
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
           {plan.nextCycle.map((t) => (
             <li key={t}>{t}</li>

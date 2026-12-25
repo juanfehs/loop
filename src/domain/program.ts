@@ -1,4 +1,10 @@
-import { dayTemplateOf, type DayId, type Exercise, type Prescription, type Program } from '../data/programSchema';
+import {
+  dayTemplateOf,
+  type DayId,
+  type Exercise,
+  type Prescription,
+  type Program,
+} from '../data/programSchema';
 
 export interface LoadAdjustment {
   id?: number;

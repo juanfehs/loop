@@ -57,7 +57,12 @@ const tableSchemas = {
     row({ id, date: key, pose: z.enum(['frente', 'lado', 'espalda']), type: z.string(), data: z.string() }),
   ),
   cycles: z.array(row({ id: z.string(), startDate: key })),
-  files: z.array(row({ id: z.enum(['program', 'history']), json: z.unknown() })),
+  files: z.array(
+    row({
+      id: z.union([z.enum(['program', 'history']), z.string().startsWith('program:')]),
+      json: z.unknown(),
+    }),
+  ),
 } satisfies Record<ExportTable, z.ZodTypeAny>;
 
 export const exportSchema = z.object({

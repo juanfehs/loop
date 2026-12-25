@@ -586,3 +586,20 @@ Request (December 25): people start from zero, answer questions about their trai
 - **First loads by effort.** Nobody has records on day one, so every load is chosen by reps in reserve and the double progression takes it from there.
 - **Days D to F are optional in the schema.** Old programs, histories and backups stay valid, and going back to 0.22 only loses plans of more than 3 days.
 - **A new routine only before the first workout of the current one**, so the weeks of two plans do not mix. The next block, built from what the person did, is part 2 of the phase.
+
+## v0.24.0: equipment, blocks and new people
+
+Request (December 25): test the app as new people, look at the databases, and build routines from the equipment and machines available.
+
+- **Equipment is a list of pieces, not a "machines" box.** Two gyms rarely have the same ones. Answers saved by 0.23 are read as the machines of a full gym.
+- **A loaded lift one level up beats an unused bar.** With a barbell and no easier option, a beginner gets the barbell lift, starting light. Pull-ups and dips are the exception: they move the whole body.
+- **A new routine can start at any time**, which replaces "only before the first workout". What was trained is filed as its own block: the program goes to `files` as `program:<block>`, its sessions and sets get that block as `cycleId`, and the new plan starts at week 1. No kilo, repetition or date changes.
+- **It needs no open workout**, so no set is left without its plan. A copy is taken first, and everything happens in one transaction.
+- **Rows without an identity get one when filed.** A backup made before, merged after, finds the same workouts instead of adding them again.
+- **Old load and calendar adjustments are kept and ignored** (`settings.blockStartedAt`): week 3 of the old block is not week 3 of the new one.
+- **Between two of the person's own programs, a merge keeps the newest.** The template never replaces either.
+- **No change to the database version.** The new fields are optional.
+- **Goals the person did not set are not shown.** No weight goal, no protein number without a weight. Weight is optional and asked with its reason.
+- **The next block uses the answers, not the results yet.** Adjusting it with what the person did is still part 2 of the phase, so the app does not promise it. Loads do carry over.
+- **The warm-up belongs to the builder** (`warmup.ts`): 6 minutes without equipment or jumps. It is worked out when the program is read, so routines saved by 0.23 get it too.
+- **Loop still has no accounts.** Each person's data lives on their phone; the guide chapter says so and how to back up.

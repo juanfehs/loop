@@ -1,9 +1,11 @@
+import { usePlanName } from '../../app/planName';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   useBottleMl,
   useCalendar,
   useCreatineG,
+  useTakesCreatine,
   useCycle1,
   useProgram,
   useSettings,
@@ -43,6 +45,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const training = useTraining(today);
   const bottleMl = useBottleMl();
   const creatineG = useCreatineG();
+  const takesCreatine = useTakesCreatine();
+  const planName = usePlanName();
   const transition = useTransition(today);
   const c1 = useCycle1();
   const pending = usePendingSuggestions().length;
@@ -87,6 +91,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       daysToC2: plan.kind === 'preseason' ? transition?.daysToC2 : undefined,
       kickHint: kick?.hint,
       waterBonus: program.targets.waterLKickboxingBonus,
+      planName: planName.the,
+      cycle: planName.cycle,
+      creatine: takesCreatine,
       sport: sport.name,
     }),
   );
@@ -104,7 +111,9 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
           ? 'Transición'
           : 'Pretemporada'
       : ws.status === 'finished'
-        ? 'Ciclo terminado'
+        ? planName.cycle
+          ? 'Ciclo terminado'
+          : 'Bloque terminado'
         : ws.status === 'paused'
           ? 'Semana pausada'
           : `Semana ${week}${wInfo ? ` · ${wInfo.name}` : ''}${ws.status === 'active' && ws.insertedDeload ? ' (descarga anticipada)' : ''}`;
@@ -157,6 +166,18 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         )}
       </ReadinessHero>
 
+      {ws.status === 'finished' && !c1Today && (
+        <section className="card mt-4 space-y-3" aria-label="Lo que sigue">
+          <h2 className="h2">Tu siguiente rutina</h2>
+          <p className="text-muted">
+            Responde unas preguntas y empieza otro bloque. Tus entrenos, cargas y récords se quedan.
+          </p>
+          <Link to="/crear" className="btn-primary w-full">
+            Crear mi siguiente rutina
+          </Link>
+        </section>
+      )}
+
       <div className="mt-4">
         <h2 className="sr-only">Tu entreno</h2>
         <TrainPanel
@@ -178,7 +199,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             Ver todo <Icon name="next" size={16} />
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={`grid gap-2 ${takesCreatine ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <Tap
             icon="drop"
             label="Agua"
@@ -195,23 +216,25 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             icon="food"
             label="Proteína"
             value={`${day.entries.some((e) => e.estimated) ? '≈ ' : ''}${Math.round(day.protein)}`}
-            of={`/ ${targets.protein[0]} g`}
+            of={targets.protein ? `/ ${targets.protein[0]} g` : 'g'}
             hint="Anotar"
-            pct={day.protein / targets.protein[0]}
+            pct={targets.protein ? day.protein / targets.protein[0] : 0}
             onClick={() => onQuick('comida')}
           />
-          <Tap
-            icon="pill"
-            label="Creatina"
-            value={`${creatineG} g`}
-            hint={creatine ? 'Tomada' : 'Marcar'}
-            pct={creatine ? 1 : 0}
-            pressed={creatine}
-            onClick={async () => {
-              await patchDaily(today, { creatine: !creatine });
-              if (!creatine) toast('Creatina registrada');
-            }}
-          />
+          {takesCreatine && (
+            <Tap
+              icon="pill"
+              label="Creatina"
+              value={`${creatineG} g`}
+              hint={creatine ? 'Tomada' : 'Marcar'}
+              pct={creatine ? 1 : 0}
+              pressed={creatine}
+              onClick={async () => {
+                await patchDaily(today, { creatine: !creatine });
+                if (!creatine) toast('Creatina registrada');
+              }}
+            />
+          )}
         </div>
       </section>
 
@@ -283,7 +306,16 @@ function Tap({
 /** Qué decir arriba cuando no hay recomendación del coach (fuera del ciclo o sin sesiones). */
 function fallbackHeadline(
   plan: DayPlan,
-  o: { c1Day?: string; daysToC2?: number; kickHint?: string; waterBonus: number; sport: string },
+  o: {
+    c1Day?: string;
+    daysToC2?: number;
+    kickHint?: string;
+    waterBonus: number;
+    sport: string;
+    planName: string;
+    cycle: boolean;
+    creatine: boolean;
+  },
 ): DayHeadline {
   if (o.c1Day)
     return {
@@ -311,11 +343,15 @@ function fallbackHeadline(
           : 'Día de descanso',
         line: plan.kickboxingFrom
           ? `${o.sport} desde el ${formatDateLong(plan.kickboxingFrom)}.`
-          : 'Camina 20-40 min, come tu proteína y toma la creatina.',
+          : o.creatine
+            ? 'Camina 20-40 min, come tu proteína y toma la creatina.'
+            : 'Camina 20-40 min y duerme bien: hoy tu cuerpo se recupera.',
       };
     case 'preseason':
       return {
-        title: `Faltan ${plan.daysUntil} días para el Ciclo 2`,
+        title: o.cycle
+          ? `${plan.daysUntil === 1 ? 'Falta 1 día' : `Faltan ${plan.daysUntil} días`} para el Ciclo 2`
+          : `${o.planName[0].toUpperCase()}${o.planName.slice(1)} empieza ${plan.daysUntil === 1 ? 'mañana' : `en ${plan.daysUntil} días`}`,
         line: 'Entrena sin equipo donde estés o empieza esta semana con un entreno.',
       };
     case 'paused':
@@ -325,8 +361,10 @@ function fallbackHeadline(
       };
     case 'finished':
       return {
-        title: 'Ciclo terminado',
-        line: 'Una semana suave (gimnasio 2 días al 60 %) y arranca el ciclo 3 con tus nuevos singles.',
+        title: o.cycle ? 'Ciclo terminado' : '¡Terminaste tu bloque!',
+        line: o.cycle
+          ? 'Una semana suave (gimnasio 2 días al 60 %) y arranca el ciclo 3 con tus nuevos singles.'
+          : 'Descansa unos días si lo necesitas y crea tu siguiente rutina.',
       };
     default:
       return { title: 'Hoy toca gimnasio' };

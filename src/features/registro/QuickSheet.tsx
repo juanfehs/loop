@@ -1,7 +1,15 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useBottleMl, useCreatineG, useProgram, useShowKcal, useSport, useToday } from '../../app/context';
+import {
+  useBottleMl,
+  useCreatineG,
+  useProgram,
+  useShowKcal,
+  useSport,
+  useTakesCreatine,
+  useToday,
+} from '../../app/context';
 import { useDay, useEnergy, useTargets } from '../../app/hooks';
 import { db, type Checkin, type DailyLog, type Food, type FoodEntry } from '../../data/db';
 import {
@@ -67,6 +75,7 @@ export function QuickSheet({
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
   const [foodText, setFoodText] = useState('');
+  const takesCreatine = useTakesCreatine();
   const sport = useSport();
   const nav = useNavigate();
   const today = useToday();
@@ -102,7 +111,9 @@ export function QuickSheet({
       )}
       {!kind && (
         <div className="mt-3 grid grid-cols-3 gap-1">
-          {MENU.filter((m) => m.k !== 'kickboxing' || sport.on).map((m) => (
+          {MENU.filter(
+            (m) => (m.k !== 'kickboxing' || sport.on) && (m.k !== 'creatina' || takesCreatine),
+          ).map((m) => (
             <button
               key={m.k}
               className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"

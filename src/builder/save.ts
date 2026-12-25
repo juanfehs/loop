@@ -1,29 +1,43 @@
-import { db, defaultSettings } from '../data/db';
-import { patchSettings } from '../data/repo';
+import { startBlock } from '../data/block';
+import { db, defaultSettings, type Settings } from '../data/db';
+import type { Program } from '../data/programSchema';
 import { saveUserFile } from '../data/userProgram';
 import type { Answers } from './answers';
 import type { BuildResult } from './build';
 
-/**
- * Saves a built routine as the person's program. `saveUserFile` takes a safety copy first when a
- * program was already there. The week plan comes from the routine, so a week saved by hand for the
- * old program is cleared.
- */
-export async function saveBuiltRoutine(r: BuildResult, a: Answers, firstTime: boolean) {
+/** Answers that are settings of the person, not part of the routine. */
+export interface About {
+  name?: string;
+  creatine: boolean;
+}
+
+function settingsOf(r: BuildResult, a: Answers, about: About): Partial<Settings> {
+  return {
+    startDate: r.program.meta.defaultStartDate,
+    sportName: a.sport?.name.trim() ?? '',
+    noCreatine: !about.creatine || undefined,
+    ...(about.name?.trim() ? { name: about.name.trim() } : {}),
+    ...(a.weightKg ? { targetWeightKg: a.weightKg } : {}),
+  };
+}
+
+/** First routine, on the welcome screen. */
+export async function saveFirstRoutine(r: BuildResult, a: Answers, about: About) {
   await saveUserFile('program', r.program, 'creador');
-  const start = r.program.meta.defaultStartDate;
-  const sportName = a.sport?.name.trim() ?? '';
-  if (firstTime) {
-    const s = defaultSettings(start);
-    s.onboarded = true;
-    s.sportName = sportName;
-    await db.settings.put(s);
-    try {
-      await navigator.storage?.persist?.();
-    } catch {
-      /* not supported */
-    }
-  } else {
-    await patchSettings({ schedule: undefined, startDate: start, sportName });
+  await db.settings.put({
+    ...defaultSettings(r.program.meta.defaultStartDate),
+    onboarded: true,
+    ...settingsOf(r, a, about),
+  });
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    /* not supported */
   }
+}
+
+/** Another routine for someone who already uses Loop: what they trained is filed, never deleted. */
+export async function saveNextRoutine(r: BuildResult, a: Answers, about: About, current: Program) {
+  const { targetWeightKg: _, ...patch } = settingsOf(r, a, about);
+  await startBlock(r.program, current, patch);
 }

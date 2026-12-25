@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useBottleMl, useCreatineG, useProgram, useShowKcal, useSport } from '../../app/context';
+import {
+  useBottleMl,
+  useCreatineG,
+  useProgram,
+  useShowKcal,
+  useSport,
+  useTakesCreatine,
+} from '../../app/context';
 import { useDay, useEnergy, useTargets, useTrend } from '../../app/hooks';
 import { addWater, patchDaily, undoWater } from '../../data/repo';
 import { fmtKg, type DayKey } from '../../domain/dates';
@@ -26,6 +33,7 @@ export function DaySheet({
   const trend = useTrend(today);
   const bottleMl = useBottleMl();
   const creatineG = useCreatineG();
+  const takesCreatine = useTakesCreatine();
   const showKcal = useShowKcal();
   const energyModel = useEnergy(today);
   const energy = showKcal ? energyModel : undefined;
@@ -65,32 +73,34 @@ export function DaySheet({
               </button>
             }
           />
-          <DayRow
-            label="Creatina"
-            value={creatine ? `${creatineG} g` : 'Pendiente'}
-            aria={`Creatina: ${creatine ? 'tomada' : 'pendiente'}`}
-            onOpen={() => onQuick('creatina')}
-            openLabel="Registrar creatina"
-            action={
-              <button
-                className="chip shrink-0"
-                aria-pressed={creatine}
-                aria-label="Marcar creatina tomada"
-                onClick={async () => {
-                  await patchDaily(today, { creatine: !creatine });
-                  if (!creatine) toast('Creatina registrada');
-                }}
-              >
-                <Icon name="check" size={18} />
-              </button>
-            }
-          />
+          {takesCreatine && (
+            <DayRow
+              label="Creatina"
+              value={creatine ? `${creatineG} g` : 'Pendiente'}
+              aria={`Creatina: ${creatine ? 'tomada' : 'pendiente'}`}
+              onOpen={() => onQuick('creatina')}
+              openLabel="Registrar creatina"
+              action={
+                <button
+                  className="chip shrink-0"
+                  aria-pressed={creatine}
+                  aria-label="Marcar creatina tomada"
+                  onClick={async () => {
+                    await patchDaily(today, { creatine: !creatine });
+                    if (!creatine) toast('Creatina registrada');
+                  }}
+                >
+                  <Icon name="check" size={18} />
+                </button>
+              }
+            />
+          )}
           <DayRow
             label="Proteína"
             value={`${day.entries.some((e) => e.estimated) ? '≈ ' : ''}${Math.round(day.protein)}`}
-            of={`/ ${targets.protein[0]} g`}
-            pct={day.protein / targets.protein[0]}
-            aria={`Proteína: ${Math.round(day.protein)} / ${targets.protein[0]} g`}
+            of={targets.protein ? `/ ${targets.protein[0]} g` : 'g'}
+            pct={targets.protein ? day.protein / targets.protein[0] : 0}
+            aria={`Proteína: ${Math.round(day.protein)}${targets.protein ? ` / ${targets.protein[0]}` : ''} g`}
             onOpen={() => onQuick('comida')}
             openLabel="Registrar comida"
           />
@@ -142,11 +152,18 @@ export function DaySheet({
               {sport.on && ` + ${program.targets.waterLKickboxingBonus} L en día de ${sport.lower}`}, con tope
               de {program.targets.waterLMax} L.
             </p>
-            <p>
-              <b>Proteína:</b> {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g por kg
-              de tu peso de tendencia ({fmtKg(trend.current)} kg) = {targets.protein[0]}-{targets.protein[1]}{' '}
-              g. La barra se llena con el mínimo.
-            </p>
+            {targets.protein ? (
+              <p>
+                <b>Proteína:</b> {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g por
+                kg de tu peso de tendencia ({fmtKg(trend.current)} kg) = {targets.protein[0]}-
+                {targets.protein[1]} g. La barra se llena con el mínimo.
+              </p>
+            ) : (
+              <p>
+                <b>Proteína:</b> anota tu peso una vez y Loop calcula tu meta. Si prefieres no pesarte, no
+                hace falta: solo verás lo que comiste.
+              </p>
+            )}
             {energy && (
               <p>
                 <b>Calorías:</b>{' '}

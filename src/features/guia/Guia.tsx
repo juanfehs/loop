@@ -24,6 +24,30 @@ export const CHAPTERS = Object.entries(files)
   })
   .sort((a, b) => (a.order < b.order ? -1 : 1));
 
+/** Lo que sirve a cualquiera. El resto cuenta el programa de ejemplo y no describe una rutina hecha en Loop. */
+const FOR_BUILT = ['tu-rutina', 'sin-equipo', 'ciencia', 'fuentes', 'instalar', 'atajos', 'respaldo'];
+export const chaptersFor = (p: Program) =>
+  CHAPTERS.filter((c) => (p.builder ? FOR_BUILT.includes(c.slug) : c.slug !== 'tu-rutina'));
+
+/** Quita de los capítulos compartidos lo que habla del programa de ejemplo. */
+function forBuilt(text: string) {
+  return text
+    .split('\n')
+    .filter((l) => !/^- \*\*(Tu plan|Energía|Músculos con poco volumen en el plan)\*\*/.test(l))
+    .filter((l) => !l.startsWith('> - Tu ciclo 2 '))
+    .join('\n')
+    .replace(/> \*\*Fin del Macrociclo 2\*\*[\s\S]*$/, '')
+    .replace(', qué hace tu plan y qué hace la app', ' y qué hace la app')
+    .replaceAll('del ciclo 2', 'de tu rutina')
+    .replaceAll('El ciclo 2', 'Tu rutina')
+    .replace(' (el ciclo 1 reconstruido del plan)', '')
+    .replaceAll('kickboxing', 'tu otro deporte')
+    .replace(
+      'con las 48 sesiones y las clases de tu otro deporte',
+      'con tus sesiones y las de tu otro deporte',
+    );
+}
+
 const kg = (n: number) => `~${Number(n.toFixed(1))} kg`;
 
 /** Perfil escrito a partir del programa de la persona (nada personal vive en el texto de la Guía). */
@@ -82,7 +106,7 @@ function weightTable(p: Program, s: Settings | undefined) {
 }
 
 export function chapterText(text: string, p: Program, s: Settings | undefined) {
-  return text
+  return (p.builder ? forBuilt(text) : text)
     .replace('{{perfil}}', () => profileMarkdown(p, s))
     .replace('{{tablaPeso}}', () => weightTable(p, s))
     .replaceAll('{{pesoInicio}}', kg(p.athlete.startWeightKg))
@@ -109,9 +133,12 @@ export default function Guia() {
 }
 
 function GuiaIndex() {
+  const program = useProgram();
   return (
     <Page title="Guía">
-      <p className="mb-4 text-sm text-muted">El manual de tu programa, disponible sin internet.</p>
+      <p className="mb-4 text-sm text-muted">
+        {program.builder ? 'Cómo usar tu rutina' : 'El manual de tu programa'}, disponible sin internet.
+      </p>
       <Link to="ejercicios" className="card mb-4 flex items-center justify-between p-4">
         <span>
           <b className="block">Biblioteca de ejercicios</b>
@@ -120,7 +147,7 @@ function GuiaIndex() {
         <Icon name="next" />
       </Link>
       <ol className="group-list">
-        {CHAPTERS.map((c, i) => (
+        {chaptersFor(program).map((c, i) => (
           <li key={c.slug}>
             <Link
               to={c.slug}
@@ -147,16 +174,17 @@ function Chapter() {
   const nav = useNavigate();
   const program = useProgram();
   const settings = useSettings();
-  const idx = CHAPTERS.findIndex((c) => c.slug === slug);
-  const c = CHAPTERS[idx];
+  const chapters = chaptersFor(program);
+  const idx = chapters.findIndex((c) => c.slug === slug);
+  const c = chapters[idx];
   if (!c)
     return (
       <Page title="Guía" back={() => nav('/guia')}>
         <Empty>Capítulo no encontrado.</Empty>
       </Page>
     );
-  const prev = CHAPTERS[idx - 1];
-  const next = CHAPTERS[idx + 1];
+  const prev = chapters[idx - 1];
+  const next = chapters[idx + 1];
   return (
     <Page title="Guía" back={() => nav('/guia')}>
       <Markdown source={chapterText(c.text, program, settings)} />
@@ -244,7 +272,8 @@ function ExerciseDetail() {
     const out: { week: number; day: string; raw: string }[] = [];
     for (const w of program.weeks)
       for (const d of dayIdsOf(program))
-        for (const r of w.days[d] ?? []) if (r.exerciseId === e.id) out.push({ week: w.week, day: d, raw: r.raw });
+        for (const r of w.days[d] ?? [])
+          if (r.exerciseId === e.id) out.push({ week: w.week, day: d, raw: r.raw });
     return out;
   }, [e, program]);
   if (!e)

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useOwnProgram, useProgram, useToday } from '../../app/context';
 import { CrearRutina } from '../crear/Crear';
-import { saveBuiltRoutine } from '../../builder/save';
+import { saveFirstRoutine } from '../../builder/save';
 import { db, defaultSettings } from '../../data/db';
 import { importAll, parseExport } from '../../data/dataio';
 import { BASE_LIFTS, personalize, readOwnFile, saveUserFile, type Mark } from '../../data/userProgram';
@@ -30,8 +30,8 @@ export function Onboarding() {
       <CrearRutina
         today={today}
         onCancel={() => setMode('inicio')}
-        onSave={async (r, a) => {
-          await saveBuiltRoutine(r, a, true);
+        onSave={async (r, a, about) => {
+          await saveFirstRoutine(r, a, about);
           toast('Tu rutina está lista');
         }}
       />

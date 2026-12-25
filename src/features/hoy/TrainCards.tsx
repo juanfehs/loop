@@ -1,3 +1,4 @@
+import { usePlanName } from '../../app/planName';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -285,7 +286,9 @@ export function GymCard({
           </li>
         ))}
         {all.length > shown.length && (
-          <li className="text-sm text-muted">y {all.length - shown.length} ejercicios más</li>
+          <li className="text-sm text-muted">
+            y {all.length - shown.length} {all.length - shown.length === 1 ? 'ejercicio' : 'ejercicios'} más
+          </li>
         )}
       </ul>
     </section>
@@ -318,16 +321,17 @@ export function StartCycle2Sheet({
 }) {
   const settings = useSettings();
   const program = useProgram();
+  const plan = usePlanName();
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   const monday = mondayOf(today);
   const end = addDays(monday, program.meta.weeks * 7 - 1);
   return (
-    <Sheet open={!!slot} onClose={onClose} title="Empieza el Ciclo 2">
+    <Sheet open={!!slot} onClose={onClose} title={`Empieza ${plan.the}`}>
       {slot && settings && (
         <div className="space-y-4 text-sm">
           <p>
-            Para entrenar con el programa, el Ciclo 2 arranca esta semana: la <b>semana 1</b> cuenta desde el{' '}
+            Para entrenar hoy, {plan.the} arranca esta semana: la <b>semana 1</b> cuenta desde el{' '}
             <b>{formatDateLong(monday)}</b> (en vez del {formatDateLong(settings.startDate)}) y las{' '}
             {program.meta.weeks} semanas terminan el {formatDateLong(end)}.
           </p>
@@ -343,7 +347,7 @@ export function StartCycle2Sheet({
               try {
                 // Guarda la fecha anterior: si borras este entreno sin haberlo hecho, se puede volver.
                 await patchSettings({ startDate: monday, prevStartDate: settings.startDate });
-                toast('Ciclo 2 en marcha: semana 1');
+                toast(`${plan.name} en marcha: semana 1`);
                 onClose();
                 nav(`/entreno/hacer/${slot.week}/${slot.day}`);
               } finally {
@@ -365,6 +369,7 @@ export function StartCycle2Sheet({
  */
 export function PreCycleTrainCard({ today }: { today: DayKey }) {
   const slots = usePreCycleSlots(today);
+  const plan = usePlanName();
   const [chosen, setChosen] = useState<WeekSlot | null>(null);
   if (slots.length === 0) return null;
   return (
@@ -374,8 +379,8 @@ export function PreCycleTrainCard({ today }: { today: DayKey }) {
         today={today}
         head={
           <div>
-            <p className="eyebrow">Ciclo 2 · Semana 1</p>
-            <p className="text-sm text-muted">Al empezar una sesión, el Ciclo 2 arranca esta semana.</p>
+            <p className="eyebrow">{plan.name} · Semana 1</p>
+            <p className="text-sm text-muted">Al empezar una sesión, {plan.the} arranca esta semana.</p>
           </div>
         }
         planNote="En el orden y los días que puedas"

@@ -344,6 +344,7 @@ export function buildCycle1Program(h: History, c2: Program): Program {
   };
   return {
     ...c2,
+    builder: undefined,
     meta: { ...c2.meta, title: h.cycle.title, weeks: h.cycle.weeks, defaultStartDate: h.cycle.startDate },
     baselinePRs: [],
     goals: [],

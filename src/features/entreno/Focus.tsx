@@ -1,3 +1,5 @@
+import { useProgram } from '../../app/context';
+import { onBar } from '../../builder/routine';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -653,7 +655,9 @@ function MoreSheet({
   barKg: number;
   onPick: (a: MoreAction) => void;
 }) {
-  const plates = row.load.type === 'kg' || row.load.type === 'test';
+  const program = useProgram();
+  const plates =
+    row.load.type === 'kg' || row.load.type === 'test' || (row.load.type === 'auto' && onBar(program, ex));
   const cls = 'flex min-h-[56px] w-full items-center gap-3 text-left text-[17px]';
   const item = (icon: string, label: string, a: MoreAction) => (
     <li>
@@ -664,7 +668,7 @@ function MoreSheet({
   );
   return (
     <Sheet open={open} onClose={onClose} title={ex.name}>
-      {plates && row.exercise.main && (planned.kg ?? 0) > 20 && (
+      {plates && onBar(program, ex) && (planned.kg ?? 0) > 20 && (
         <div className="mb-2">
           <Ramp topKg={planned.kg!} barKg={barKg} steps={rampSteps} />
         </div>

@@ -20,7 +20,7 @@ export async function prCardBlob(opts: {
   const font = (w: number, s: number) => `${w} ${s}px "Inter Variable", system-ui, sans-serif`;
   g.fillStyle = '#94A3B8';
   g.font = font(600, 40);
-  g.fillText('LOOP · MACROCICLO 2', 80, 120);
+  g.fillText('LOOP', 80, 120);
   g.fillStyle = '#E8ECF3';
   g.font = font(800, 96);
   g.fillText('Nuevo récord', 80, 230);

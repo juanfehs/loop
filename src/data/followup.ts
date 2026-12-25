@@ -1,4 +1,5 @@
 import { outcomeOf, pausedRaises, type FollowSet, type Outcome } from '../domain/followup';
+import { ofBlock } from './block';
 import { db, type Session, type SetLog, type Suggestion } from './db';
 import { C2, cycleOf, isReal } from './sources';
 
@@ -25,7 +26,7 @@ export async function followUps(): Promise<{ list: FollowUp[]; paused: Map<strin
   ]);
   const real = followSets(sets, sessions);
   return {
-    list: all
+    list: ofBlock(all, settings)
       .filter((s) => s.exerciseId && s.status !== 'pendiente')
       .sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0))
       .map((s) => ({ s, outcome: outcomeOf(s, real) })),
