@@ -79,6 +79,8 @@ export function TrendPlot({
     return pts.reduce((a, b) => (Math.abs(x(b.i) - at) < Math.abs(x(a.i) - at) ? b : a)).i;
   };
   const showDots = pts.length <= 12;
+  // Con otros datos la línea se traza de nuevo; al elegir un punto o girar el teléfono, no.
+  const drawKey = `${name}-${slots.length}-${slots[0].from}`;
   return (
     <div ref={ref} className="w-full">
       <svg
@@ -126,23 +128,29 @@ export function TrendPlot({
           </g>
         ))}
         {kind === 'bar' ? (
-          pts.map(({ i, v }) => {
-            const top = Math.min(y(v), H - 2);
-            const r = Math.min(4, barW / 2, H - top);
-            const l = x(i) - barW / 2;
-            return (
-              <path
-                key={i}
-                d={`M${l} ${H}V${top + r}q0 ${-r} ${r} ${-r}h${barW - 2 * r}q${r} 0 ${r} ${r}V${H}Z`}
-                fill={`url(#${gid}b)`}
-                opacity={selected === null || selected === i ? 1 : 0.35}
-              />
-            );
-          })
+          <g key={drawKey}>
+            {pts.map(({ i, v }) => {
+              const top = Math.min(y(v), H - 2);
+              const r = Math.min(4, barW / 2, H - top);
+              const l = x(i) - barW / 2;
+              return (
+                <path
+                  key={i}
+                  className="grow"
+                  style={{ ['--i' as string]: i }}
+                  d={`M${l} ${H}V${top + r}q0 ${-r} ${r} ${-r}h${barW - 2 * r}q${r} 0 ${r} ${r}V${H}Z`}
+                  fill={`url(#${gid}b)`}
+                  opacity={selected === null || selected === i ? 1 : 0.35}
+                />
+              );
+            })}
+          </g>
         ) : (
-          <>
-            {pts.length > 1 && <path d={area} fill={`url(#${gid})`} />}
+          <g key={drawKey}>
+            {pts.length > 1 && <path d={area} fill={`url(#${gid})`} className="draw-fill" />}
             <path
+              className="draw"
+              pathLength={1}
               d={line}
               fill="none"
               stroke="rgb(var(--c-data))"
@@ -164,9 +172,19 @@ export function TrendPlot({
                   fill="rgb(var(--c-data))"
                   stroke="var(--card)"
                   strokeWidth={2}
+                  className="draw-dot"
                 />
               ))}
-          </>
+            {pts.length > 1 && (
+              <circle
+                className="ping"
+                cx={x(pts[pts.length - 1].i)}
+                cy={y(pts[pts.length - 1].v)}
+                r={5}
+                fill="rgb(var(--c-data))"
+              />
+            )}
+          </g>
         )}
         {slots.map((s, i) => {
           const t = axisName(s, i);

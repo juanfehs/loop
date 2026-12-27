@@ -45,6 +45,11 @@ export interface MuscleStats {
   thisWeek: number;
   /** Promedio de las últimas 4 semanas completas (sin la actual). */
   avg4: number;
+  /**
+   * Lo mismo, sin contar las semanas de antes de tu primera serie: quien empezó hace dos semanas no
+   * tiene dos semanas en cero. `weeks` dice cuántas entran (0 si aún no hay una completa).
+   */
+  usual: { weeks: number; avg: number; direct: number; indirect: number; freq: number };
   direct4: number;
   indirect4: number;
   /** Días por semana con trabajo directo (promedio de las 4 completas). */
@@ -80,6 +85,9 @@ export function muscleStats(
   const inWin = sets.filter((s) => s.date >= from && s.date <= today && effective(s));
   const weekIdx = (d: DayKey) => mondays.indexOf(mondayOf(d));
   const complete4 = mondays.slice(-5, -1);
+  // Desde la primera serie de cualquier músculo: si no entrenaste uno, eso sí es un cero.
+  const start = sets.reduce<DayKey | null>((a, s) => (a === null || s.date < a ? s.date : a), null);
+  const seen = start === null ? 0 : complete4.filter((m) => m >= mondayOf(start)).length;
 
   return MUSCLES.map((muscle) => {
     const weekly = Array<number>(weeks).fill(0);
@@ -122,15 +130,25 @@ export function muscleStats(
     });
     exList.sort((a, b) => b.sets - a.sets);
     const round = (x: number) => Math.round(x * 10) / 10;
+    const sum4 = complete4.reduce((a, m) => a + weekly[mondays.indexOf(m)], 0);
+    const days4 = complete4.reduce((a, m) => a + (directDays.get(m)?.size ?? 0), 0);
+    const per = (x: number) => (seen ? round(x / seen) : 0);
     return {
       muscle,
       weekly: weekly.map(round),
       mondays,
       thisWeek: round(weekly[weeks - 1]),
-      avg4: round(complete4.reduce((a, m) => a + weekly[mondays.indexOf(m)], 0) / 4),
+      avg4: round(sum4 / 4),
+      usual: {
+        weeks: seen,
+        avg: per(sum4),
+        direct: per(direct4),
+        indirect: per(indirect4),
+        freq: per(days4),
+      },
       direct4: round(direct4 / 4),
       indirect4: round(indirect4 / 4),
-      freq4: round(complete4.reduce((a, m) => a + (directDays.get(m)?.size ?? 0), 0) / 4),
+      freq4: round(days4 / 4),
       rirAvg: rirN ? round(rirSum / rirN) : null,
       rirN,
       lastDate,
@@ -152,12 +170,27 @@ export function setBand(v: number): 0 | 1 | 2 | 3 | 4 {
 /** Lectura honesta de un promedio semanal frente a la evidencia (10-20 series fraccionales). */
 export function volumeVerdict(avg: number, programRange: [number, number]): string {
   if (avg <= 0) return 'Sin series efectivas en las últimas 4 semanas.';
+  // Lo que pide tu programa va primero: en uno suave o de principiante, 6 series pueden ser las justas.
+  if (avg >= programRange[0] && avg <= programRange[1])
+    return `Dentro de lo que pide tu programa (${programRange[0]}-${programRange[1]}).`;
   if (avg < 5) return 'Pocas series: el estímulo para crecer es bajo.';
   if (avg < 10) return 'Por debajo de 10 series: hay margen para más volumen si recuperas bien.';
-  if (avg <= programRange[1])
-    return `Dentro de lo que pide tu programa (${programRange[0]}-${programRange[1]}).`;
-  if (avg <= 20) return 'En el rango alto recomendado (10-20); vigila la recuperación.';
+  if (avg <= 20) return 'Dentro de la referencia de 10 a 20 series; vigila la recuperación.';
   return 'Más de 20 series: puede seguir sumando, con rendimientos decrecientes y más fatiga.';
+}
+
+/** Series planeadas por semana, directas y de apoyo, de cada músculo (mín-máx entre semanas). */
+export function plannedRange(
+  weeks: { days: Record<string, { exerciseId: string; sets: number }[]> }[],
+  exercises: Record<string, Exercise>,
+  muscle: string,
+): [number, number] {
+  const per = weeks.map((w) =>
+    Object.values(w.days)
+      .flat()
+      .reduce((a, r) => a + (exercises[r.exerciseId]?.muscles?.[muscle] ?? 0) * r.sets, 0),
+  );
+  return per.length ? [Math.min(...per), Math.max(...per)] : [0, 0];
 }
 
 /** Series directas planeadas por semana en el programa para un músculo (mín-máx entre semanas). */

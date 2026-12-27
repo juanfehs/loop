@@ -32,6 +32,7 @@ function lookOf(e: Engine, p: Pick<BodyMapProps, 'levels' | 'palette' | 'selecte
     focus: e.groups.map((g) => (!p.selected ? 1 : g === p.selected ? 2 : 0)),
     skin: v('--body-skin'),
     rim: v('--body-rim'),
+    glow: v('--c-data'),
     dark: document.documentElement.classList.contains('dark') ? 1 : 0,
   };
 }
@@ -152,11 +153,14 @@ export function BodyStage({
   selected,
   onSelect,
   onHover,
+  sweepKey,
   ...p
 }: Omit<BodyMapProps, 'only' | 'onSelect'> & {
   onSelect: (muscle: string | null) => void;
   /** El músculo bajo el dedo, antes de soltar. */
   onHover?: (muscle: string | null) => void;
+  /** Al cambiar, la luz recorre el cuerpo otra vez. */
+  sweepKey?: string;
 }) {
   const engine = useEngine();
   const theme = useTheme();
@@ -170,10 +174,18 @@ export function BodyStage({
   const drag = useRef<{ x: number; y: number; moved: boolean; hit: string | null }>();
   const { levels, palette } = p;
   const shown = hover ?? selected ?? null;
-  const { canvas, stage } = useCanvas(
-    engine,
-    (c, e) => new Stage(c, e, lookOf(e, { levels, palette, selected }), { ...HOME, yaw: HOME.yaw - 1.1 }),
-  );
+  const { canvas, stage } = useCanvas(engine, (c, e) => {
+    const s = new Stage(c, e, lookOf(e, { levels, palette, selected }), { ...HOME, yaw: HOME.yaw - 1.1 });
+    s.sweep();
+    return s;
+  });
+  // Al cambiar lo que mide el mapa, la luz vuelve a pasar: se nota que son otros datos.
+  const measure = useRef(sweepKey);
+  useEffect(() => {
+    if (measure.current === sweepKey) return;
+    measure.current = sweepKey;
+    stage.current?.sweep();
+  }, [stage, sweepKey]);
 
   const key = JSON.stringify(levels);
   useEffect(() => {

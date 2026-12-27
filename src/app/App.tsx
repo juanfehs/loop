@@ -11,6 +11,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { applyTheme, ProgramProvider, useProgram, useSettings } from './context';
+import { slideThumbs } from '../ui/motion';
 import { Icon, Toaster } from '../ui/ui';
 import { UpdatePrompt } from './UpdatePrompt';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -60,6 +61,7 @@ function Shell() {
   useEffect(() => {
     applyTheme(settings?.theme);
   }, [settings?.theme]);
+  useEffect(() => slideThumbs(), []);
   // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
   useEffect(() => {
     window.scrollTo(0, 0);

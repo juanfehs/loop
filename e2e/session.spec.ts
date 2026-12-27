@@ -264,7 +264,10 @@ test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page })
     .getByRole('region', { name: 'Por músculo' })
     .getByRole('button', { name: /^Bíceps/ })
     .click();
-  await expect(page.getByRole('dialog', { name: 'Bíceps' }).getByText('Frecuencia')).toBeVisible();
+  // Sin series todavía, la ficha lo dice en vez de llenarse de ceros.
+  await expect(
+    page.getByRole('dialog', { name: 'Bíceps' }).getByText('Sin series en 8 semanas'),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await page
     .getByRole('region', { name: 'Por músculo' })

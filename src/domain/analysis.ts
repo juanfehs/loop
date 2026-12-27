@@ -577,6 +577,14 @@ export function analyzeMuscles(i: AnalysisInput, gaps: Gap[], recoveryOk: boolea
   const avg = new Map(
     stats.map((m) => [m.muscle, r1(m.weekly.slice(-1 - k, -1).reduce((a, b) => a + b, 0) / k)]),
   );
+  // Unas vacaciones no son "todos los músculos por debajo": sin nada que mirar, no hay hallazgo.
+  if (![...avg.values()].some((v) => v > 0)) {
+    gaps.push({
+      area: 'musculos',
+      text: `Músculos: no hay series registradas en ${k === 1 ? 'la última semana completa' : `las últimas ${k} semanas completas`}.`,
+    });
+    return [];
+  }
   const conf: Confidence = k >= 3 ? 'media' : 'baja';
   const out: Finding[] = [];
   const min = Math.min(10, i.built?.sets ?? 10);

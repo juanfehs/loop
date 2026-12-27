@@ -69,7 +69,43 @@ describe('muscleStats', () => {
   });
 });
 
+describe('promedio de quien empieza', () => {
+  it('no divide entre semanas en que aún no entrenabas', () => {
+    const start = [
+      ...sets('2026-11-23', 'curl', 6),
+      ...sets('2026-11-30', 'curl', 8),
+      ...sets('2026-11-30', 'row', 4),
+    ];
+    const bi = muscleStats(start, EX, TODAY).find((m) => m.muscle === 'biceps')!;
+    // Dos semanas completas: 6 y 8 + 4 × 0.5.
+    expect(bi.usual).toMatchObject({ weeks: 2, avg: 8, direct: 7, indirect: 1, freq: 1 });
+    expect(bi.avg4).toBe(4);
+  });
+
+  it('solo con la semana en curso no hay promedio; sin nada, tampoco', () => {
+    expect(muscleStats(sets(TODAY, 'curl', 3), EX, TODAY)[0].usual.weeks).toBe(0);
+    expect(muscleStats([], EX, TODAY)[0].usual).toEqual({
+      weeks: 0,
+      avg: 0,
+      direct: 0,
+      indirect: 0,
+      freq: 0,
+    });
+  });
+
+  it('una pausa sí cuenta como semanas en cero', () => {
+    const old = muscleStats([...sets('2026-10-19', 'curl', 9), ...sets('2026-11-30', 'curl', 8)], EX, TODAY);
+    expect(old.find((m) => m.muscle === 'biceps')!.usual).toMatchObject({ weeks: 4, avg: 2 });
+  });
+});
+
 describe('bandas y lectura', () => {
+  it('lo que pide el programa va antes que la referencia general', () => {
+    expect(volumeVerdict(7, [6, 8])).toMatch(/tu programa \(6-8\)/);
+    expect(volumeVerdict(12, [6, 8])).toMatch(/referencia/);
+    expect(volumeVerdict(3, [6, 8])).toMatch(/Pocas/);
+  });
+
   it('setBand', () => {
     expect([0, 0.5, 4.9, 5, 9.9, 10, 19.9, 20].map(setBand)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
   });

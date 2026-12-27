@@ -4,11 +4,14 @@ export function Sparkline({
   label,
   width = 104,
   height = 30,
+  i = 0,
 }: {
   values: (number | null)[];
   label: string;
   width?: number;
   height?: number;
+  /** Su lugar en una lista: se traza después que las de arriba. */
+  i?: number;
 }) {
   const nums = values.filter((v): v is number => v !== null);
   if (nums.length < 2) return <span style={{ width, height }} className="inline-block" aria-hidden />;
@@ -39,6 +42,7 @@ export function Sparkline({
       role="img"
       aria-label={label}
       className="shrink-0"
+      style={{ ['--i' as string]: i }}
     >
       {segs.map((p, k) =>
         p.includes(' ') ? (
@@ -50,12 +54,14 @@ export function Sparkline({
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
+            pathLength={1}
+            className="draw"
           />
         ) : (
           <circle key={k} cx={p.split(',')[0]} cy={p.split(',')[1]} r={1.5} fill="rgb(var(--c-data))" />
         ),
       )}
-      <circle cx={x(lastI)} cy={y(values[lastI]!)} r={3} fill="rgb(var(--c-data))" />
+      <circle cx={x(lastI)} cy={y(values[lastI]!)} r={3} fill="rgb(var(--c-data))" className="draw-dot" />
     </svg>
   );
 }

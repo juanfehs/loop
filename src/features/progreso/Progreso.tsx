@@ -61,6 +61,7 @@ import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
+import { Ejercicios, ExerciseGlance, ExerciseSheet } from './Ejercicios';
 import { MuscleGlance, Musculos, RangeBar } from './Musculos';
 import { TrendCard, TrendPlot } from '../../ui/Trend';
 import { trendSummary } from '../../domain/trend';
@@ -69,8 +70,9 @@ import { outText, toneOf } from '../analisis/Monitor';
 import { sleepRegularity, sleepShortfall } from '../../domain/sleep';
 import { Empty, Icon, Info, MiniRing, Page, Section } from '../../ui/ui';
 
-type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
+type Tab = 'ejercicios' | 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
 const TABS: [Tab, string][] = [
+  ['ejercicios', 'Ejercicios'],
   ['musculos', 'Músculos'],
   ['fuerza', 'Fuerza'],
   ['cuerpo', 'Cuerpo'],
@@ -88,12 +90,13 @@ export default function Progreso() {
 
 const MORE: { to: string; icon: string; label: string }[] = [
   { to: '/analisis', icon: 'search', label: 'Análisis' },
+  { to: '/progreso?tab=ejercicios', icon: 'weights', label: 'Ejercicios' },
   { to: '/progreso?tab=musculos', icon: 'body', label: 'Músculos' },
   { to: '/progreso?tab=fuerza', icon: 'trend', label: 'Fuerza y récords' },
   { to: '/progreso?tab=cuerpo', icon: 'scale', label: 'Cuerpo' },
   { to: '/progreso?tab=nutricion', icon: 'food', label: 'Nutrición' },
   { to: '/progreso?tab=recuperacion', icon: 'moon', label: 'Recuperación' },
-  { to: '/progreso?tab=volumen', icon: 'weights', label: 'Volumen' },
+  { to: '/progreso?tab=volumen', icon: 'chart', label: 'Volumen' },
   { to: '/revision', icon: 'calendar', label: 'Revisión de la semana' },
   { to: '/fotos', icon: 'camera', label: 'Fotos' },
   { to: '/reloj', icon: 'timer', label: 'Reloj' },
@@ -107,14 +110,6 @@ function Overview() {
   const res = useAnalysis();
   const analysis = res?.analysis;
   const finding = analysis?.counts.sets ? analysis.top[0] : undefined;
-  // El básico con más entrenos reales: el que mejor cuenta tu historia.
-  const lift = useMemo(() => {
-    if (!data) return null;
-    const real = data.allSets.filter((s) => isReal(s));
-    return keyLifts(program)
-      .map((e) => ({ id: e.id, name: e.name, pts: e1rmSeries(program, real, e.id) }))
-      .sort((a, b) => b.pts.length - a.pts.length)[0];
-  }, [data, program]);
   const m = useMemo(() => {
     if (!data) return null;
     const entries = loadEntries(data);
@@ -190,27 +185,8 @@ function Overview() {
           </Link>
         )}
         {res && res.monitor.length > 0 && <MonitorGlance rows={res.monitor} />}
+        {data && <ExerciseGlance allSets={data.allSets} />}
         {data && <MuscleGlance data={data} />}
-        {lift && lift.pts.length >= 2 ? (
-          <TrendCard
-            title={`${lift.name}, 1RM estimado`}
-            unit="kg"
-            points={lift.pts}
-            today={today}
-            kind="line"
-            mode="ultimo"
-            good="sube"
-            ranges={['mes', 'semestre']}
-            initial="semestre"
-            empty=""
-          />
-        ) : (
-          data && (
-            <p className="card text-muted">
-              Con dos entrenos del mismo ejercicio verás aquí cómo cambia tu fuerza.
-            </p>
-          )
-        )}
         {m && (
           <section aria-label="Tus datos">
             <div className="mb-2 mt-5 flex items-baseline justify-between px-1">
@@ -314,7 +290,7 @@ function Dial({
   color?: string;
 }) {
   return (
-    <Link to={to} className="flex flex-col items-center gap-2">
+    <Link to={to} className="max-[359px]:[zoom:0.85] flex flex-col items-center gap-2">
       <MiniRing size={100} stroke={7} pct={value === null ? 0 : pct} color={color}>
         <span className="num text-[30px] font-light leading-none tracking-tight">
           {value ?? <span className="text-muted">–</span>}
@@ -376,7 +352,12 @@ function Metric({
 
 function Detail({ tab }: { tab: Tab }) {
   const nav = useNavigate();
-  const setTab = (k: Tab) => nav(`/progreso?tab=${k}`, { replace: true });
+  const at = TABS.findIndex(([k]) => k === tab);
+  const [dir, setDir] = useState(0);
+  const setTab = (k: Tab) => {
+    setDir(Math.sign(TABS.findIndex(([x]) => x === k) - at));
+    nav(`/progreso?tab=${k}`, { replace: true });
+  };
   const data = useAllData();
   const rec = useCycle1Record();
   const hasC1 = !!rec?.importedAt;
@@ -411,7 +392,8 @@ function Detail({ tab }: { tab: Tab }) {
       {!data ? (
         <p className="text-muted">Cargando…</p>
       ) : (
-        <div className="space-y-6">
+        <div key={tab} className={`space-y-6 ${dir ? 'slide-in' : ''}`} style={{ ['--dir' as string]: dir }}>
+          {tab === 'ejercicios' && <Ejercicios allSets={data.allSets} />}
           {tab === 'musculos' && <Musculos data={data} />}
           {tab === 'fuerza' && <Fuerza data={data} scope={sc} />}
           {tab === 'cuerpo' && <Cuerpo data={data} />}
@@ -421,6 +403,7 @@ function Detail({ tab }: { tab: Tab }) {
           <Insights />
         </div>
       )}
+      {data && (tab === 'ejercicios' || tab === 'musculos') && <ExerciseSheet allSets={data.allSets} />}
     </Page>
   );
 }

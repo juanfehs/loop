@@ -4,6 +4,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-27
+
+Every exercise at a glance, Músculos fixed, and motion that explains what changed.
+
+### Added
+
+- **Progreso → Ejercicios.** Every exercise in one list, grouped by "Suben", "Sin cambio claro", "Bajan" and "Pocos entrenos todavía", each with its line, latest value and change in 6 months. Search by name or filter by muscle. Exercises without sets of your own are below, folded, with the cycle 1 estimate marked as such.
+- **A sheet for each exercise**: estimated 1RM (or load, repetitions, time or distance, whichever fits), its line, best mark and every workout. It opens from Ejercicios, Progreso and each muscle.
+- **From one muscle to the next** without closing: buttons at the top, or swipe over the body. The camera travels from one to the other.
+- **Motion.** Numbers roll, lines draw themselves, bars grow, the selected option slides, and a sweep of light lights up the muscles. Sheets rise with a spring and close by dragging them down. With "Reducir movimiento" on, none of it moves.
+
+### Changed
+
+- The first screen of Progreso shows how many exercises go up, and three of them, instead of a single lift.
+- A muscle lists every exercise you have done for it, not only five, and each one opens.
+- The verdict of a muscle checks the range of the program first, then the general reference.
+- "Qué dice la ciencia" only appears where there is a study. The rest says "Qué lo trabaja".
+
+### Fixed
+
+- **Músculos showed 0 everywhere, "Fresco" and an empty chart without saying why** when the only history was the cycle 1 estimate, or after weeks without training. It now says when the last real set was, that the estimate does not count, and how many sets the plan gives.
+- **Going back with a muscle open left Músculos.** It now closes the sheet and the list stays where it was.
+- The weekly average of someone who had just started was divided by 4 weeks. It now uses only the complete weeks since the first set.
+- Sets by time or without weight said "sin carga". "1 días" is now "1 día".
+- If the phone dropped the 3D body and did not give it back, figures stayed blank. They are drawn again.
+- After weeks without training, "Lo más importante ahora" said every muscle was low.
+- On 320 px screens some titles, options and rings overlapped.
+
 ## [0.24.0] - 2026-12-25
 
 Loop for people who start from zero: routines for the equipment they have, block after block.

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { logPlannedSets, showList } from './helpers';
 
 const TODAY = new Date('2026-12-25T09:00:00-05:00');
-const TABS = ['musculos', 'fuerza', 'cuerpo', 'nutricion', 'recuperacion', 'volumen'].map(
+const TABS = ['ejercicios', 'musculos', 'fuerza', 'cuerpo', 'nutricion', 'recuperacion', 'volumen'].map(
   (t) => `#/progreso?tab=${t}`,
 );
 

@@ -1,5 +1,14 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
+import { still } from './motion';
 
 /* ---------- Íconos (SVG inline, sin emojis) ---------- */
 
@@ -84,19 +93,70 @@ export function Icon({
 
 /* ---------- Hoja inferior ---------- */
 
+/** Arrastrar hacia abajo desde la cabecera: la hoja sigue al dedo y, pasado un punto, se cierra. */
+function useDragDown(ref: RefObject<HTMLElement>, onDone: () => void) {
+  const at = useRef<{ y: number; t: number } | null>(null);
+  const move = (y: number, ms = 0) => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.transition = ms ? `transform ${ms}ms cubic-bezier(0.2, 0, 0, 1)` : 'none';
+    el.style.transform = y ? `translateY(${y}px)` : '';
+  };
+  const end = (e: ReactPointerEvent, cancel = false) => {
+    const from = at.current;
+    at.current = null;
+    if (!from) return;
+    const dy = Math.max(0, e.clientY - from.y);
+    const fast = dy / Math.max(1, e.timeStamp - from.t) > 0.6;
+    if (!cancel && (dy > 110 || (fast && dy > 24))) onDone();
+    else move(0, 200);
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent) => {
+      if ((e.target as HTMLElement).closest('button') || e.button > 0) return;
+      at.current = { y: e.clientY, t: e.timeStamp };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      if (at.current) move(Math.max(0, e.clientY - at.current.y));
+    },
+    onPointerUp: (e: ReactPointerEvent) => end(e),
+    onPointerCancel: (e: ReactPointerEvent) => end(e, true),
+  };
+}
+
 export function Sheet({
   open,
   onClose,
   title,
+  actions,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Botones junto al de cerrar. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Al cerrar sigue un momento en pantalla, con lo que tenía, mientras baja.
+  const [leaving, setLeaving] = useState(false);
+  const shown = useRef({ title, actions, children });
+  if (open) shown.current = { title, actions, children };
+  const [was, setWas] = useState(open);
+  // En el mismo render en que se cierra: si no, desaparecería un instante antes de bajar.
+  if (was !== open) {
+    setWas(open);
+    setLeaving(!open && !still());
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const t = setTimeout(() => setLeaving(false), 200);
+    return () => clearTimeout(t);
+  }, [leaving]);
+  const drag = useDragDown(ref, () => close.current());
   // Con una ref, un onClose nuevo en cada render no vuelve a robar el foco del campo en que escribes.
   const close = useRef(onClose);
   close.current = onClose;
@@ -111,29 +171,45 @@ export function Sheet({
       prev?.focus?.();
     };
   }, [open]);
-  if (!open) return null;
+  if (!open && !leaving) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
-      <button aria-label="Cerrar" className="fade-in absolute inset-0 bg-black/60" onClick={onClose} />
+    <div
+      className={`fixed inset-0 z-50 flex items-end justify-center ${open ? '' : 'pointer-events-none'}`}
+      aria-hidden={!open || undefined}
+    >
+      <button
+        aria-label="Cerrar"
+        tabIndex={open ? undefined : -1}
+        className={`absolute inset-0 bg-black/60 ${open ? 'fade-in' : 'fade-out'}`}
+        onClick={onClose}
+      />
       <div
         ref={ref}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="glass-strong sheet-in radius-device-8 max-h-sheet pb-safe-6 relative mx-2 mb-2 w-full max-w-xl overflow-y-auto px-5 outline-none"
+        className={`glass-strong radius-device-8 max-h-sheet pb-safe-6 relative mx-2 mb-2 w-full max-w-xl overflow-x-hidden overflow-y-auto overscroll-contain px-5 outline-none ${
+          open ? 'sheet-in' : 'sheet-out'
+        }`}
         style={{ paddingTop: '0.5rem' }}
       >
-        <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-fg/20" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
-            {title}
-          </h2>
-          <button className="btn-icon" onClick={onClose} aria-label="Cerrar">
-            <Icon name="x" size={18} />
-          </button>
+        {/* De aquí se agarra la hoja: hacia abajo, se cierra. */}
+        <div className="-mx-5 -mt-2 touch-none px-5 pt-2" {...drag}>
+          <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-fg/20" />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 id={titleId} className="min-w-0 text-xl font-semibold tracking-tight max-[359px]:text-base">
+              {shown.current.title}
+            </h2>
+            <span className="flex shrink-0 gap-2">
+              {shown.current.actions}
+              <button className="btn-icon" onClick={onClose} aria-label="Cerrar">
+                <Icon name="x" size={18} />
+              </button>
+            </span>
+          </div>
         </div>
-        {children}
+        {shown.current.children}
       </div>
     </div>,
     document.body,
@@ -251,6 +327,7 @@ export function MiniRing({
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${c * p} ${c}`}
+            className="ring-in"
             style={{ transition: 'stroke-dasharray 0.8s cubic-bezier(0.2, 0.9, 0.3, 1)' }}
           />
         )}

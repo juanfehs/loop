@@ -612,3 +612,16 @@ Request (December 25): test the app as new people, look at the databases, and bu
 - **The motive stays out of the program file**, which can be shared. It is in the settings and in backups. It never mentions streaks or guilt.
 - **What must be true of any routine is written once** (`src/builder/people.ts`). Tests use a sample; `scripts/everyone.ts` runs over 75,000 combinations.
 - **Loop still has no accounts.** Each person's data lives on their phone; the guide chapter says so and how to back up.
+
+## v0.25.0: every exercise, muscle by muscle, and motion
+
+Request (December 27): sophisticated motion, an easier way to see the progress of all exercises, and a fix for Músculos.
+
+- **"Goes up" uses the same rule as the trends** (`trendSummary`): the change must clear the noise, with at least 4 workouts. The rest is "Sin cambio claro", not a failure.
+- **Repetitions are only compared when the plan asked for the same.** Going from 15 to 10 because the block changed is not getting worse.
+- **One measure per exercise**: estimated 1RM if there is one, else load, repetitions, time or distance.
+- **Empty is explained, not filled with zeros.** Estimated data still never counts (`isReal`); the screen says so.
+- **The muscle and exercise sheets live in the address** (`&m=`, `&e=`), so the back gesture closes them. Other sheets do not, because they hold forms.
+- **Motion has to explain something**: where a thing comes from or what changed. Short, only `transform` and `opacity` outside the charts, no loops, nothing with reduced motion. Based on the motion guides of [Carbon](https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx) and [Material](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md).
+- **No animation library.** CSS and the browser's own animations are enough.
+- **No change to the database.**
