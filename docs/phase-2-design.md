@@ -1,6 +1,6 @@
 # Phase 2 design: a routine builder grounded in research
 
-Status: **approved on 2026-12-25, with additions.** The owner asked for health questions and for the science behind short sessions by level. Part 1 (the builder) is in 0.23.0; part 2 (the next block) has no code yet.
+Status: **approved on 2026-12-25, with additions.** The owner asked for health questions and for the science behind short sessions by level. Part 1 (the builder) is in 0.23.0; starting the next block, with past workouts kept, is in 0.24.0. Adjusting that block with what the person did (part 2) has no code yet.
 
 ## Goal
 
@@ -54,6 +54,14 @@ Each rule cites the source it comes from. Numbers are starting points that the n
 8. **Blocks and deloads**: 8 weeks. Weeks 1 to 7 add reps, then load (double progression, as the app already does). Week 8 is a deload with about half the sets and more reps in reserve, matching how coaches and athletes plan it, every 4 to 6 weeks for about a week (Bell et al., 2023; Rogerson et al., 2024). Week 8 also fits `DELOAD_WEEK = 8`, which the calendar already uses for an early deload.
 9. **First loads**: a new person has no records, so week 1 uses `load: auto` ("elige un peso que te deje 3 repeticiones en reserva"), and the existing progression engine suggests loads from week 2. Someone who enters their marks at onboarding gets loads from them, as today with `personalize()`.
 10. **Other sport**: on its days, no heavy lower-body session the day before or after when the calendar allows it, and one fewer hard set on legs that week.
+
+## Styles, areas and motives (0.24)
+
+- Style: weights and machines, calisthenics (with an optional skill), functional, or gentle with mobility.
+- Areas: 14 joints and muscles, each to look after or to get back to. Getting back needs a yes to "a professional saw it".
+- Extras at the end of the day: cardio, mobility. Together with the work for an area they take at most 40 % of the time; if something does not fit, "Por qué es así" says so.
+- Motives: why they train, and what made them stop before. Both optional.
+- These rules are Loop's own criteria and say so. They cite no studies.
 
 ## Choosing exercises
 

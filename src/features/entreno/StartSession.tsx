@@ -92,7 +92,12 @@ export function StartChosenSession() {
   const [msg, setMsg] = useState('Preparando la sesión…');
   useEffect(() => {
     const w = Number(week);
-    if (!Number.isInteger(w) || w < 1 || w > program.meta.weeks || !(dayIdsOf(program) as string[]).includes(day ?? '')) {
+    if (
+      !Number.isInteger(w) ||
+      w < 1 ||
+      w > program.meta.weeks ||
+      !(dayIdsOf(program) as string[]).includes(day ?? '')
+    ) {
       setMsg('No encontré esa sesión.');
       return;
     }

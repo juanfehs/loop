@@ -267,7 +267,13 @@ export function planMerge(here: Tables, file: Tables): MergePlan {
     if (!mine) add('files', r);
     else if (json(mine.json) === json(r.json)) tally('files').same++;
     // A program someone imported beats the template a new phone adjusted on the welcome screen.
-    else if (mine.origin !== r.origin ? r.origin === 'importado' : newer(r, mine)) put('files', r.id, r);
+    // Between two of their own programs (imported or built here), the newest one.
+    else if (
+      mine.origin !== r.origin && (mine.origin === 'plantilla' || r.origin === 'plantilla')
+        ? mine.origin === 'plantilla'
+        : newer(r, mine)
+    )
+      put('files', r.id, r);
     else tally('files').kept++;
   }
 

@@ -1,3 +1,5 @@
+import { knowsWeight } from '../builder/routine';
+import { ofBlock } from '../data/block';
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
@@ -44,19 +46,20 @@ export function useTrend(today: DayKey) {
 export function useTargets(today: DayKey) {
   const program = useProgram();
   const cal = useCalendar();
-  const { current } = useTrend(today);
+  const { current, hasData } = useTrend(today);
   const kickToday = useLiveQuery(() => db.kickboxing.where('date').equals(today).count(), [today]) ?? 0;
   return useMemo(() => {
     const plan = cal ? planFor(today, cal.cfg, cal.timeline) : null;
     const gym = plan?.kind === 'gym';
     const kb = plan?.kind === 'kickboxing' || kickToday > 0;
     return {
-      protein: proteinTarget(current, program.targets.proteinGPerKg),
+      /** Sin saber tu peso no hay meta por kilo: no se inventa una. */
+      protein: hasData || knowsWeight(program) ? proteinTarget(current, program.targets.proteinGPerKg) : null,
       waterL: waterTargetL({ gym, kickboxing: kb }, program.targets),
       sleepH: program.targets.sleepH,
       plan,
     };
-  }, [cal, today, current, program, kickToday]);
+  }, [cal, today, current, hasData, program, kickToday]);
 }
 
 /**
@@ -81,7 +84,18 @@ export function useAllData() {
     );
     const sessions = allSessions.filter((s) => cycleOf(s) === C2);
     const sets = fixed.filter((s) => cycleOf(s) === C2);
-    return { sessions, sets, allSessions, allSets: fixed, daily, food, checkins, kick, suggestions };
+    const current = ofBlock(suggestions, await db.settings.get('main'));
+    return {
+      sessions,
+      sets,
+      allSessions,
+      allSets: fixed,
+      daily,
+      food,
+      checkins,
+      kick,
+      suggestions: current,
+    };
   }, []);
 }
 

@@ -13,8 +13,12 @@ export interface Look {
   focus: number[];
   skin: Rgb;
   rim: Rgb;
+  /** Color de la línea de luz del barrido. */
+  glow: Rgb;
   /** 1 en oscuro, 0 en claro. */
   dark: number;
+  /** Hasta qué altura (0 = pies, 1 = cabeza) ya se encendieron los colores; sin él, todos. */
+  scan?: number;
 }
 
 export interface Camera {
@@ -43,13 +47,14 @@ uniform vec2 uView; // 1 / mitad del ancho y del alto visibles
 uniform float uScale, uSide, uDist;
 uniform vec3 uColors[13];
 uniform float uFocus[13];
-out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus;
+out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus; out float vY;
 flat out uint vPart;
 vec3 turn(vec3 p){ return vec3(p.x*uCam.y + p.z*uCam.x, p.y, -p.x*uCam.x + p.z*uCam.y); }
 void main(){
   vec3 p = aPos*uScale; p.x *= uSide;
   vec3 n = aNor; n.x *= uSide;
   p = turn(p); n = turn(n);
+  vY = p.y;
   p.xy -= uCam.zw;
   vPart = aInfo.x;
   uint g = min(aInfo.x, 12u);
@@ -62,10 +67,10 @@ void main(){
 
 const FRAG = `#version 300 es
 precision highp float;
-in vec3 vN; in vec3 vP; in vec3 vColor; in float vLight; in float vFocus;
+in vec3 vN; in vec3 vP; in vec3 vColor; in float vLight; in float vFocus; in float vY;
 flat in uint vPart;
-uniform vec3 uSkin, uRim;
-uniform float uDark, uMode, uDist, uGlass;
+uniform vec3 uSkin, uRim, uScanColor;
+uniform float uDark, uMode, uDist, uGlass, uScan;
 out vec4 o;
 void main(){
   if (uMode > 1.5) { o = vec4(float(vPart)/255.0, 1.0, 0.0, 1.0); return; }
@@ -75,25 +80,30 @@ void main(){
   float key = clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.65)))*0.5 + 0.5, 0.0, 1.0);
   key *= key;
   float edge = pow(1.0 - nv, 3.0);
+  // El barrido: una línea de luz que sube y deja los colores encendidos por donde ya pasó.
+  float past = smoothstep(uScan, uScan - 0.07, vY);
+  float beam = exp(-pow((vY - uScan)*30.0, 2.0));
   if (uMode > 0.5) {
     // La piel: cristal donde hay músculo debajo; sólida en cabeza, manos y pies.
     float bare = smoothstep(0.55, 0.95, vLight);
     vec3 c = uSkin*mix(0.72, 1.12, key);
     c = mix(mix(c, uRim, edge*0.6), c + uRim*edge*0.55, uDark);
     float a = mix(uGlass + pow(1.0 - nv, 2.2)*0.5, 1.0, bare);
+    c += uScanColor*beam*bare*0.5;
     o = vec4(c*a, a);
     return;
   }
   float crease = smoothstep(0.05, 0.85, vLight);
   float on = clamp(vFocus - 1.0, 0.0, 1.0);
   float off = clamp(1.0 - vFocus, 0.0, 1.0);
-  vec3 base = mix(vColor, uSkin, off*0.8);
+  vec3 base = mix(uSkin, mix(vColor, uSkin, off*0.8), past);
   vec3 h = normalize(normalize(vec3(-0.45, 0.75, 0.65)) + v);
   float spec = pow(max(dot(n, h), 0.0), 28.0);
   vec3 c = base*(mix(0.42, 0.55, 1.0 - uDark) + key*mix(0.95, 0.62, 1.0 - uDark))*mix(0.38, 1.0, crease);
   c += spec*mix(0.10, 0.16, uDark)*crease;
   c += uRim*edge*uDark*0.45*(1.0 - off*0.7);
   c += base*on*(0.18 + edge*0.9);
+  c += uScanColor*beam*(0.35 + edge)*mix(0.7, 1.0, uDark);
   o = vec4(c, 1.0);
 }`;
 
@@ -153,11 +163,13 @@ export function decode(b: Uint8Array) {
   return { head, verts: verts.buffer, index: unpack(b, at, head.muscles + head.skin) };
 }
 
+/** Mitad del alto del cuerpo en metros, con algo de aire para que la línea entre y salga. */
+const REACH = 0.98;
+
 function build(b: Uint8Array): Engine {
   const { head, verts, index } = decode(b);
-  const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })!;
-  if (!gl) throw new Error('Sin WebGL');
+  let canvas: HTMLCanvasElement;
+  let gl: WebGL2RenderingContext;
 
   let u: Record<string, WebGLUniformLocation | null> = {};
   let lost = false;
@@ -165,7 +177,7 @@ function build(b: Uint8Array): Engine {
     const prog = compile(gl);
     gl.useProgram(prog);
     u = Object.fromEntries(
-      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass'
+      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass uScan uScanColor'
         .split(' ')
         .map((n) => [n, gl.getUniformLocation(prog, n)]),
     );
@@ -182,17 +194,44 @@ function build(b: Uint8Array): Engine {
     gl.uniform1f(u.uScale, head.scale);
     gl.uniform1f(u.uDist, DIST);
   };
-  setup();
-  // El teléfono puede quitar el contexto con la app en segundo plano: se arma otra vez al volver.
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
-    lost = true;
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
+  const start = () => {
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+    if (!g) throw new Error('Sin WebGL');
+    canvas = c;
+    gl = g;
     setup();
     lost = false;
-    window.dispatchEvent(new Event('body3d'));
-  });
+    // El teléfono puede quitar el contexto con la app en segundo plano: se arma otra vez al volver.
+    c.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (c === canvas) lost = true;
+    });
+    c.addEventListener('webglcontextrestored', () => {
+      if (c !== canvas) return;
+      setup();
+      lost = false;
+      window.dispatchEvent(new Event('body3d'));
+    });
+  };
+  start();
+  /**
+   * Si el aviso de que volvió no llega, las figuras quedarían en blanco hasta reabrir la app: al dibujar
+   * sin contexto se pide uno nuevo, como mucho una vez por segundo.
+   */
+  let tried = 0;
+  const alive = () => {
+    if (!lost) return true;
+    if (document.hidden || performance.now() - tried < 1000) return false;
+    tried = performance.now();
+    try {
+      start();
+      window.dispatchEvent(new Event('body3d'));
+    } catch {
+      setTimeout(() => window.dispatchEvent(new Event('body3d')), 1500);
+    }
+    return !lost;
+  };
 
   const camera = (cam: Camera, aspect: number) => {
     gl.uniform4f(u.uCam, Math.sin(cam.yaw), Math.cos(cam.yaw), cam.x, cam.y);
@@ -220,7 +259,7 @@ function build(b: Uint8Array): Engine {
     draw(target, cam, look) {
       const w = target.width;
       const h = target.height;
-      if (lost || !w || !h) return;
+      if (!w || !h || !alive()) return;
       size(w, h);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -231,6 +270,9 @@ function build(b: Uint8Array): Engine {
       gl.uniform3fv(u.uRim, look.rim);
       gl.uniform1f(u.uDark, look.dark);
       gl.uniform1f(u.uGlass, 0.04);
+      // Fuera del cuerpo, la línea no se ve y todo queda encendido.
+      gl.uniform1f(u.uScan, look.scan === undefined ? 9 : (look.scan * 2 - 1) * REACH);
+      gl.uniform3fv(u.uScanColor, look.glow);
       gl.disable(gl.BLEND);
       gl.uniform1f(u.uMode, 0);
       muscles();
@@ -249,7 +291,7 @@ function build(b: Uint8Array): Engine {
       ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
     },
     pick(aspect, cam, uu, vv) {
-      if (lost) return null;
+      if (!alive()) return null;
       const H = 256;
       const W = Math.max(1, Math.round(H * aspect));
       size(W, H);

@@ -281,12 +281,26 @@ html.sim-iphone17pro {
   background: var(--raised);
 }
 .segmented > * {
-  @apply min-h-[44px] flex-1 whitespace-nowrap rounded-full px-1.5 text-sm font-semibold text-muted transition;
+  @apply min-h-[44px] flex-1 whitespace-nowrap rounded-full px-1.5 text-sm font-semibold text-muted transition max-[359px]:px-1 max-[359px]:text-xs;
 }
 .segmented > [aria-selected='true'],
 .segmented > [aria-checked='true'],
 .segmented > [aria-pressed='true'] {
   @apply text-fg;
+}
+/* La marca va en una capa propia: así se desliza de una opción a otra (src/ui/motion.ts). */
+.segmented > * {
+  position: relative;
+  isolation: isolate;
+}
+.segmented > [aria-selected='true']::before,
+.segmented > [aria-checked='true']::before,
+.segmented > [aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
   background: var(--thumb);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
 }
@@ -430,17 +444,44 @@ input[type='checkbox'] {
   }
 }
 
+/* La hoja sube con un resorte y se va por donde vino. */
 .sheet-in {
-  animation: sheet-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: sheet-in 0.34s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  .sheet-in {
+    animation-timing-function: linear(
+      0,
+      0.093,
+      0.277,
+      0.468,
+      0.632,
+      0.758,
+      0.848,
+      0.91,
+      0.949,
+      0.973,
+      0.987,
+      0.995,
+      0.999,
+      1.001,
+      1.001,
+      1.001,
+      1.001,
+      1.001,
+      1
+    );
+  }
+}
+.sheet-out {
+  animation: sheet-in 0.2s cubic-bezier(0.8, 0, 0.7, 1) reverse forwards;
+}
+.fade-out {
+  animation: fade-in 0.2s linear reverse forwards;
 }
 @keyframes sheet-in {
   0% {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
+    transform: translateY(100%);
   }
 }
 
@@ -456,11 +497,121 @@ input[type='checkbox'] {
   }
 }
 
+/* Una lista o una sección que llega: cada fila un poco después que la anterior (`--i`, hasta 8). */
+.rise {
+  animation: rise 0.36s cubic-bezier(0, 0, 0.3, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 28ms);
+}
+@keyframes rise {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+
+/* Cambio de contenido hacia un lado: entra desde donde está lo nuevo (`--dir`, 1 o -1). */
+.slide-in {
+  animation: slide-in 0.28s cubic-bezier(0, 0, 0.3, 1);
+}
+@keyframes slide-in {
+  0% {
+    transform: translateX(calc(var(--dir, 1) * 28px));
+    opacity: 0;
+  }
+}
+
+/* Gráficas: la línea se traza, el relleno aparece detrás y las barras crecen desde su base. */
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 0.7s cubic-bezier(0.4, 0.14, 0.3, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 28ms);
+}
+@keyframes draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+}
+.draw-fill {
+  animation: fade-in 0.4s linear 0.35s backwards;
+}
+.draw-dot {
+  animation: fade-in 0.15s linear backwards;
+  animation-delay: calc(0.55s + min(var(--i, 0), 8) * 28ms);
+}
+.grow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grow 0.42s cubic-bezier(0, 0, 0.3, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 30) * 14ms);
+}
+@keyframes grow {
+  0% {
+    transform: scaleY(0);
+  }
+}
+/* El último dato late una vez: es donde estás. */
+.ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: ping 0.9s cubic-bezier(0, 0, 0.3, 1) 0.65s;
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* El anillo se llena al aparecer. */
+.ring-in {
+  animation: ring-in 0.8s cubic-bezier(0.4, 0.14, 0.3, 1) backwards;
+}
+@keyframes ring-in {
+  0% {
+    stroke-dasharray: 0 999;
+  }
+}
+
+/* Cifras que ruedan (src/ui/Num.tsx): una tira de 0 a 9 por dígito, que se mueve hasta el suyo. */
+.roll {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0);
+}
+.roll::before {
+  content: '0';
+  visibility: hidden;
+}
+.roll::after {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  position: absolute;
+  inset: 0 auto auto 0;
+  white-space: pre;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 0.5s cubic-bezier(0.4, 0.14, 0.3, 1);
+  animation: roll 0.6s cubic-bezier(0.4, 0.14, 0.3, 1);
+}
+@keyframes roll {
+  0% {
+    transform: none;
+  }
+}
+.roll-char::before {
+  content: attr(data-c);
+  white-space: pre;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

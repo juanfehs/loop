@@ -1,3 +1,4 @@
+import { still } from '../motion';
 import type { Camera, Engine, Look, Rgb } from './engine';
 
 /** Desde dónde se ve mejor cada músculo: giro, punto que se mira (en metros) y alto del encuadre. */
@@ -28,17 +29,20 @@ export const BACK: Shot = { ...HOME, yaw: B - 0.35 };
 export const nearest = (yaw: number, from: number) =>
   yaw + Math.round((from - yaw) / (2 * Math.PI)) * 2 * Math.PI;
 
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Lo que tarda la línea de luz en subir, en segundos. */
+const SWEEP = 1.1;
 
 /** Una figura en su lienzo: lleva la cámara, los colores y el brillo hacia su meta y se detiene. */
 export class Stage {
   private now: Shot & { colors: Rgb[]; focus: number[] };
   private goal: Shot & { colors: Rgb[]; focus: number[] };
-  private skin: Pick<Look, 'skin' | 'rim' | 'dark'>;
+  private skin: Pick<Look, 'skin' | 'rim' | 'glow' | 'dark'>;
   private frame = 0;
   private last = 0;
   private spin = 0;
   private held = false;
+  /** Cuánto lleva subiendo la línea de luz, en segundos; null = no hay barrido. */
+  private scan: number | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -57,6 +61,13 @@ export class Stage {
     this.skin = look;
     this.goal.colors = look.colors;
     this.goal.focus = look.focus;
+    this.wake();
+  }
+
+  /** Una línea de luz sube por el cuerpo y enciende los colores a su paso. */
+  sweep() {
+    if (still()) return;
+    this.scan = 0;
     this.wake();
   }
 
@@ -127,6 +138,12 @@ export class Stage {
       return v;
     };
     const { now, goal } = this;
+    if (this.scan !== null) {
+      this.scan += dt;
+      if (quiet || this.scan >= SWEEP) this.scan = null;
+      else far = 1;
+    }
+    const s = this.scan === null ? null : this.scan / SWEEP;
     this.now = {
       yaw: to(now.yaw, goal.yaw, slow),
       at: now.at.map((x, i) => to(x, goal.at[i], slow)) as Rgb,
@@ -138,6 +155,8 @@ export class Stage {
       ...this.skin,
       colors: this.now.colors,
       focus: this.now.focus,
+      // Arranca y frena suave.
+      scan: s === null ? undefined : s * s * (3 - 2 * s),
     });
     this.frame = far > 0 && !this.held ? requestAnimationFrame(this.tick) : 0;
   };

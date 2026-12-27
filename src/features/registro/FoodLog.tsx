@@ -40,14 +40,15 @@ export function ProteinStatus({
   estimated,
 }: {
   protein: number;
-  target: [number, number];
+  /** null: sin tu peso no hay meta que mostrar. */
+  target: [number, number] | null;
   showIdeas: boolean;
   estimated: boolean;
 }) {
   const p = Math.round(protein);
-  const covered = p >= target[0];
-  const missing = target[0] - p;
-  const ideas = showIdeas && !covered && p > 0 ? proteinIdeas(missing) : [];
+  const covered = !!target && p >= target[0];
+  const missing = target ? target[0] - p : 0;
+  const ideas = target && showIdeas && !covered && p > 0 ? proteinIdeas(missing) : [];
   return (
     <div className="rounded-2xl bg-surface p-4" role="group" aria-label="Proteína del día">
       <p className="hud-label">Proteína</p>
@@ -55,12 +56,14 @@ export function ProteinStatus({
         {estimated && p > 0 ? '≈ ' : ''}
         {p}{' '}
         <span className="text-base font-normal text-muted">
-          / {target[0]}-{target[1]} g
+          {target ? `/ ${target[0]}-${target[1]} g` : 'g'}
         </span>
       </p>
-      <span className="meter mt-2" aria-hidden>
-        <span style={{ width: `${Math.min(100, (p / target[0]) * 100)}%` }} />
-      </span>
+      {target && (
+        <span className="meter mt-2" aria-hidden>
+          <span style={{ width: `${Math.min(100, (p / target[0]) * 100)}%` }} />
+        </span>
+      )}
       <p className="mt-2 text-sm text-muted">
         {covered ? (
           <span className="inline-flex items-center gap-1 text-fg">
@@ -68,6 +71,8 @@ export function ProteinStatus({
           </span>
         ) : p === 0 ? (
           'Escribe lo que comes como lo dirías: la app estima la proteína.'
+        ) : !target ? (
+          'Para ver una meta, anota tu peso una vez. Es opcional.'
         ) : (
           <>Te faltan ≈ {missing} g para el mínimo.</>
         )}

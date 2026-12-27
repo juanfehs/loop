@@ -1,8 +1,10 @@
+import { withCatalog } from '../builder/routine';
+import { ofBlock } from '../data/block';
 import { DEFAULT_BAR_LB, DEFAULT_PLATES_LB } from '../domain/strength';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Program } from '../data/programSchema';
-import { db, type Cycle, type Settings } from '../data/db';
+import { db, type Cycle, type OwnMachine, type Settings } from '../data/db';
 import { buildCycle1Program, type History } from '../data/history';
 import { fetchTemplate, parseHistory, parseProgram } from '../data/userProgram';
 import { C1, SE } from '../data/sources';
@@ -56,10 +58,11 @@ export function ProgramScope({ cycleId, children }: { cycleId?: string; children
   const base = useProgram();
   const isC1 = cycleId === C1 && !!c1;
   const isSE = cycleId === SE;
-  const other = isC1 || isSE;
+  const past = useContext(PastCtx).get(cycleId ?? '');
+  const other = isC1 || isSE || !!past;
   const value = useMemo(() => (other ? { ...data, loadAdjustments: [] } : data), [other, data]);
   return (
-    <ProgramCtx.Provider value={isC1 ? c1!.program : isSE ? sinEquipoProgramOf(base) : base}>
+    <ProgramCtx.Provider value={past ?? (isC1 ? c1!.program : isSE ? sinEquipoProgramOf(base) : base)}>
       <DataCtx.Provider value={value}>{children}</DataCtx.Provider>
     </ProgramCtx.Provider>
   );
@@ -70,9 +73,17 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
   const [template, setTemplate] = useState<Program | null>(null);
   const [error, setError] = useState<string | null>(null);
   const stored = useLiveQuery(async () => {
-    const [p, h] = await db.files.bulkGet(['program', 'history']);
-    return { program: p?.json, history: h?.json };
+    const all = await db.files.toArray();
+    const of = (id: string) => all.find((f) => f.id === id)?.json;
+    const past = all.filter((f) => f.id.startsWith('program:'));
+    return { program: of('program'), history: of('history'), past };
   }, []);
+  // Como texto: guardar cualquier otro ajuste no vuelve a armar el programa.
+  const ownJson = useLiveQuery(
+    async () => JSON.stringify((await db.settings.get('main'))?.machines ?? []),
+    [],
+  );
+  const machines = useMemo(() => JSON.parse(ownJson ?? '[]') as OwnMachine[], [ownJson]);
   useEffect(() => {
     fetchTemplate().then(setTemplate, (e: Error) => setError(e.message));
   }, []);
@@ -93,7 +104,22 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
       return null;
     }
   }, [stored?.history]);
-  const program = own.program ?? template;
+  // Programas de bloques ya terminados: sus entrenos se abren con el suyo.
+  const past = useMemo(() => {
+    const out = new Map<string, Program>();
+    for (const f of stored?.past ?? [])
+      try {
+        out.set(f.id.slice('program:'.length), withCatalog(parseProgram(f.json), [], machines));
+      } catch {
+        // Sin ese programa, sus entrenos se leen con el actual.
+      }
+    return out;
+  }, [stored?.past, machines]);
+  const current = own.program ?? template;
+  const program = useMemo(
+    () => current && withCatalog(current, [...past.values()], machines),
+    [current, past, machines],
+  );
   const cycle1 = useMemo<Cycle1 | null>(
     () => (program && history ? { history, program: buildCycle1Program(history, program) } : null),
     [program, history],
@@ -105,7 +131,7 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
         <p className="text-muted">{error}</p>
       </div>
     );
-  if (!program || stored === undefined)
+  if (!program || stored === undefined || ownJson === undefined)
     return (
       <div className="pt-safe-4 flex min-h-[100dvh] items-center justify-center text-muted" role="status">
         Cargando el plan…
@@ -115,11 +141,20 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     <ProgramCtx.Provider value={program}>
       <OwnProgramCtx.Provider value={{ own: !!own.program, error: own.error }}>
         <Cycle1Ctx.Provider value={cycle1}>
-          <DataProvider program={program}>{children}</DataProvider>
+          <PastCtx.Provider value={past}>
+            <DataProvider program={program}>{children}</DataProvider>
+          </PastCtx.Provider>
         </Cycle1Ctx.Provider>
       </OwnProgramCtx.Provider>
     </ProgramCtx.Provider>
   );
+}
+
+const PastCtx = createContext<Map<string, Program>>(new Map());
+
+/** Programas de los bloques terminados, por ciclo. */
+export function usePastPrograms() {
+  return useContext(PastCtx);
 }
 
 const OwnProgramCtx = createContext<{ own: boolean; error: string | null }>({ own: false, error: null });
@@ -163,12 +198,12 @@ function DataProvider({ program, children }: { program: Program; children: React
         startDate: s.startDate,
         totalWeeks: program.meta.weeks,
         schedule: withoutSport(s.schedule ?? program.weeklySchedule, sportOf(s).on),
-        adjustments: adjs,
+        adjustments: ofBlock(adjs, s),
         kickboxingFrom: s.kickboxingFrom,
       };
       calendar = { cfg, timeline: buildTimeline(cfg) };
     }
-    return { settings: s, calendar, loadAdjustments: loads, cycle1Record: c1rec };
+    return { settings: s, calendar, loadAdjustments: ofBlock(loads, s), cycle1Record: c1rec };
   }, [settings, adjs, loads, program, c1rec]);
   if (!value)
     return (
@@ -259,6 +294,11 @@ export function applyTheme(theme: Settings['theme'] | undefined) {
 /** Dosis de creatina que tomas (por defecto 3 g; se cambia en Ajustes). */
 export function useCreatineG(): number {
   return useData().settings?.creatineG ?? 3;
+}
+
+/** Si se muestra la creatina: quien no la toma no la ve. */
+export function useTakesCreatine(): boolean {
+  return !useData().settings?.noCreatine;
 }
 
 /** Mostrar calorías (solo si lo pediste en Ajustes → Comida). Por defecto, solo proteína. */

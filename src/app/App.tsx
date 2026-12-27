@@ -11,6 +11,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { applyTheme, ProgramProvider, useProgram, useSettings } from './context';
+import { slideThumbs } from '../ui/motion';
 import { Icon, Toaster } from '../ui/ui';
 import { UpdatePrompt } from './UpdatePrompt';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -60,6 +61,7 @@ function Shell() {
   useEffect(() => {
     applyTheme(settings?.theme);
   }, [settings?.theme]);
+  useEffect(() => slideThumbs(), []);
   // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -79,6 +81,8 @@ function Shell() {
     );
 
   const inSession = /^\/entreno\/\d+/.test(loc.pathname);
+  // El creador trae su propio Atrás; con la barra abajo, en un teléfono pequeño tapaba el botón.
+  const inBuilder = loc.pathname === '/crear';
   return (
     <>
       <TopChrome>
@@ -86,7 +90,7 @@ function Shell() {
         {!inSession && <ResumeSessionBanner />}
         <InstallGuide />
       </TopChrome>
-      <ErrorBoundary resetKey={loc.pathname}>
+      <ErrorBoundary resetKey={loc.pathname + loc.search}>
         <Suspense
           fallback={
             <div className="pt-chrome-4 px-6 text-muted" role="status">
@@ -124,7 +128,7 @@ function Shell() {
         ml={quick.ml}
         onClose={() => setQuick({ open: false })}
       />
-      {!inSession && <BottomBar onOpen={() => setQuick({ open: true })} />}
+      {!inSession && !inBuilder && <BottomBar onOpen={() => setQuick({ open: true })} />}
       <Toaster />
     </>
   );

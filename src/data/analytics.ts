@@ -1,3 +1,4 @@
+import { leads } from '../builder/routine';
 import type { Checkin, DailyLog, FoodEntry, KickboxingLog, SetLog, Session, Suggestion } from './db';
 import type { Program } from './programSchema';
 import { gymSessions, mondayOfWeek, type CalendarConfig } from '../domain/calendar';
@@ -140,7 +141,8 @@ export function strengthByDay(program: Program, data: AllData, adjs: LoadAdjustm
     const ss = data.sets.filter((x) => x.sessionId === s.id && isReal(x));
     const ratios: number[] = [];
     for (const r of effectiveRows(program, s.week, s.day, adjs)) {
-      if (!r.exercise.main || r.role === 'backoff' || r.test || r.plannedKg === undefined) continue;
+      if (!leads(program, r.exercise) || r.role === 'backoff' || r.test || r.plannedKg === undefined)
+        continue;
       const best = ss
         .filter((x) => x.rowIndex === r.index && x.reps)
         .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
@@ -306,7 +308,7 @@ export function weeklyReview(
   for (const s of sessions) {
     const rows = effectiveRows(program, s.week, s.day, adjs);
     for (const r of rows) {
-      if (!r.exercise.main || r.role === 'backoff') continue;
+      if (!leads(program, r.exercise) || r.role === 'backoff') continue;
       const ss = sets.filter((x) => x.sessionId === s.id && x.rowIndex === r.index);
       const last = ss[ss.length - 1];
       tops.push({
@@ -383,7 +385,7 @@ export function weeklyReview(
             day: p.day,
             name: dayTemplateOf(program, p.day).name,
             mains: effectiveRows(program, p.week, p.day, adjs)
-              .filter((r) => r.exercise.main)
+              .filter((r) => leads(program, r.exercise))
               .map((r) => `${r.exercise.name} ${r.raw}`),
           })),
         }

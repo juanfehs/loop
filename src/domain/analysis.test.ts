@@ -225,6 +225,12 @@ describe('músculos', () => {
     expect(low.n).toBe(3);
   });
 
+  it('tras semanas sin entrenar no señala músculos: dice que no hay series', () => {
+    const gaps: Gap[] = [];
+    expect(analyzeMuscles(input({ sets: lift('banca', [ago(45)], 80, 0) }), gaps, true)).toEqual([]);
+    expect(gaps[0].text).toMatch(/no hay series registradas en las últimas 4 semanas/);
+  });
+
   it('avisa si las series de brazo terminan lejos del fallo', () => {
     const sets: ASet[] = Array.from({ length: 8 }, (_, k) => ({
       date: ago(9 + (k % 3)),

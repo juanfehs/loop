@@ -1,3 +1,5 @@
+import { useProgram } from '../../app/context';
+import { onBar } from '../../builder/routine';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -352,8 +354,12 @@ function SetView({
   const hasKg = takesKg(row);
   const backpack = takesBackpack(row.exercise);
   const side = row.perSide ? ' por lado' : '';
+  // Un cardio se cuenta en minutos; una plancha, en segundos.
+  const long = timed && (row.durationMin ?? 0) >= 120;
   const amount = timed
-    ? { n: v.seconds ?? 0, unit: `segundos${side}` }
+    ? long
+      ? { n: Math.round((v.seconds ?? 0) / 60), unit: `minutos${side}` }
+      : { n: v.seconds ?? 0, unit: `segundos${side}` }
     : distance
       ? { n: v.meters ?? 0, unit: `metros${side}` }
       : { n: v.reps ?? 0, unit: `${v.reps === 1 ? 'repetición' : 'repeticiones'}${side}` };
@@ -457,10 +463,10 @@ function SetView({
         )}
         {timed ? (
           <Adjust
-            label="Segundos"
-            value={`${amount.n} s`}
-            by={5}
-            onStep={(by) => set({ seconds: step(amount.n, by) })}
+            label={long ? 'Minutos' : 'Segundos'}
+            value={`${amount.n} ${long ? 'min' : 's'}`}
+            by={long ? 1 : 5}
+            onStep={(by) => set({ seconds: step(amount.n, by) * (long ? 60 : 1) })}
           />
         ) : distance ? (
           <Adjust
@@ -653,7 +659,9 @@ function MoreSheet({
   barKg: number;
   onPick: (a: MoreAction) => void;
 }) {
-  const plates = row.load.type === 'kg' || row.load.type === 'test';
+  const program = useProgram();
+  const plates =
+    row.load.type === 'kg' || row.load.type === 'test' || (row.load.type === 'auto' && onBar(program, ex));
   const cls = 'flex min-h-[56px] w-full items-center gap-3 text-left text-[17px]';
   const item = (icon: string, label: string, a: MoreAction) => (
     <li>
@@ -664,7 +672,7 @@ function MoreSheet({
   );
   return (
     <Sheet open={open} onClose={onClose} title={ex.name}>
-      {plates && row.exercise.main && (planned.kg ?? 0) > 20 && (
+      {plates && onBar(program, ex) && (planned.kg ?? 0) > 20 && (
         <div className="mb-2">
           <Ramp topKg={planned.kg!} barKg={barKg} steps={rampSteps} />
         </div>

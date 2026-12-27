@@ -1,3 +1,5 @@
+import { dayMinutes } from '../../builder/routine';
+import { usePlanName } from '../../app/planName';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -18,7 +20,7 @@ import {
   WEEKDAYS,
   type DayKey,
 } from '../../domain/dates';
-import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
+import { dayName, displayPrescription, effectiveRows, inOrder } from '../../domain/program';
 import {
   muscleFatigue,
   topMuscles,
@@ -171,13 +173,15 @@ export function GymCard({
 }) {
   const c2 = useProgram();
   const c2Adjs = useLoadAdjustments();
+  const settings = useSettings();
   const program = programOverride ?? c2;
   const adjs = programOverride ? [] : c2Adjs;
   const [pick, setPick] = useState<DayId | null>(null);
   const fallback = slots.find((s) => s.openId) ?? coach?.slot ?? slots.find((s) => !s.doneId) ?? slots[0];
   const slot = slots.find((s) => s.day === pick) ?? fallback;
   if (!slot) return null;
-  const rows = effectiveRows(program, slot.week, slot.day, adjs);
+  const order = programOverride ? undefined : settings?.order?.[slot.day];
+  const rows = inOrder(effectiveRows(program, slot.week, slot.day, adjs), order);
   // Un ejercicio por línea: el top y sus series de descarga van juntos.
   const byName = new Map<string, { main: boolean; presc: string[] }>();
   for (const r of rows) {
@@ -185,7 +189,10 @@ export function GymCard({
     byName.set(r.exercise.name, { ...x, presc: [...x.presc, displayPrescription(r)] });
   }
   const all = [...byName];
-  const shown = [...all.filter(([, x]) => x.main), ...all.filter(([, x]) => !x.main)].slice(0, PREVIEW);
+  const shown = (order ? all : [...all.filter(([, x]) => x.main), ...all.filter(([, x]) => !x.main)]).slice(
+    0,
+    PREVIEW,
+  );
   const focus = topMuscles(
     rows.map((r) => ({ exerciseId: r.exerciseId, sets: r.sets })),
     program.exercises,
@@ -240,7 +247,7 @@ export function GymCard({
           <h2 className="text-[24px] font-semibold leading-tight tracking-tight">
             <span className="block text-sm font-medium tracking-normal text-muted">
               Día {slot.day}
-              <span className="num"> · {estimateMinutes(rows, overheadMin)} min</span>
+              <span className="num"> · {dayMinutes(program, rows, overheadMin)} min</span>
             </span>
             {dayName(program, slot.week, slot.day)}
           </h2>
@@ -285,7 +292,9 @@ export function GymCard({
           </li>
         ))}
         {all.length > shown.length && (
-          <li className="text-sm text-muted">y {all.length - shown.length} ejercicios más</li>
+          <li className="text-sm text-muted">
+            y {all.length - shown.length} {all.length - shown.length === 1 ? 'ejercicio' : 'ejercicios'} más
+          </li>
         )}
       </ul>
     </section>
@@ -318,16 +327,17 @@ export function StartCycle2Sheet({
 }) {
   const settings = useSettings();
   const program = useProgram();
+  const plan = usePlanName();
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
   const monday = mondayOf(today);
   const end = addDays(monday, program.meta.weeks * 7 - 1);
   return (
-    <Sheet open={!!slot} onClose={onClose} title="Empieza el Ciclo 2">
+    <Sheet open={!!slot} onClose={onClose} title={`Empieza ${plan.the}`}>
       {slot && settings && (
         <div className="space-y-4 text-sm">
           <p>
-            Para entrenar con el programa, el Ciclo 2 arranca esta semana: la <b>semana 1</b> cuenta desde el{' '}
+            Para entrenar hoy, {plan.the} arranca esta semana: la <b>semana 1</b> cuenta desde el{' '}
             <b>{formatDateLong(monday)}</b> (en vez del {formatDateLong(settings.startDate)}) y las{' '}
             {program.meta.weeks} semanas terminan el {formatDateLong(end)}.
           </p>
@@ -343,7 +353,7 @@ export function StartCycle2Sheet({
               try {
                 // Guarda la fecha anterior: si borras este entreno sin haberlo hecho, se puede volver.
                 await patchSettings({ startDate: monday, prevStartDate: settings.startDate });
-                toast('Ciclo 2 en marcha: semana 1');
+                toast(`${plan.name} en marcha: semana 1`);
                 onClose();
                 nav(`/entreno/hacer/${slot.week}/${slot.day}`);
               } finally {
@@ -365,6 +375,7 @@ export function StartCycle2Sheet({
  */
 export function PreCycleTrainCard({ today }: { today: DayKey }) {
   const slots = usePreCycleSlots(today);
+  const plan = usePlanName();
   const [chosen, setChosen] = useState<WeekSlot | null>(null);
   if (slots.length === 0) return null;
   return (
@@ -374,8 +385,8 @@ export function PreCycleTrainCard({ today }: { today: DayKey }) {
         today={today}
         head={
           <div>
-            <p className="eyebrow">Ciclo 2 · Semana 1</p>
-            <p className="text-sm text-muted">Al empezar una sesión, el Ciclo 2 arranca esta semana.</p>
+            <p className="eyebrow">{plan.name} · Semana 1</p>
+            <p className="text-sm text-muted">Al empezar una sesión, {plan.the} arranca esta semana.</p>
           </div>
         }
         planNote="En el orden y los días que puedas"

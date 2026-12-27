@@ -56,9 +56,29 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   platesLb?: number[];
   /** Ejercicio → desde cuándo volver a sugerir subidas (después de haberlas pausado con dos "no"). */
   raisesResumed?: Record<string, number>;
+  /** Cuándo empezó la rutina en curso: los ajustes y sugerencias de antes son de otra. */
+  blockStartedAt?: number;
+  /** No tomas creatina: no se muestra ni se analiza (sin valor = sí se muestra). */
+  noCreatine?: boolean;
+  /** Máquinas y ejercicios que agregó la persona. No se borran: `hidden` los quita de las listas. */
+  machines?: OwnMachine[];
+  /** Orden que eligió para los ejercicios de cada día de su rutina en curso (ids). Solo cambia cómo se muestran. */
+  order?: Partial<Record<DayId, string[]>>;
+  /** Por qué entrena, con sus palabras o eligiendo. Solo se le muestra a la persona. */
+  motive?: { why: string[]; whyText: string };
   lastBackupAt?: number;
   lastExportAt?: number;
   createdAt: number;
+}
+
+export interface OwnMachine {
+  id: string;
+  name: string;
+  /** Movimiento que hace (los `Slot` del catálogo). */
+  slot: string;
+  /** Se anota en kilos. */
+  kg: boolean;
+  hidden?: boolean;
 }
 
 export interface Demo {
@@ -81,7 +101,8 @@ export type DataSource = 'registrado' | 'plan_importado' | 'reportado' | 'confir
  * perfil, lesiones) y, si lo tiene, el historial del ciclo 1. Nada de esto se publica con la app.
  */
 export interface UserFile {
-  id: 'program' | 'history';
+  /** `program:<ciclo>` es el programa de un bloque ya terminado (ver `block.ts`). */
+  id: 'program' | 'history' | `program:${string}`;
   json: unknown;
   /** De dónde salió: la plantilla ajustada en la bienvenida o un archivo importado. */
   origin: 'plantilla' | 'importado' | 'creador';

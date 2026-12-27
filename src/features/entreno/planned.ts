@@ -88,10 +88,17 @@ interface SetNumbers {
   meters?: number | null;
 }
 
+/** "40 s" o, desde 2 minutos, "11 min" y "11 min 30 s". */
+export function secondsText(s: number): string {
+  if (s < 120) return `${s} s`;
+  const rest = Math.round(s % 60);
+  return `${Math.floor(s / 60)} min${rest ? ` ${rest} s` : ''}`;
+}
+
 /** "47.5 kg × 5", "30 s" o "8 repeticiones". */
 export function setText(s: SetNumbers): string {
   const kg = s.kg ? `${s.kg} kg` : '';
-  if (s.seconds) return [kg, `${s.seconds} s`].filter(Boolean).join(' · ');
+  if (s.seconds) return [kg, secondsText(s.seconds)].filter(Boolean).join(' · ');
   if (s.meters) return [kg, `${s.meters} m`].filter(Boolean).join(' · ');
   if (!s.reps) return kg || 'sin números';
   return kg ? `${kg} × ${s.reps}` : `${s.reps} ${s.reps === 1 ? 'repetición' : 'repeticiones'}`;

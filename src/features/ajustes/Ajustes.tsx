@@ -1,7 +1,9 @@
+import { leads } from '../../builder/routine';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { ComidaAjustes, TuSemana } from './Semana';
+import { TuMotivo, TusMaquinas } from './Personal';
 import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings } from '../../app/context';
@@ -49,8 +51,10 @@ export default function Ajustes() {
       <div className="space-y-8">
         <Comentarios />
         <Perfil s={s} />
+        <TuMotivo s={s} />
         <TuPrograma />
         <TuSemana s={s} />
+        <TusMaquinas s={s} />
         <ComidaAjustes s={s} />
         <Gimnasio s={s} />
         <Ciclo1Ajustes />
@@ -109,6 +113,8 @@ function Perfil({ s }: { s: Settings }) {
   const [height, setHeight] = useState(String(s.heightCm));
   const [sport, setSport] = useState(s.sportName ?? 'Kickboxing');
   const [target, setTarget] = useState(String(s.targetWeightKg));
+  // Una rutina hecha en Loop no tiene meta de peso.
+  const built = !!useProgram().builder;
   const save = async () => {
     if (!validStart(start)) return toast('La fecha de inicio no es válida. Revisa el año.');
     const h = parseNum(height);
@@ -135,7 +141,7 @@ function Perfil({ s }: { s: Settings }) {
       </div>
       <div>
         <label htmlFor="aj-start" className="label">
-          Fecha de inicio del ciclo (lunes)
+          {built ? 'Fecha de inicio de tu rutina (lunes)' : 'Fecha de inicio del ciclo (lunes)'}
         </label>
         <input
           id="aj-start"
@@ -152,7 +158,7 @@ function Perfil({ s }: { s: Settings }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <NumberInput label="Estatura" suffix="cm" value={height} onChange={setHeight} />
-        <NumberInput label="Peso meta" suffix="kg" value={target} onChange={setTarget} />
+        {!built && <NumberInput label="Peso meta" suffix="kg" value={target} onChange={setTarget} />}
       </div>
       <div>
         <label htmlFor="aj-sport" className="label">
@@ -306,7 +312,7 @@ function CalendarioIcs({ s }: { s: Settings }) {
     for (const g of gymSessions(cal.cfg)) {
       const t = dayTemplateOf(program, g.day);
       const mains = effectiveRows(program, g.week, g.day, [])
-        .filter((r) => r.exercise.main)
+        .filter((r) => leads(program, r.exercise))
         .map((r) => `${r.exercise.name} ${setsRepsText(r)}`);
       events.push({
         uid: `loop-gym-${g.date}@loop`,

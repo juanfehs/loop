@@ -252,6 +252,8 @@ export function buildSinEquipoProgram(base: Program): Program {
   });
   return {
     ...base,
+    // Tiene sus propios ejercicios: no se cambian por los del catálogo del creador.
+    builder: undefined,
     meta: {
       ...base.meta,
       title: 'Sin equipo',

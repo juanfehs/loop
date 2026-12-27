@@ -1,3 +1,4 @@
+import { ofBlock } from './block';
 import {
   db,
   type Checkin,
@@ -435,9 +436,10 @@ export async function saveSet(
 export async function lastLoadFor(exerciseId: string, week?: number): Promise<number | undefined> {
   const sets = (await db.sets.where('exerciseId').equals(exerciseId).sortBy('ts')).filter(isReal);
   const last = [...sets].reverse().find((s) => s.kg);
-  const adjs = (await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray()).filter(
-    (a) => a.absoluteKg && (week === undefined || a.fromWeek <= week),
-  );
+  const adjs = ofBlock(
+    await db.loadAdjustments.where('exerciseId').equals(exerciseId).toArray(),
+    await getSettings(),
+  ).filter((a) => a.absoluteKg && (week === undefined || a.fromWeek <= week));
   const lastAdj = adjs.sort((a, b) => b.createdAt - a.createdAt)[0];
   const before = last && cycleOf(last) === C2 && last.week < (lastAdj?.fromWeek ?? 0);
   if (lastAdj && (!last || before || lastAdj.createdAt > last.ts)) return lastAdj.absoluteKg;
@@ -479,7 +481,7 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   // Las reglas de progresión son del ciclo 2: una sesión del ciclo 1 no genera sugerencias.
   if (cycleOf(s) !== C2) return [];
 
-  const loadAdjs = await db.loadAdjustments.toArray();
+  const loadAdjs = ofBlock(await db.loadAdjustments.toArray(), await getSettings());
   // Las series extra no cuentan para las reglas: el plan se evalúa con las series que pide.
   const sets = (await db.sets.where('sessionId').equals(sessionId).toArray()).filter((x) => !x.extra);
   const logged: LoggedSet[] = sets.map((x) => ({
@@ -523,7 +525,7 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
   const drafts = evaluateSession(program, { week: s.week, day: s.day, sets: logged }, loadAdjs, (id) =>
     prevSetsCache.get(id),
   ).filter((d) => !(isRaise(d.kind) && d.exerciseId && paused.has(d.exerciseId)));
-  drafts.push(...(await rollbacks(program, s, sets, past)));
+  drafts.push(...(await rollbacks(program, s, sets, ofBlock(past, settings))));
 
   // Descarga anticipada
   const ratios = await recentPerformanceRatios(program, 2, s.date);
@@ -544,7 +546,7 @@ export async function finishSession(program: Program, sessionId: number, rpe: nu
     });
   }
   // Evita duplicados pendientes del mismo tipo/ejercicio/semana
-  const pending = await db.suggestions.where('status').equals('pendiente').toArray();
+  const pending = ofBlock(await db.suggestions.where('status').equals('pendiente').toArray(), settings);
   const fresh = out.filter(
     (o) => !pending.some((p) => p.kind === o.kind && p.exerciseId === o.exerciseId && p.week === o.week),
   );
@@ -603,7 +605,7 @@ export async function recentPerformanceRatios(
       .and((x) => x.date <= until && cycleOf(x) === C2)
       .sortBy('date')
   ).slice(-n);
-  const loadAdjs = await db.loadAdjustments.toArray();
+  const loadAdjs = ofBlock(await db.loadAdjustments.toArray(), await getSettings());
   const out: (number | null)[] = [];
   for (const s of sessions) out.push(await sessionRatio(program, s, loadAdjs));
   return out;
@@ -646,7 +648,7 @@ export async function acceptSuggestion(program: Program, id: number) {
     const patch: Partial<Suggestion> = { status: 'aceptada', resolvedAt: Date.now() };
     if (s.kind === 'deload') {
       const settings = await getSettings();
-      const calAdjs = await db.calendarAdjustments.toArray();
+      const calAdjs = ofBlock(await db.calendarAdjustments.toArray(), settings);
       const cfg = calendarConfig(settings!, program, calAdjs);
       // Inserta la descarga el próximo lunes
       const today = dayKey();
@@ -760,13 +762,13 @@ export async function sessionPRs(
 
 export async function plannedMondayOf(program: Program, week: number) {
   const settings = await getSettings();
-  const calAdjs = await db.calendarAdjustments.toArray();
+  const calAdjs = ofBlock(await db.calendarAdjustments.toArray(), settings);
   return mondayOfWeek(week, calendarConfig(settings!, program, calAdjs));
 }
 
 export async function planToday(program: Program, date = dayKey()) {
   const settings = await getSettings();
-  const calAdjs = await db.calendarAdjustments.toArray();
+  const calAdjs = ofBlock(await db.calendarAdjustments.toArray(), settings);
   return planFor(date, calendarConfig(settings!, program, calAdjs));
 }
 

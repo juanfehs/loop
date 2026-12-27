@@ -1,3 +1,5 @@
+import { useTakesCreatine } from '../../app/context';
+import { keyLifts, knowsWeight } from '../../builder/routine';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -59,6 +61,7 @@ import { effectiveRows } from '../../domain/program';
 import { gymSessions, planFor } from '../../domain/calendar';
 import { LineChart, ts, type ChartSeries } from '../../ui/Chart';
 import { EnergySection } from './Energia';
+import { Ejercicios, ExerciseGlance, ExerciseSheet } from './Ejercicios';
 import { MuscleGlance, Musculos, RangeBar } from './Musculos';
 import { TrendCard, TrendPlot } from '../../ui/Trend';
 import { trendSummary } from '../../domain/trend';
@@ -67,8 +70,9 @@ import { outText, toneOf } from '../analisis/Monitor';
 import { sleepRegularity, sleepShortfall } from '../../domain/sleep';
 import { Empty, Icon, Info, MiniRing, Page, Section } from '../../ui/ui';
 
-type Tab = 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
+type Tab = 'ejercicios' | 'musculos' | 'fuerza' | 'cuerpo' | 'nutricion' | 'recuperacion' | 'volumen';
 const TABS: [Tab, string][] = [
+  ['ejercicios', 'Ejercicios'],
   ['musculos', 'Músculos'],
   ['fuerza', 'Fuerza'],
   ['cuerpo', 'Cuerpo'],
@@ -86,12 +90,13 @@ export default function Progreso() {
 
 const MORE: { to: string; icon: string; label: string }[] = [
   { to: '/analisis', icon: 'search', label: 'Análisis' },
+  { to: '/progreso?tab=ejercicios', icon: 'weights', label: 'Ejercicios' },
   { to: '/progreso?tab=musculos', icon: 'body', label: 'Músculos' },
   { to: '/progreso?tab=fuerza', icon: 'trend', label: 'Fuerza y récords' },
   { to: '/progreso?tab=cuerpo', icon: 'scale', label: 'Cuerpo' },
   { to: '/progreso?tab=nutricion', icon: 'food', label: 'Nutrición' },
   { to: '/progreso?tab=recuperacion', icon: 'moon', label: 'Recuperación' },
-  { to: '/progreso?tab=volumen', icon: 'weights', label: 'Volumen' },
+  { to: '/progreso?tab=volumen', icon: 'chart', label: 'Volumen' },
   { to: '/revision', icon: 'calendar', label: 'Revisión de la semana' },
   { to: '/fotos', icon: 'camera', label: 'Fotos' },
   { to: '/reloj', icon: 'timer', label: 'Reloj' },
@@ -105,15 +110,6 @@ function Overview() {
   const res = useAnalysis();
   const analysis = res?.analysis;
   const finding = analysis?.counts.sets ? analysis.top[0] : undefined;
-  // El básico con más entrenos reales: el que mejor cuenta tu historia.
-  const lift = useMemo(() => {
-    if (!data) return null;
-    const real = data.allSets.filter((s) => isReal(s));
-    return Object.values(program.exercises)
-      .filter((e) => e.main)
-      .map((e) => ({ id: e.id, name: e.name, pts: e1rmSeries(program, real, e.id) }))
-      .sort((a, b) => b.pts.length - a.pts.length)[0];
-  }, [data, program]);
   const m = useMemo(() => {
     if (!data) return null;
     const entries = loadEntries(data);
@@ -189,27 +185,8 @@ function Overview() {
           </Link>
         )}
         {res && res.monitor.length > 0 && <MonitorGlance rows={res.monitor} />}
+        {data && <ExerciseGlance allSets={data.allSets} />}
         {data && <MuscleGlance data={data} />}
-        {lift && lift.pts.length >= 2 ? (
-          <TrendCard
-            title={`${lift.name}, 1RM estimado`}
-            unit="kg"
-            points={lift.pts}
-            today={today}
-            kind="line"
-            mode="ultimo"
-            good="sube"
-            ranges={['mes', 'semestre']}
-            initial="semestre"
-            empty=""
-          />
-        ) : (
-          data && (
-            <p className="card text-muted">
-              Con dos entrenos del mismo ejercicio verás aquí cómo cambia tu fuerza.
-            </p>
-          )
-        )}
         {m && (
           <section aria-label="Tus datos">
             <div className="mb-2 mt-5 flex items-baseline justify-between px-1">
@@ -313,7 +290,7 @@ function Dial({
   color?: string;
 }) {
   return (
-    <Link to={to} className="flex flex-col items-center gap-2">
+    <Link to={to} className="max-[359px]:[zoom:0.85] flex flex-col items-center gap-2">
       <MiniRing size={100} stroke={7} pct={value === null ? 0 : pct} color={color}>
         <span className="num text-[30px] font-light leading-none tracking-tight">
           {value ?? <span className="text-muted">–</span>}
@@ -375,7 +352,12 @@ function Metric({
 
 function Detail({ tab }: { tab: Tab }) {
   const nav = useNavigate();
-  const setTab = (k: Tab) => nav(`/progreso?tab=${k}`, { replace: true });
+  const at = TABS.findIndex(([k]) => k === tab);
+  const [dir, setDir] = useState(0);
+  const setTab = (k: Tab) => {
+    setDir(Math.sign(TABS.findIndex(([x]) => x === k) - at));
+    nav(`/progreso?tab=${k}`, { replace: true });
+  };
   const data = useAllData();
   const rec = useCycle1Record();
   const hasC1 = !!rec?.importedAt;
@@ -410,7 +392,8 @@ function Detail({ tab }: { tab: Tab }) {
       {!data ? (
         <p className="text-muted">Cargando…</p>
       ) : (
-        <div className="space-y-6">
+        <div key={tab} className={`space-y-6 ${dir ? 'slide-in' : ''}`} style={{ ['--dir' as string]: dir }}>
+          {tab === 'ejercicios' && <Ejercicios allSets={data.allSets} />}
           {tab === 'musculos' && <Musculos data={data} />}
           {tab === 'fuerza' && <Fuerza data={data} scope={sc} />}
           {tab === 'cuerpo' && <Cuerpo data={data} />}
@@ -420,18 +403,30 @@ function Detail({ tab }: { tab: Tab }) {
           <Insights />
         </div>
       )}
+      {data && (tab === 'ejercicios' || tab === 'musculos') && <ExerciseSheet allSets={data.allSets} />}
     </Page>
   );
 }
 
-function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope: Scope }) {
+function Fuerza(props: { data: AllData & { allSets: SetLog[] }; scope: Scope }) {
+  // Una rutina sin pesas no tiene 1RM que seguir: sus avances son repeticiones.
+  if (keyLifts(useProgram()).length) return <FuerzaConCargas {...props} />;
+  return (
+    <Empty>
+      Tu rutina no usa pesas, así que no hay 1RM estimado. Tu progreso son más repeticiones con la misma
+      técnica: lo ves en cada entreno y en Análisis.
+    </Empty>
+  );
+}
+
+function FuerzaConCargas({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope: Scope }) {
   const program = useProgram();
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
   const rec = useCycle1Record();
   const { current: bw } = useTrend(today);
-  const mains = Object.values(program.exercises).filter((e) => e.main);
+  const mains = keyLifts(program);
   const [ex, setEx] = useState(mains[0].id);
   const own = useMemo(
     () =>
@@ -518,7 +513,7 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Ejercicio">
         {mains.map((m) => (
           <button key={m.id} className="chip shrink-0" aria-pressed={ex === m.id} onClick={() => setEx(m.id)}>
-            {m.name.replace(' con barra (banco a 30°)', '').replace(' de pie', '')}
+            {m.name.replace(' con barra (banco a 30°)', '').replace(/ de pie$/, '')}
           </button>
         ))}
       </div>
@@ -551,7 +546,7 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
               En la dominada lastrada se usa peso corporal (tendencia) + lastre y luego se resta el peso
               corporal para mostrar el equivalente en lastre.
             </p>
-            <p>La franja gris marca la transición entre el ciclo 1 y el ciclo 2.</p>
+            {scope !== 'c2' && <p>La franja gris marca la transición entre el ciclo 1 y el ciclo 2.</p>}
           </Info>
         }
       >
@@ -561,7 +556,7 @@ function Fuerza({ data, scope }: { data: AllData & { allSets: SetLog[] }; scope:
           <Empty>Sin datos todavía.</Empty>
         )}
         {chart && chart.n === 0 && (
-          <p className="text-sm text-muted">Aún no hay datos reales de este ejercicio en este ciclo.</p>
+          <p className="text-sm text-muted">Aún no has registrado este ejercicio con este plan.</p>
         )}
         {scope !== 'c2' && <SourceLegend />}
       </Section>
@@ -668,42 +663,44 @@ function Cuerpo({ data }: { data: AllData }) {
         ranges={['mes', 'semestre']}
         empty="Registra tu peso en ayunas para ver la tendencia."
       />
-      <Section
-        title="Camino a tu meta"
-        right={
-          <Info>
-            <p>
-              Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy −
-              tendencia de ayer). Los días sin pesaje se mantiene.
-            </p>
-            <p>
-              Ritmo = pendiente de una regresión lineal sobre la tendencia de los 21 días antes de tu último
-              pesaje. Pide al menos 4 pesajes y que el último sea de hace 14 días o menos.
-            </p>
-            <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada azul).</p>
-            <p>Las mediciones importadas del ciclo 1 son aproximadas y nunca reemplazan un pesaje tuyo.</p>
-          </Info>
-        }
-      >
-        {chart ? (
-          <LineChart x={chart.x} series={chart.series} />
-        ) : (
-          <Empty>Registra tu peso en ayunas para ver la tendencia.</Empty>
-        )}
-        <div className="num grid grid-cols-3 gap-2 text-center text-sm">
-          <Stat label="Tendencia" value={trend.hasData ? `${fmtKg(trend.current)} kg` : '–'} />
-          <Stat
-            label="Ritmo"
-            value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'}
-            sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'faltan pesajes'}
-          />
-          <Stat
-            label={`Meta ${target} kg`}
-            value={proj ? formatDate(proj) : '–'}
-            sub={rate && !proj ? 'sin fecha a este ritmo' : undefined}
-          />
-        </div>
-      </Section>
+      {!program.builder && (
+        <Section
+          title="Camino a tu meta"
+          right={
+            <Info>
+              <p>
+                Tendencia = media móvil exponencial: tendencia de hoy = tendencia de ayer + 0.1 × (peso de hoy
+                − tendencia de ayer). Los días sin pesaje se mantiene.
+              </p>
+              <p>
+                Ritmo = pendiente de una regresión lineal sobre la tendencia de los 21 días antes de tu último
+                pesaje. Pide al menos 4 pesajes y que el último sea de hace 14 días o menos.
+              </p>
+              <p>Proyección = días para llegar a la meta con ese ritmo (línea punteada azul).</p>
+              <p>Las mediciones importadas del ciclo 1 son aproximadas y nunca reemplazan un pesaje tuyo.</p>
+            </Info>
+          }
+        >
+          {chart ? (
+            <LineChart x={chart.x} series={chart.series} />
+          ) : (
+            <Empty>Registra tu peso en ayunas para ver la tendencia.</Empty>
+          )}
+          <div className="num grid grid-cols-3 gap-2 text-center text-sm">
+            <Stat label="Tendencia" value={trend.hasData ? `${fmtKg(trend.current)} kg` : '–'} />
+            <Stat
+              label="Ritmo"
+              value={rate ? `${rate.perWeek >= 0 ? '+' : ''}${rate.perWeek.toFixed(2)} kg/sem` : '–'}
+              sub={rate ? `${rate.perMonth.toFixed(2)} kg/mes` : 'faltan pesajes'}
+            />
+            <Stat
+              label={`Meta ${target} kg`}
+              value={proj ? formatDate(proj) : '–'}
+              sub={rate && !proj ? 'sin fecha a este ritmo' : undefined}
+            />
+          </div>
+        </Section>
+      )}
       {wa.length > 0 && (
         <Section title="Promedio semanal (lunes a domingo)">
           <ul className="num -my-2 divide-y divide-line">
@@ -811,6 +808,8 @@ function Nutricion({ data }: { data: AllData }) {
   const metP = logged.filter(
     (d) => (prot.get(d) ?? 0) >= proteinTarget(trendOn(d), program.targets.proteinGPerKg)[0],
   ).length;
+  const takesCreatine = useTakesCreatine();
+  const goalKnown = series.length > 0 || knowsWeight(program);
   const wLogged = water.map((w, i) => [w, waterT[i]] as const).filter(([w]) => w !== null);
   const metW = wLogged.filter(([w, t]) => (w ?? 0) >= t).length;
   let streak = 0;
@@ -837,21 +836,25 @@ function Nutricion({ data }: { data: AllData }) {
         digits={0}
         points={[...prot].map(([date, v]) => ({ date, v }))}
         today={today}
-        band={program.targets.proteinGDay as [number, number]}
-        bandText={`Tu rango: ${program.targets.proteinGDay.join('-')} g`}
+        band={goalKnown ? (program.targets.proteinGDay as [number, number]) : undefined}
+        bandText={goalKnown ? `Tu rango: ${program.targets.proteinGDay.join('-')} g` : undefined}
         empty="Registra tus comidas para ver la proteína."
         info={
-          <Info>
-            <p>
-              Franja: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día (
-              {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g/kg). El cumplimiento usa
-              el mínimo calculado con tu peso de tendencia de ese día. Los días sin registro no cuentan.
-            </p>
-          </Info>
+          goalKnown && (
+            <Info>
+              <p>
+                Franja: {program.targets.proteinGDay[0]}-{program.targets.proteinGDay[1]} g/día (
+                {program.targets.proteinGPerKg[0]}-{program.targets.proteinGPerKg[1]} g/kg). El cumplimiento
+                usa el mínimo calculado con tu peso de tendencia de ese día. Los días sin registro no cuentan.
+              </p>
+            </Info>
+          )
         }
       >
         <p className="mt-3 text-sm text-muted">
-          Cumpliste {metP} de {logged.length} días registrados en 28 días.
+          {goalKnown
+            ? `Cumpliste ${metP} de ${logged.length} días registrados en 28 días.`
+            : 'Anota tu peso una vez si quieres ver una meta. Es opcional.'}
         </p>
       </TrendCard>
       <TrendCard
@@ -865,13 +868,15 @@ function Nutricion({ data }: { data: AllData }) {
           Llegaste a la meta del día {metW} de {wLogged.length} días registrados en 28 días.
         </p>
       </TrendCard>
-      <section className="card" aria-label="Creatina">
-        <h2 className="metric-label">Creatina</h2>
-        <p className="num mt-1 text-[40px] font-light leading-none tracking-tight">
-          {streak}{' '}
-          <span className="text-[17px] text-muted">{streak === 1 ? 'día seguido' : 'días seguidos'}</span>
-        </p>
-      </section>
+      {takesCreatine && (
+        <section className="card" aria-label="Creatina">
+          <h2 className="metric-label">Creatina</h2>
+          <p className="num mt-1 text-[40px] font-light leading-none tracking-tight">
+            {streak}{' '}
+            <span className="text-[17px] text-muted">{streak === 1 ? 'día seguido' : 'días seguidos'}</span>
+          </p>
+        </section>
+      )}
     </>
   );
 }
@@ -952,8 +957,8 @@ function Recuperacion({ data }: { data: AllData }) {
           <span className="-my-3 -mr-2">
             <Info>
               <p>
-                sRPE = duración (min) × RPE de la sesión, para gimnasio y kickboxing. Carga semanal = suma de
-                lunes a domingo.
+                sRPE = duración (min) × RPE de la sesión, para gimnasio y tu otro deporte. Carga semanal =
+                suma de lunes a domingo.
               </p>
               <p>
                 ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa

@@ -1,7 +1,17 @@
+import { usePlanName } from '../../app/planName';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { OrdenSheet } from './Orden';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
+import {
+  useCalendar,
+  useLoadAdjustments,
+  useProgram,
+  useSettings,
+  useSport,
+  useToday,
+} from '../../app/context';
+import { ofBlock } from '../../data/block';
 import { db } from '../../data/db';
 import { undoSuggestion } from '../../data/repo';
 import {
@@ -28,6 +38,7 @@ import {
   blockOf,
   displayPrescription,
   effectiveRows,
+  inOrder,
   loadText,
   supersetOf,
   noteText,
@@ -66,12 +77,17 @@ const range = (m: string) => {
 
 function PlanHome() {
   const program = useProgram();
+  const planName = usePlanName();
   const cal = useCalendar();
   const today = useToday();
   const slots = useWeekSlots(today);
   const adjs = useLoadAdjustments();
-  const calAdjs = useLiveQuery(() => db.calendarAdjustments.toArray(), []) ?? [];
-  const accepted = useLiveQuery(() => db.suggestions.where('status').equals('aceptada').toArray(), []) ?? [];
+  const settings = useSettings();
+  const calRows = useLiveQuery(() => db.calendarAdjustments.toArray(), []) ?? [];
+  const calAdjs = ofBlock(calRows, settings);
+  const acceptedRows =
+    useLiveQuery(() => db.suggestions.where('status').equals('aceptada').toArray(), []) ?? [];
+  const accepted = ofBlock(acceptedRows, settings);
   if (!cal) return null;
   const thisMonday = mondayOf(today);
   const days = Array.from({ length: 7 }, (_, i) => addDays(thisMonday, i));
@@ -81,7 +97,7 @@ function PlanHome() {
     ws.status === 'active'
       ? `${w?.name}. Llevas ${slots.filter((s) => s.doneId).length} de ${slots.length} sesiones; hazlas el día que quieras.`
       : ws.status === 'preseason'
-        ? `El ciclo empieza el ${formatDateLong(cal.cfg.startDate)}.`
+        ? `${planName.name} empieza el ${formatDateLong(cal.cfg.startDate)}.`
         : ws.status === 'paused'
           ? 'Esta semana está pausada: el plan te espera.'
           : 'Ciclo terminado.';
@@ -116,33 +132,35 @@ function PlanHome() {
         <Fold title="Bloques">
           <BlocksDiagram />
         </Fold>
-        <Fold title="Metas de la semana 15">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="thead-glass text-left">
-                <th className="p-2">Ejercicio</th>
-                <th className="p-2">Ciclo 1</th>
-                <th className="p-2">Meta</th>
-              </tr>
-            </thead>
-            <tbody className="num">
-              {program.goals.map((g) => {
-                const b = program.baselinePRs.find((x) => x.exerciseId === g.exerciseId);
-                const plus = g.loadType === 'bw_plus' ? '+' : '';
-                return (
-                  <tr key={g.exerciseId} className="border-b border-line">
-                    <td className="p-2">{program.exercises[g.exerciseId]?.name}</td>
-                    <td className="p-2 text-muted">{b ? `${plus}${b.kg} kg ×${b.reps}` : 'se estancó'}</td>
-                    <td className="p-2 font-semibold">
-                      {plus}
-                      {g.kg} kg ×{g.reps}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </Fold>
+        {program.goals.length > 0 && (
+          <Fold title="Metas de la semana 15">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="thead-glass text-left">
+                  <th className="p-2">Ejercicio</th>
+                  <th className="p-2">Ciclo 1</th>
+                  <th className="p-2">Meta</th>
+                </tr>
+              </thead>
+              <tbody className="num">
+                {program.goals.map((g) => {
+                  const b = program.baselinePRs.find((x) => x.exerciseId === g.exerciseId);
+                  const plus = g.loadType === 'bw_plus' ? '+' : '';
+                  return (
+                    <tr key={g.exerciseId} className="border-b border-line">
+                      <td className="p-2">{program.exercises[g.exerciseId]?.name}</td>
+                      <td className="p-2 text-muted">{b ? `${plus}${b.kg} kg ×${b.reps}` : 'se estancó'}</td>
+                      <td className="p-2 font-semibold">
+                        {plus}
+                        {g.kg} kg ×{g.reps}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Fold>
+        )}
         <Fold title="Ajustes aceptados" note={String(adjs.length + calAdjs.length)}>
           {!adjs.length && !calAdjs.length && (
             <p className="text-sm text-muted">Sin ajustes: estás siguiendo el plan tal cual.</p>
@@ -535,6 +553,8 @@ export function SessionTable() {
   const program = useProgram();
   const adjs = useLoadAdjustments();
   const nav = useNavigate();
+  const settings = useSettings();
+  const [ordering, setOrdering] = useState(false);
   const w = Number(week);
   const d = day as DayId;
   const t = dayTemplateOf(program, d);
@@ -547,7 +567,16 @@ export function SessionTable() {
       title={`S${w} · Día ${d}`}
       weekday={t.weekdayName}
       back={() => nav(-1)}
-      extra={<DoThisSession week={w} day={d} />}
+      order={settings?.order?.[d]}
+      extra={
+        <>
+          <DoThisSession week={w} day={d} />
+          <button className="text-link mb-2" onClick={() => setOrdering(true)}>
+            Cambiar orden
+          </button>
+          {ordering && <OrdenSheet week={w} day={d} onClose={() => setOrdering(false)} />}
+        </>
+      }
     />
   );
 }
@@ -558,11 +587,12 @@ function DoThisSession({ week, day }: { week: number; day: DayId }) {
   const slot = useWeekSlots(today).find((s) => s.week === week && s.day === day);
   const pre = usePreCycleSlots(today).find((s) => s.week === week && s.day === day);
   const [chosen, setChosen] = useState<WeekSlot | null>(null);
+  const plan = usePlanName();
   if (!slot && pre)
     return (
       <>
         <button className="btn-primary mb-4 w-full" onClick={() => setChosen(pre)}>
-          <Icon name="play" /> Empezar el Ciclo 2 con esta sesión
+          <Icon name="play" /> Empezar {plan.the} con esta sesión
         </button>
         <StartCycle2Sheet slot={chosen} today={today} onClose={() => setChosen(null)} />
       </>
@@ -605,6 +635,7 @@ export function SessionDetail({
   weekday,
   back,
   extra,
+  order,
 }: {
   program: Program;
   week: number;
@@ -614,8 +645,10 @@ export function SessionDetail({
   weekday: string;
   back: () => void;
   extra?: ReactNode;
+  /** Orden propio de la persona, si lo cambió. */
+  order?: string[];
 }) {
-  const rows = effectiveRows(program, w, d, adjs);
+  const rows = inOrder(effectiveRows(program, w, d, adjs), order);
   const t = dayTemplateOf(program, d);
   if (!rows.length)
     return (

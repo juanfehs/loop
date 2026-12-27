@@ -586,3 +586,42 @@ Request (December 25): people start from zero, answer questions about their trai
 - **First loads by effort.** Nobody has records on day one, so every load is chosen by reps in reserve and the double progression takes it from there.
 - **Days D to F are optional in the schema.** Old programs, histories and backups stay valid, and going back to 0.22 only loses plans of more than 3 days.
 - **A new routine only before the first workout of the current one**, so the weeks of two plans do not mix. The next block, built from what the person did, is part 2 of the phase.
+
+## v0.24.0: equipment, blocks and new people
+
+Request (December 25): test the app as new people, look at the databases, and build routines from the equipment and machines available.
+
+- **Equipment is a list of pieces, not a "machines" box.** Two gyms rarely have the same ones. Answers saved by 0.23 are read as the machines of a full gym.
+- **A loaded lift one level up beats an unused bar.** With a barbell and no easier option, a beginner gets the barbell lift, starting light. Pull-ups and dips are the exception: they move the whole body.
+- **A new routine can start at any time**, which replaces "only before the first workout". What was trained is filed as its own block: the program goes to `files` as `program:<block>`, its sessions and sets get that block as `cycleId`, and the new plan starts at week 1. No kilo, repetition or date changes.
+- **It needs no open workout**, so no set is left without its plan. A copy is taken first, and everything happens in one transaction.
+- **Rows without an identity get one when filed.** A backup made before, merged after, finds the same workouts instead of adding them again.
+- **Old load and calendar adjustments are kept and ignored** (`settings.blockStartedAt`): week 3 of the old block is not week 3 of the new one.
+- **Between two of the person's own programs, a merge keeps the newest.** The template never replaces either.
+- **No change to the database version.** The new fields are optional.
+- **Goals the person did not set are not shown.** No weight goal, no protein number without a weight. Weight is optional and asked with its reason.
+- **The next block uses the answers, not the results yet.** Adjusting it with what the person did is still part 2 of the phase, so the app does not promise it. Loads do carry over.
+- **The warm-up belongs to the builder** (`warmup.ts`): 6 minutes without equipment or jumps. It is worked out when the program is read, so routines saved by 0.23 get it too.
+- **The style shapes the days; the goal sets the dose.** Weights keep the split. Functional and gentle routines are always whole body. Calisthenics progresses by variant, so its range of repetitions is wide and the rule at the top is "next variant", not "2.5 kg more".
+- **Calisthenics exercises are not picked for other styles**, but anyone can swap to them.
+- **Loop does not treat injuries.** "Recuperar" asks if a professional saw the area. Without a yes there is no recovery exercise, and what trains the area directly goes to half the sets, 3 or more repetitions in reserve. With a yes, one or two easy exercises a day are added. Warning signs ask to see a doctor.
+- **The new rules cite no studies**: "Criterio de Loop". The papers looked for could not be opened from here, and a source is only cited once read.
+- **Areas are checked with rules** (`strains` in `catalog.ts`), not only a list on each exercise, so a new one is covered.
+- **Their own machines live in the settings** (`machines`) and are hidden, never deleted. They go first for their movement, except when they work an area to look after: then the person chooses them.
+- **Order is a layer over the plan** (`settings.order`). A set is stored by the position of its row, so rows never move; only what is shown first changes. Supersets, and a top set with its back-offs, move together. A new block starts without it.
+- **The motive stays out of the program file**, which can be shared. It is in the settings and in backups. It never mentions streaks or guilt.
+- **What must be true of any routine is written once** (`src/builder/people.ts`). Tests use a sample; `scripts/everyone.ts` runs over 75,000 combinations.
+- **Loop still has no accounts.** Each person's data lives on their phone; the guide chapter says so and how to back up.
+
+## v0.25.0: every exercise, muscle by muscle, and motion
+
+Request (December 27): sophisticated motion, an easier way to see the progress of all exercises, and a fix for Músculos.
+
+- **"Goes up" uses the same rule as the trends** (`trendSummary`): the change must clear the noise, with at least 4 workouts. The rest is "Sin cambio claro", not a failure.
+- **Repetitions are only compared when the plan asked for the same.** Going from 15 to 10 because the block changed is not getting worse.
+- **One measure per exercise**: estimated 1RM if there is one, else load, repetitions, time or distance.
+- **Empty is explained, not filled with zeros.** Estimated data still never counts (`isReal`); the screen says so.
+- **The muscle and exercise sheets live in the address** (`&m=`, `&e=`), so the back gesture closes them. Other sheets do not, because they hold forms.
+- **Motion has to explain something**: where a thing comes from or what changed. Short, only `transform` and `opacity` outside the charts, no loops, nothing with reduced motion. Based on the motion guides of [Carbon](https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx) and [Material](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md).
+- **No animation library.** CSS and the browser's own animations are enough.
+- **No change to the database.**
