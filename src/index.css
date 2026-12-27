@@ -404,6 +404,26 @@ input[type='checkbox'] {
   outline-offset: 2px;
 }
 
+/* La hoja recibe el foco para leerse, no para operarse: sin aro alrededor. */
+[role='dialog']:focus-visible {
+  outline: none;
+}
+
+/* Leyenda de las gráficas: una raya de color y el nombre. */
+.u-legend {
+  font-size: 13px;
+}
+.u-legend th {
+  font-weight: 400;
+  color: rgb(var(--c-muted));
+}
+.u-legend .u-marker {
+  width: 14px !important;
+  height: 0 !important;
+  border-width: 2px 0 0 !important;
+  background: none !important;
+}
+
 /* ---------- Animaciones ---------- */
 
 .flash {

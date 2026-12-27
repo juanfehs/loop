@@ -43,4 +43,4 @@ Al terminar, crea la siguiente desde **Hoy**. Tus cargas, récords y progreso se
 
 ## Dónde están tus datos
 
-Solo en este teléfono. Nadie más los ve, y tampoco hay una copia en otro lado. Haz un respaldo de vez en cuando en **Ajustes**: si pierdes el teléfono o borras los datos del navegador, es la única forma de recuperarlos.
+Solo en este teléfono. Nadie más los ve, y tampoco hay una copia en otro lado. Haz un respaldo de vez en cuando en **Ajustes → Datos y copias**: si pierdes el teléfono o borras los datos del navegador, es la única forma de recuperarlos.

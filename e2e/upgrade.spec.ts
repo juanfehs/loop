@@ -92,7 +92,7 @@ test('al actualizar guarda una copia y no cambia ningún dato', async ({ page })
   const before = await read(page, 'loop');
   expect(before.version).toBe(30);
 
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/datos');
   await expect(page.getByText('Antes de actualizar Loop')).toBeVisible();
   const after = await read(page, 'loop');
   expect(after.version).toBe(40);

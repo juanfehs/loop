@@ -5,7 +5,7 @@ import { gymSessions, mondayOfWeek, type CalendarConfig } from '../domain/calend
 import { addDays, mondayOf, type DayKey } from '../domain/dates';
 import { effectiveRows, type LoadAdjustment } from '../domain/program';
 import { e1rm, repsLow } from '../domain/strength';
-import { nutritionDecision, weeklyAverages, weightTrend } from '../domain/body';
+import { weeklyAverages, weightTrend } from '../domain/body';
 import { acwr, muscleVolume, sRPE, type LoadEntry } from '../domain/training';
 import { performanceRatio } from '../domain/progression';
 import { bodyScore, type DayFacts } from '../domain/impacts';
@@ -274,7 +274,6 @@ export interface WeeklyReview {
   prs: { name: string; text: string }[];
   weightAvg?: number;
   weightPrevAvg?: number;
-  decision: ReturnType<typeof nutritionDecision>;
   proteinAvg?: number;
   waterAvgL?: number;
   sleepAvg?: number;
@@ -344,8 +343,6 @@ export function weeklyReview(
   const wa = weeklyAverages(weights);
   const cur = wa.find((w) => w.monday === monday);
   const prev = wa.find((w) => w.monday === addDays(monday, -7));
-  const waists = data.daily.filter((d) => d.waistCm).map((d) => ({ date: d.date, cm: d.waistCm! }));
-  const decisionDay = today > sunday ? addDays(sunday, 1) : today;
   const prot = proteinByDay(data.food);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d <= today);
   const kick = data.kick.filter((k) => inWeek(k.date));
@@ -368,7 +365,6 @@ export function weeklyReview(
     prs,
     weightAvg: cur?.avg,
     weightPrevAvg: prev?.avg,
-    decision: nutritionDecision(weights, waists, decisionDay, program.nutritionAdjustmentRule),
     proteinAvg: avg(days.map((d) => prot.get(d)).filter((x): x is number => x !== undefined)),
     waterAvgL: avg(
       dl.filter((d) => d.waterEvents?.length).map((d) => d.waterEvents!.reduce((a, e) => a + e.ml, 0) / 1000),
@@ -393,7 +389,8 @@ export function weeklyReview(
   };
 }
 
-export function reviewMarkdown(r: WeeklyReview, sport = 'Kickboxing'): string {
+/** `weight`: lo que dice el análisis del ritmo de peso, para no opinar dos veces distinto. */
+export function reviewMarkdown(r: WeeklyReview, sport = 'Kickboxing', weight?: string): string {
   const f = (n: number | undefined, d = 1) => (n === undefined ? '–' : n.toFixed(d));
   const lines = [
     `## Revisión semanal${r.week ? ` · Semana ${r.week}` : ''} (desde ${r.monday})`,
@@ -412,9 +409,9 @@ export function reviewMarkdown(r: WeeklyReview, sport = 'Kickboxing'): string {
     '',
     '### Cuerpo y hábitos',
     `- Peso promedio: ${f(r.weightAvg, 2)} kg (semana anterior ${f(r.weightPrevAvg, 2)} kg)`,
-    `- Regla de nutrición: ${r.decision.text} (${r.decision.reason})`,
-    `- Proteína promedio: ${f(r.proteinAvg, 0)} g · Agua: ${f(r.waterAvgL, 2)} L · Sueño: ${f(r.sleepAvg, 1)} h · Readiness: ${f(r.readinessAvg, 0)}`,
-    `- ${sport}: ${r.kickClasses} clases, carga ${r.kickLoad} UA · ACWR ${r.acwr === null ? '–' : r.acwr.toFixed(2)}`,
+    ...(weight ? [`- Ritmo de peso: ${weight}`] : []),
+    `- Proteína promedio: ${f(r.proteinAvg, 0)} g · Agua: ${f(r.waterAvgL, 2)} L · Sueño: ${f(r.sleepAvg, 1)} h · Preparación: ${f(r.readinessAvg, 0)}`,
+    `- ${sport}: ${r.kickClasses} clases, carga ${r.kickLoad} UA · carga contra lo usual (ACWR) ${r.acwr === null ? '–' : r.acwr.toFixed(2)}`,
   ];
   if (r.nextWeek) {
     lines.push('', `### Próxima semana (S${r.nextWeek.week})`);

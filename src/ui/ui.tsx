@@ -452,8 +452,9 @@ export function Toaster() {
   const [items, setItems] = useState<ToastMsg[]>([]);
   useEffect(() => {
     const l = (t: ToastMsg) => {
-      setItems((x) => [...x, t]);
-      setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), 4000);
+      // Uno a la vez: el nuevo reemplaza al anterior, salvo que ese traiga un «Deshacer».
+      setItems((x) => [...x.filter((y) => y.action).slice(-1), t]);
+      setTimeout(() => setItems((x) => x.filter((y) => y.id !== t.id)), t.action ? 7000 : 3500);
     };
     listeners.add(l);
     return () => {
@@ -469,12 +470,13 @@ export function Toaster() {
       {items.map((t) => (
         <div
           key={t.id}
-          className="glass-strong pop pointer-events-auto flex items-center gap-3 rounded-full px-5 py-3 text-sm font-medium"
+          // El aviso deja pasar el toque: debajo suele estar el botón principal.
+          className="glass-strong pop flex items-center gap-3 rounded-full px-5 py-3 text-sm font-medium"
         >
           <span>{t.text}</span>
           {t.action && (
             <button
-              className="font-semibold text-accent-text"
+              className="pointer-events-auto -my-3 min-h-[44px] font-semibold text-accent-text"
               onClick={() => {
                 t.action!.run();
                 setItems((x) => x.filter((y) => y.id !== t.id));

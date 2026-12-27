@@ -90,8 +90,11 @@ function PlanHome() {
   const accepted = ofBlock(acceptedRows, settings);
   if (!cal) return null;
   const thisMonday = mondayOf(today);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(thisMonday, i));
   const ws = weekOf(today, cal.cfg, cal.timeline);
+  // Antes de empezar, siete días de descanso no dicen nada: se ve la primera semana.
+  const first = ws.status === 'preseason';
+  const from = first ? mondayOf(cal.cfg.startDate) : thisMonday;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
   const w = ws.status === 'active' ? weekInfo(program, ws.week) : undefined;
   const line =
     ws.status === 'active'
@@ -116,7 +119,8 @@ function PlanHome() {
           ))}
         </div>
       )}
-      <ol className="group-list mb-6" aria-label="Esta semana">
+      {first && <h2 className="metric-label mb-2 px-1">Tu primera semana</h2>}
+      <ol className="group-list mb-6" aria-label={first ? 'Tu primera semana' : 'Esta semana'}>
         {days.map((d) => (
           <DayLine key={d} d={d} plan={planFor(d, cal.cfg, cal.timeline)} today={today} slots={slots} />
         ))}

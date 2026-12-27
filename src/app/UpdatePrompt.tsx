@@ -39,7 +39,7 @@ export function UpdatePrompt() {
         </button>
       </div>
       <div className="mt-2 flex gap-2">
-        <Link to="/ajustes#exportar" className="btn-ghost btn-sm flex-1">
+        <Link to="/ajustes/datos" className="btn-ghost btn-sm flex-1">
           Exportar respaldo
         </Link>
         <button className="btn-primary btn-sm flex-1" disabled={active > 0} onClick={() => updateFn?.(true)}>

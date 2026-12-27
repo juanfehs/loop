@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCalendar, useCycle1, useCycle1Record } from '../../app/context';
 import { db } from '../../data/db';
@@ -34,9 +34,7 @@ export function CyclesSection() {
         </li>
         <li className="px-3 py-3">
           <b>Macrociclo 2</b>
-          <span className="block text-xs text-muted">
-            Empieza el {formatDateLong(cal.cfg.startDate)} · el de abajo
-          </span>
+          <span className="block text-xs text-muted">Empieza el {formatDateLong(cal.cfg.startDate)}</span>
         </li>
       </ul>
     </Section>
@@ -48,7 +46,8 @@ export function Cycle1Plan() {
   const rec = useCycle1Record();
   const nav = useNavigate();
   const sessions = useLiveQuery(() => db.sessions.where('cycleId').equals(C1).toArray(), []) ?? [];
-  if (!c1) return null;
+  // Un enlace viejo, o el historial ya quitado: la pantalla quedaba en blanco.
+  if (!c1) return <Navigate to="/plan" replace />;
   const days = cycle1Days(c1.history, rec?.startDate);
   return (
     <Page title="Macrociclo 1" back={() => nav('/plan')}>

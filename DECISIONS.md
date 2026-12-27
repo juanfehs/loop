@@ -625,3 +625,13 @@ Request (December 27): sophisticated motion, an easier way to see the progress o
 - **Motion has to explain something**: where a thing comes from or what changed. Short, only `transform` and `opacity` outside the charts, no loops, nothing with reduced motion. Based on the motion guides of [Carbon](https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx) and [Material](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md).
 - **No animation library.** CSS and the browser's own animations are enough.
 - **No change to the database.**
+
+## v0.26.0: review of the whole app
+
+Request (December 27): keep looking for what can be improved. Every screen was used with data, without data and before the cycle starts, plus a whole workout.
+
+- **Settings are pages, not a long list.** Sections have an address (`/ajustes/datos`), and the old `#exportar` link still works.
+- **The summary compares the best set of each exercise with the previous workout**, with the same measure as its sheet. Going down one day is shown in grey, never red, and points to the line of several weeks. Deload weeks are not compared.
+- **One opinion about body weight.** Revisión used its own rule, which answered "on pace" when it lacked data. It now shows the finding of Análisis, or nothing.
+- **What was not logged is not shown**, instead of a list of dashes.
+- **No change to the database.**

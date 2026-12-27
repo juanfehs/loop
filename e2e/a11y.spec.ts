@@ -18,6 +18,7 @@ const PAGES = [
   '#/guia/sin-equipo',
   '#/guia/ejercicios',
   '#/ajustes',
+  ...['perfil', 'programa', 'gimnasio', 'comida', 'apariencia', 'datos'].map((x) => `#/ajustes/${x}`),
   '#/revision',
   '#/checkin',
   '#/fotos',

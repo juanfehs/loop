@@ -558,7 +558,7 @@ test('Análisis: tu semana contra lo tuyo, patrones con su margen y el plan', as
   await page.clock.install({ time: new Date('2027-03-03T07:00:00-05:00') });
   await onboard(page);
   await dismissOverlays(page);
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/datos');
   await page.getByRole('button', { name: 'Cargar datos de demostración' }).click();
   await page.getByRole('button', { name: 'Cargar de todas formas' }).click();
   await expect(page.getByRole('button', { name: 'Borrar datos de demostración' })).toBeVisible();

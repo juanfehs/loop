@@ -144,6 +144,9 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
     ['#/guia/sin-equipo', 'guia-sin-equipo'],
     ['#/guia/ejercicios', 'guia-ejercicios'],
     ['#/ajustes', 'ajustes'],
+    ['#/ajustes/perfil', 'ajustes-perfil'],
+    ['#/ajustes/programa', 'ajustes-programa'],
+    ['#/ajustes/datos', 'ajustes-datos'],
     ['#/revision', 'revision'],
     ['#/checkin', 'checkin'],
     ['#/fotos', 'fotos'],
@@ -155,7 +158,7 @@ test('iPhone 17 Pro: nada choca con la isla, la barra de estado ni la barra de i
   }
 
   // Ajustes → Pantalla muestra lo medido.
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/apariencia');
   await expect(page.getByLabel('Diagnóstico de pantalla')).toContainText('arriba 62 · abajo 34');
 
   // Progreso: asistente de revisión del ciclo 1 (hoja).

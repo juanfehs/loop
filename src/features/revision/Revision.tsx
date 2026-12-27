@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
 import { useAllData } from '../../app/hooks';
 import { reviewMarkdown, weeklyReview } from '../../data/analytics';
-import { addDays, formatDateLong, mondayOf } from '../../domain/dates';
+import { addDays, formatDayMonth, mondayOf } from '../../domain/dates';
+import { useAnalysis } from '../analisis/useAnalysis';
 import { Empty, Page, Section, toast } from '../../ui/ui';
 
 const f = (n: number | undefined, d = 1) => (n === undefined ? '–' : n.toFixed(d));
@@ -24,9 +25,29 @@ export default function Revision() {
     [cal, data, program, adjs, monday, today],
   );
 
+  // La misma lectura que Análisis. Es de hoy: en semanas pasadas no se muestra.
+  const analysis = useAnalysis()?.analysis;
+  const weight = offset === 0 ? analysis?.findings.find((x) => x.id === 'peso') : undefined;
+  /** Solo lo que registraste: una lista de guiones no dice nada. */
+  const facts: [string, string][] = [];
+  if (r) {
+    if (r.weightAvg !== undefined)
+      facts.push([
+        'Peso promedio',
+        `${f(r.weightAvg)} kg${r.weightPrevAvg === undefined ? '' : ` · antes ${f(r.weightPrevAvg)}`}`,
+      ]);
+    if (r.proteinAvg !== undefined) facts.push(['Proteína al día', `${f(r.proteinAvg, 0)} g`]);
+    if (r.waterAvgL !== undefined) facts.push(['Agua al día', `${f(r.waterAvgL)} L`]);
+    if (r.sleepAvg !== undefined) facts.push(['Sueño por noche', `${f(r.sleepAvg)} h`]);
+    if (r.readinessAvg !== undefined) facts.push(['Preparación', `${f(r.readinessAvg, 0)} de 100`]);
+    if (sport.on && r.kickClasses > 0)
+      facts.push([sport.name, `${r.kickClasses} ${r.kickClasses === 1 ? 'clase' : 'clases'}`]);
+    if (r.acwr !== null) facts.push(['Carga contra tu mes', `${Math.round(r.acwr * 100)} %`]);
+  }
+
   async function copy() {
     if (!r) return;
-    const md = reviewMarkdown(r, sport.name);
+    const md = reviewMarkdown(r, sport.name, weight && [weight.title, weight.detail].join('. '));
     try {
       await navigator.clipboard.writeText(md);
       toast('Resumen copiado. Pégalo en tu chat con Claude.');
@@ -46,7 +67,8 @@ export default function Revision() {
           ←
         </button>
         <span className="text-sm">
-          {r?.week ? `Semana ${r.week} · ` : ''}desde {formatDateLong(monday)}
+          {r?.week ? `Semana ${r.week} · ` : ''}
+          {formatDayMonth(monday)} a {formatDayMonth(addDays(monday, 6))}
         </span>
         <button
           className="btn-ghost btn-sm"
@@ -123,24 +145,24 @@ export default function Revision() {
             )}
           </Section>
           <Section title="Cuerpo y hábitos">
-            <ul className="num space-y-1 text-sm">
-              <li>
-                Peso promedio: <b>{f(r.weightAvg, 2)} kg</b>{' '}
-                <span className="text-muted">(anterior {f(r.weightPrevAvg, 2)} kg)</span>
-              </li>
-              <li className={r.decision.action === 'mantener' ? '' : 'text-warn'}>
-                Regla de nutrición: <b>{r.decision.text}</b>{' '}
-                <span className="text-muted">{r.decision.reason}</span>
-              </li>
-              <li>Proteína promedio: {f(r.proteinAvg, 0)} g</li>
-              <li>Agua promedio: {f(r.waterAvgL, 2)} L</li>
-              <li>Sueño promedio: {f(r.sleepAvg, 1)} h</li>
-              <li>Readiness promedio: {f(r.readinessAvg, 0)}</li>
-              <li>
-                {sport.on && `${sport.name}: ${r.kickClasses} clases · carga ${r.kickLoad} UA · `}ACWR{' '}
-                {r.acwr === null ? '–' : r.acwr.toFixed(2)}
-              </li>
-            </ul>
+            {facts.length ? (
+              <dl className="num -my-1 divide-y divide-line">
+                {facts.map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+                    <dt className="text-sm text-muted">{k}</dt>
+                    <dd className="text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <Empty>Sin registros esta semana.</Empty>
+            )}
+            {weight && (
+              <Link to="/analisis" className="mt-3 block text-sm">
+                <b className="font-semibold">{weight.title}.</b>{' '}
+                <span className="text-muted">{weight.action ?? weight.detail}</span>
+              </Link>
+            )}
           </Section>
           {r.nextWeek && (
             <Section title={`Próxima semana · S${r.nextWeek.week}`}>

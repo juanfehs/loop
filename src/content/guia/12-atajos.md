@@ -28,4 +28,4 @@ Si algún día usas Loop desde Safari en vez del ícono (no recomendado), puedes
 
 ### Recordatorios de entreno
 
-En Ajustes puedes descargar un archivo de calendario (`.ics`) con las 48 sesiones y las clases de kickboxing, con alarma 60 minutos antes. Ábrelo en el iPhone y toca **Agregar todo** para meterlo en Calendario.
+En **Ajustes → Tu programa** puedes descargar un archivo de calendario (`.ics`) con las 48 sesiones y las clases de kickboxing, con alarma 60 minutos antes. Ábrelo en el iPhone y toca **Agregar todo** para meterlo en Calendario.

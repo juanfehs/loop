@@ -54,7 +54,7 @@ export async function hasRealData() {
  * sesiones con RIR variados, algunas noches cortas y proteína entre 130 y 175 g.
  * Todo queda marcado con demo: 1. No pisa días que ya tengan registros reales.
  */
-export async function loadDemo(program: Program, today = dayKey()) {
+export async function loadDemo(program: Program, today = dayKey(), currentWeek = 7) {
   await takeCopy('demo', { photos: false });
   const rnd = mulberry32(42);
   const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
@@ -153,7 +153,8 @@ export async function loadDemo(program: Program, today = dayKey()) {
       await db.kickboxing.bulkAdd(kick);
       for (let w = 0; w < 7; w++) {
         const monday = addDays(start, w * 7);
-        const week = w + 1;
+        // Esta semana lleva el número que dice el plan; las de antes, los anteriores.
+        const week = Math.max(7, currentWeek) - 6 + w;
         for (const [off, day] of [
           [0, 'A'],
           [2, 'B'],

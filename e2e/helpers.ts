@@ -54,7 +54,7 @@ export async function trainAtGym(page: Page) {
 
 /** El historial del ciclo 1 ya no viene con la app: se importa el de ejemplo (inventado) desde Ajustes. */
 export async function importExampleHistory(page: Page) {
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/programa');
   await page
     .getByLabel('Importar programa o historial (JSON)')
     .setInputFiles('src/data/fixtures/historial_ejemplo.json');

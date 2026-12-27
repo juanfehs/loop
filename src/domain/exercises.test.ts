@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { byState, countStates, exerciseProgress, metricOf, type ESet } from './exercises';
+import { byState, countStates, exerciseProgress, metricOf, versusLast, type ESet } from './exercises';
 import { e1rm } from './strength';
 
 const TODAY = '2027-03-10';
@@ -84,5 +84,41 @@ describe('progreso por ejercicio', () => {
     ).sort(byState);
     expect(list.map((x) => x.id)).toEqual(['lateral', 'press', 'flexion']);
     expect(countStates(list)).toEqual({ sube: 1, igual: 0, baja: 1, pocos: 1 });
+  });
+});
+
+describe('contra la última vez', () => {
+  const D = addDays(TODAY, -1);
+
+  it('compara la mejor serie con la del entreno anterior, y solo lo de ese día', () => {
+    const sets = [
+      ...weekly('press', [kg(90), kg(80), kg(82.5)]),
+      { exerciseId: 'press', date: D, ...kg(70) },
+      { exerciseId: 'plancha', date: addDays(D, -7), seconds: 40 },
+    ];
+    const [x, ...rest] = versusLast(sets, EX, D);
+    expect(rest).toEqual([]);
+    expect(x.id).toBe('press');
+    expect(x.prev?.date).toBe(addDays(D, -7));
+    expect(x.delta).toBeCloseTo(e1rm(82.5, 5, 2)! - e1rm(80, 5, 2)!);
+  });
+
+  it('la primera vez no se compara, ni si el plan pedía otras repeticiones', () => {
+    expect(versusLast(weekly('press', [kg(80)]), EX, D)[0]).toMatchObject({ prev: null, delta: null });
+    const [x] = versusLast(
+      weekly('flexion', [
+        { reps: 15, targetReps: 15 },
+        { reps: 10, targetReps: 10 },
+      ]),
+      EX,
+      D,
+    );
+    expect(x.prev?.v).toBe(15);
+    expect(x.delta).toBeNull();
+  });
+
+  it('un entreno viejo se compara con el de antes, no con los de después', () => {
+    const [x] = versusLast(weekly('press', [kg(80), kg(85), kg(100)]), EX, addDays(D, -7));
+    expect(x.delta).toBeCloseTo(e1rm(85, 5, 2)! - e1rm(80, 5, 2)!);
   });
 });

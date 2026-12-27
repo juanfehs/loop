@@ -192,7 +192,7 @@ export function TrendPlot({
             t && (
               <text
                 key={s.from}
-                x={x(i)}
+                x={Math.max(x(i), i === 0 && slots.length > 8 ? 0 : t.length * 3.7)}
                 y={H + 18}
                 // La primera y la última no se salen del dibujo.
                 textAnchor={i === 0 && slots.length > 8 ? 'start' : 'middle'}
