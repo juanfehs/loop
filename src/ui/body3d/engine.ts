@@ -44,7 +44,8 @@ layout(location=1) in uvec2 aInfo;
 layout(location=2) in vec3 aNor;
 uniform vec4 uCam; // seno y coseno del giro, centro x, centro y
 uniform vec2 uView; // 1 / mitad del ancho y del alto visibles
-uniform float uScale, uSide, uDist;
+uniform float uScale, uSide, uDist, uMode;
+uniform float uPuff[13]; // cuánto crece cada grupo, en metros
 uniform vec3 uColors[13];
 uniform float uFocus[13];
 out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus; out float vY;
@@ -53,13 +54,22 @@ vec3 turn(vec3 p){ return vec3(p.x*uCam.y + p.z*uCam.x, p.y, -p.x*uCam.x + p.z*u
 void main(){
   vec3 p = aPos*uScale; p.x *= uSide;
   vec3 n = aNor; n.x *= uSide;
+  float info = float(aInfo.y)/255.0;
+  bool skin = uMode > 0.5 && uMode < 1.5;
+  // Un cuerpo de alguien que entrena: músculos más llenos, que además cierran las grietas entre ellos,
+  // y espalda algo más ancha. Cabeza, manos y pies quedan como son.
+  float hand = smoothstep(0.2, 0.25, abs(p.x))*(1.0 - smoothstep(-0.02, 0.1, p.y));
+  float foot = 1.0 - smoothstep(-0.72, -0.56, p.y);
+  float fill = skin ? 0.007*(1.0 - smoothstep(0.2, 0.8, info)) : uPuff[min(aInfo.x, 12u)];
+  p += normalize(n)*fill*(1.0 - 0.9*max(hand, foot));
+  p.x *= 1.0 + 0.075*smoothstep(-0.25, 0.42, p.y)*(1.0 - smoothstep(0.52, 0.66, p.y));
   p = turn(p); n = turn(n);
   vY = p.y;
   p.xy -= uCam.zw;
   vPart = aInfo.x;
   uint g = min(aInfo.x, 12u);
   vColor = uColors[g]; vFocus = uFocus[g];
-  vLight = float(aInfo.y)/255.0;
+  vLight = info;
   vN = n; vP = p;
   float w = 1.0 - p.z/uDist;
   gl_Position = vec4(p.xy*uView, -p.z*0.8*w, w);
@@ -73,37 +83,56 @@ uniform vec3 uSkin, uRim, uScanColor;
 uniform float uDark, uMode, uDist, uGlass, uScan;
 out vec4 o;
 void main(){
-  if (uMode > 1.5) { o = vec4(float(vPart)/255.0, 1.0, 0.0, 1.0); return; }
+  if (uMode > 1.5 && uMode < 2.5) { o = vec4(float(vPart)/255.0, 1.0, 0.0, 1.0); return; }
   vec3 n = normalize(vN);
   vec3 v = normalize(vec3(-vP.xy, uDist - vP.z));
   float nv = clamp(dot(n, v), 0.0, 1.0);
-  float key = clamp(dot(n, normalize(vec3(-0.45, 0.75, 0.65)))*0.5 + 0.5, 0.0, 1.0);
-  key *= key;
-  float edge = pow(1.0 - nv, 3.0);
+  // Tres luces de estudio: la principal arriba a la izquierda, un relleno suave y una de contorno detrás.
+  vec3 l = normalize(vec3(-0.5, 0.8, 0.62));
+  float key = clamp((dot(n, l) + 0.3)/1.3, 0.0, 1.0);
+  float sky = n.y*0.5 + 0.5;
+  float edge = pow(1.0 - nv, 3.2);
+  float back = edge*clamp(dot(n, normalize(vec3(0.75, 0.35, -0.55)))*0.9 + 0.45, 0.0, 1.0);
+  // Cuánto color tiene: los grupos sin trabajo son grises y no brillan.
+  float hot = smoothstep(0.12, 0.4, max(vColor.r, max(vColor.g, vColor.b)) - min(vColor.r, min(vColor.g, vColor.b)));
+  float on = clamp(vFocus - 1.0, 0.0, 1.0);
+  float off = clamp(1.0 - vFocus, 0.0, 1.0);
   // El barrido: una línea de luz que sube y deja los colores encendidos por donde ya pasó.
   float past = smoothstep(uScan, uScan - 0.07, vY);
   float beam = exp(-pow((vY - uScan)*30.0, 2.0));
+  if (uMode > 2.5) {
+    // Solo la luz que sueltan los músculos trabajados, para el resplandor de alrededor.
+    float a = hot*past*(1.0 - off)*max(vColor.b, 0.35);
+    o = vec4(vColor*a, a);
+    return;
+  }
   if (uMode > 0.5) {
     // La piel: cristal donde hay músculo debajo; sólida en cabeza, manos y pies.
     float bare = smoothstep(0.55, 0.95, vLight);
-    vec3 c = uSkin*mix(0.72, 1.12, key);
-    c = mix(mix(c, uRim, edge*0.6), c + uRim*edge*0.55, uDark);
-    float a = mix(uGlass + pow(1.0 - nv, 2.2)*0.5, 1.0, bare);
+    vec3 c = uSkin*(mix(0.5, 0.78, 1.0 - uDark) + key*mix(0.75, 0.3, 1.0 - uDark) + sky*0.08);
+    c = mix(mix(c, uRim, edge*0.5), c + uRim*(edge*0.16 + back*0.7), uDark);
+    float a = mix(uGlass + pow(1.0 - nv, 2.6)*0.42, 1.0, bare);
     c += uScanColor*beam*bare*0.5;
     o = vec4(c*a, a);
     return;
   }
-  float crease = smoothstep(0.05, 0.85, vLight);
-  float on = clamp(vFocus - 1.0, 0.0, 1.0);
-  float off = clamp(1.0 - vFocus, 0.0, 1.0);
-  vec3 base = mix(uSkin, mix(vColor, uSkin, off*0.8), past);
-  vec3 h = normalize(normalize(vec3(-0.45, 0.75, 0.65)) + v);
-  float spec = pow(max(dot(n, h), 0.0), 28.0);
-  vec3 c = base*(mix(0.42, 0.55, 1.0 - uDark) + key*mix(0.95, 0.62, 1.0 - uDark))*mix(0.38, 1.0, crease);
-  c += spec*mix(0.10, 0.16, uDark)*crease;
-  c += uRim*edge*uDark*0.45*(1.0 - off*0.7);
-  c += base*on*(0.18 + edge*0.9);
+  float crease = smoothstep(0.0, 0.8, vLight);
+  vec3 base = mix(uSkin, mix(vColor, uSkin*1.15, off*0.86), past);
+  // La sombra se vuelve más honda y saturada en vez de gris: así el volumen se lee suave.
+  vec3 deep = base*mix(vec3(0.62, 0.72, 0.78), mix(base, vec3(1.0), 0.18)*vec3(0.5, 0.62, 0.72), uDark);
+  float lit = key*mix(0.55, 1.0, crease);
+  vec3 c = mix(deep, base*1.06, smoothstep(0.12, 1.0, lit));
+  c *= mix(0.5, 1.0, crease)*(0.9 + sky*0.14)*mix(0.7, 1.0, smoothstep(0.1, 0.85, nv));
+  vec3 h = normalize(l + v);
+  float nh = max(dot(n, h), 0.0);
+  c += (base*0.5 + 0.12)*(pow(nh, 12.0)*0.16 + pow(nh, 46.0)*0.2)*crease*(1.0 - off*0.6);
+  c += uRim*uDark*(edge*0.12 + back*0.75)*(1.0 - off*0.75)*mix(0.7, 1.0, hot);
+  c += base*hot*uDark*past*(1.0 - off)*(0.04 + edge*0.3);
+  c += base*on*(0.06 + edge*0.45);
   c += uScanColor*beam*(0.35 + edge)*mix(0.7, 1.0, uDark);
+  // Lo más claro se dobla antes de quemarse: el color elegido no se vuelve blanco.
+  float m = max(c.r, max(c.g, c.b));
+  if (m > 0.7) c *= (0.7 + 0.3*(1.0 - exp((0.7 - m)/0.3)))/m;
   o = vec4(c, 1.0);
 }`;
 
@@ -163,6 +192,18 @@ export function decode(b: Uint8Array) {
   return { head, verts: verts.buffer, index: unpack(b, at, head.muscles + head.skin) };
 }
 
+/** Cuánto se llena cada grupo, en metros. Los huesos y lo que no es un grupo (tendones, antebrazos), menos. */
+const PUFF: Record<string, number> = {
+  hueso: 0,
+  '': 0.0075,
+  core: 0.003,
+  hombros: 0.011,
+  pecho: 0.007,
+  espalda: 0.008,
+  gluteos: 0.006,
+  cuadriceps: 0.006,
+};
+
 /** Mitad del alto del cuerpo en metros, con algo de aire para que la línea entre y salga. */
 const REACH = 0.98;
 
@@ -177,7 +218,7 @@ function build(b: Uint8Array): Engine {
     const prog = compile(gl);
     gl.useProgram(prog);
     u = Object.fromEntries(
-      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass uScan uScanColor'
+      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass uScan uScanColor uPuff'
         .split(' ')
         .map((n) => [n, gl.getUniformLocation(prog, n)]),
     );
@@ -193,6 +234,10 @@ function build(b: Uint8Array): Engine {
     gl.enable(gl.CULL_FACE);
     gl.uniform1f(u.uScale, head.scale);
     gl.uniform1f(u.uDist, DIST);
+    gl.uniform1fv(
+      u.uPuff,
+      Array.from({ length: 13 }, (_, i) => PUFF[head.groups[i] ?? ''] ?? 0.007),
+    );
   };
   const start = () => {
     const c = document.createElement('canvas');
@@ -254,6 +299,40 @@ function build(b: Uint8Array): Engine {
     gl.viewport(0, canvas.height - h, w, h);
   };
 
+  /** El resplandor detrás del cuerpo: los músculos en pequeño, encogidos y estirados hasta que se difuminan. */
+  const small = document.createElement('canvas');
+  const tiny = document.createElement('canvas');
+  const halo = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const sw = Math.max(1, Math.round(w / 8));
+    const sh = Math.max(1, Math.round(h / 8));
+    const tw = Math.max(1, Math.round(sw / 4));
+    const th = Math.max(1, Math.round(sh / 4));
+    gl.viewport(0, canvas.height - sh, sw, sh);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+    gl.uniform1f(u.uMode, 3);
+    muscles();
+    const a = small.getContext('2d')!;
+    const b = tiny.getContext('2d')!;
+    if (small.width !== sw || small.height !== sh) {
+      small.width = sw;
+      small.height = sh;
+      tiny.width = tw;
+      tiny.height = th;
+    }
+    b.globalCompositeOperation = 'copy';
+    b.drawImage(canvas, 0, 0, sw, sh, 0, 0, tw, th);
+    a.globalCompositeOperation = 'copy';
+    a.imageSmoothingQuality = 'high';
+    a.drawImage(tiny, 0, 0, sw, sh);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.42;
+    ctx.drawImage(small, 0, 0, w, h);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  };
+
   return {
     groups: head.groups,
     draw(target, cam, look) {
@@ -289,6 +368,7 @@ function build(b: Uint8Array): Engine {
       const ctx = target.getContext('2d')!;
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);
+      if (look.dark > 0.5) halo(ctx, w, h);
     },
     pick(aspect, cam, uu, vv) {
       if (!alive()) return null;

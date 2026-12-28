@@ -667,3 +667,11 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **Always dark, whatever the theme,** so the text reads over any photo. The top 250 px and bottom 280 px stay free for the buttons Instagram puts there.
 - **No link on the image.** The person decides whether to promote the app.
 - **The image is made before the tap.** iOS only opens the share menu right after a touch.
+
+## v0.30.0: the workout and the body
+
+- **The ring became two numbers.** The screen wrote the load three times (plan, ring and buttons). Now each number is next to the buttons that change it. The ring stays only for the rest, where it shows time.
+- **A muscle, not a photo or video.** It is what the app already has, works offline and tells what to feel. Exercises without assigned muscles (power, jumps) show the plain torso instead of guessing.
+- **The body is filled out in the shader**, not in the mesh: the file is the same 350 KB and touching a muscle still matches what you see.
+- **The glow is only for dark mode** and comes from the muscles themselves, drawn small and blurred by scaling. Canvas filters do not work in older Safari.
+- **The sticker is measured to its content** and has no background, as in Strava. It is copied because pasting is the way to put it over a photo or video already in a story.

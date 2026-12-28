@@ -20,8 +20,12 @@ const all = [...STORY_PARTS];
 
 describe('historia de un entreno', () => {
   it('solo ofrece lo que pasó', () => {
-    expect(availableParts(base)).toEqual(['duracion', 'series', 'kilos', 'fecha']);
-    expect(availableParts({ ...base, minutes: undefined, tonnage: 0, reps: 0 })).toEqual(['series', 'fecha']);
+    expect(availableParts(base)).toEqual(['cuerpo', 'duracion', 'series', 'kilos', 'fecha']);
+    expect(availableParts({ ...base, minutes: undefined, tonnage: 0, reps: 0 })).toEqual([
+      'cuerpo',
+      'series',
+      'fecha',
+    ]);
     expect(availableParts({ ...base, better: 3, deload: true })).not.toContain('mejoras');
     expect(storyModel(base, all).hero).toBeUndefined();
   });
@@ -49,7 +53,7 @@ describe('historia de un entreno', () => {
       label: 'Repeticiones',
     });
     const none = storyModel({ ...base, prs: [{ name: 'Remo', load: '60 kg × 8', gain: 0 }] }, []);
-    expect(none).toEqual({ name: 'Torso A', phrase: '', stats: [] });
+    expect(none).toEqual({ name: 'Torso A', phrase: '', body: false, stats: [] });
   });
 
   it('pinta los músculos frente al que más trabajó', () => {

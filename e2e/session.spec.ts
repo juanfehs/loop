@@ -333,7 +333,7 @@ test('series extra durante el entreno y editar la sesión ya terminada', async (
   await page.getByRole('button', { name: 'Listo' }).last().click();
   await expect(page).toHaveURL(/#\/entreno\/\d+$/);
   await expect(
-    page.getByText('RPE de sesión').locator('xpath=..').getByText('6', { exact: true }),
+    page.getByText('RPE de sesión').locator('xpath=..').getByText('6 de 10', { exact: true }),
   ).toBeVisible();
 });
 

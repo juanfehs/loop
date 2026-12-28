@@ -10,7 +10,10 @@ import { formatDayMonth } from '../../domain/dates';
 import { takesBackpack } from '../../data/sinEquipo';
 import type { Exercise, Program } from '../../data/programSchema';
 import { noteText, rirText, supersetOf, type EffectiveRow } from '../../domain/program';
+import { exerciseMuscles, MUSCLE_NAMES } from '../../domain/training';
+import { Body3D } from '../../ui/body3d/Body3D';
 import { ChipScale, Icon, Sheet, range } from '../../ui/ui';
+import { sessionLevels, topMuscles } from '../historia/story';
 import { bestOfLast, loadLabel, pendingFrom, setText, takesKg, type Planned, type Slot } from './planned';
 import type { NextLoad } from '../../domain/nextSet';
 import { LbHint, NextLoadCard, Ramp } from './SetParts';
@@ -23,8 +26,8 @@ type LogFn = (
   o?: { existing?: SetLog; keepExisting?: boolean },
 ) => Promise<void>;
 
-const SIZE = 228;
-const STROKE = 7;
+const SIZE = 264;
+const STROKE = 6;
 const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 
@@ -96,16 +99,24 @@ export function FocusView(props: {
         <button className="btn-icon" onClick={props.onPause} aria-label="Pausar sesión">
           <Icon name="pause" size={18} />
         </button>
-        <p className="num text-muted">
+        <p className="num text-[15px] text-muted">
           {props.title} · {nDone}/{slots.length} series
         </p>
         <button className="btn-ghost btn-sm" onClick={props.onList}>
           Lista
         </button>
       </div>
-      <span className="meter mt-2" aria-hidden>
-        <span style={{ width: `${slots.length ? (nDone / slots.length) * 100 : 0}%` }} />
-      </span>
+      {/* Un tramo por ejercicio: se ve cuánto falta sin leer. */}
+      <div className="mt-3 flex gap-1" aria-hidden>
+        {order.map((ri) => {
+          const of = slots.filter((s) => s.rowIndex === ri);
+          return (
+            <span key={ri} className="meter flex-1">
+              <span style={{ width: `${(of.filter(done).length / of.length) * 100}%` }} />
+            </span>
+          );
+        })}
+      </div>
     </header>
   );
 
@@ -133,8 +144,15 @@ export function FocusView(props: {
                     aria-pressed={on}
                     onClick={() => props.onWarm(st)}
                   >
-                    <span className={`flex-1 ${on ? 'text-muted' : ''}`}>{st}</span>
-                    {on && <Icon name="check" size={20} className="text-ok" />}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        on ? 'bg-data text-ink' : 'border-[1.5px] border-[color:var(--outline)]'
+                      }`}
+                      aria-hidden
+                    >
+                      {on && <Icon name="check" size={14} />}
+                    </span>
+                    <span className={`flex-1 transition-colors ${on ? 'text-muted' : ''}`}>{st}</span>
                   </button>
                 </li>
               );
@@ -165,7 +183,8 @@ export function FocusView(props: {
             </>
           }
         >
-          <h1 className="h1">Hiciste las {slots.length} series</h1>
+          <WorkedBody sets={sets} />
+          <h1 className="h1 mt-2">Hiciste las {slots.length} series</h1>
           <p className="mt-3 text-[17px] leading-relaxed text-muted">{props.cooldown}</p>
         </Body>
       </>
@@ -213,6 +232,12 @@ export function FocusView(props: {
   return (
     <>
       {header}
+      {/* Fuera de la serie: al cambiar de ejercicio la cámara viaja de un músculo al otro. */}
+      <Hero
+        ex={ex}
+        position={`Ejercicio ${order.indexOf(cur.rowIndex) + 1} de ${order.length}`}
+        onMove={open.length > 1 ? go : undefined}
+      />
       <SetView
         // Con otra serie (o una sustitución) los números empiezan de nuevo.
         key={`${cur.rowIndex}-${cur.setIndex}-${ex.id}`}
@@ -220,7 +245,6 @@ export function FocusView(props: {
         row={row}
         ex={ex}
         slot={cur}
-        position={`Ejercicio ${order.indexOf(cur.rowIndex) + 1} de ${order.length}`}
         doneFlags={ofRow.map(done)}
         currentAt={ofRow.indexOf(cur)}
         planned={props.planned(row, cur.setIndex)}
@@ -232,8 +256,6 @@ export function FocusView(props: {
         chosenKg={props.chosen(cur)}
         proposal={proposal}
         warnings={props.warningsOf(row)}
-        canMove={open.length > 1}
-        onMove={go}
         onMore={() => setMore(true)}
         onDone={async (v) => {
           await props.log(row, cur.setIndex, v, { keepExisting: true });
@@ -263,46 +285,69 @@ export function FocusView(props: {
 }
 
 /** Contenido centrado y el botón principal abajo, al alcance del pulgar. */
-function Body({ children, foot }: { children: ReactNode; foot: ReactNode }) {
+function Body({ children, foot, hero }: { children: ReactNode; foot: ReactNode; hero?: boolean }) {
   return (
     <main
-      className="mx-auto flex max-w-xl flex-col px-4 pt-5"
-      style={{ minHeight: 'calc(100dvh - var(--chrome-h) - 64px)' }}
+      className={`relative mx-auto flex max-w-xl flex-col px-4 ${hero ? '' : 'pt-6'}`}
+      style={{ minHeight: `calc(100dvh - var(--chrome-h) - 66px${hero ? ` - ${HERO}` : ''})` }}
     >
       <div className="flex-1">{children}</div>
-      <div className="pb-safe-3">
-        <div className="h-4" />
-        {foot}
-      </div>
+      {/* Siempre a la vista, aunque el contenido no quepa. */}
+      <div className="foot-fade pb-safe-2 sticky bottom-0 z-10 -mx-4 px-4">{foot}</div>
     </main>
   );
 }
 
-/** Un arco por serie: hechas, la de ahora y las que faltan. */
-function SetRing({ flags, at, children }: { flags: boolean[]; at: number; children: ReactNode }) {
-  const n = flags.length;
-  const gap = n > 1 ? 16 : 0;
-  const arc = C / n - gap;
+/** Alto de la figura: cede espacio en un teléfono pequeño. */
+const HERO = 'clamp(44px, calc(100dvh - var(--chrome-h) - 592px), 280px)';
+
+/** El músculo que trabajas, encendido, y los botones para pasar de ejercicio. */
+function Hero({ ex, position, onMove }: { ex: Exercise; position: string; onMove?: (step: 1 | -1) => void }) {
+  const { levels, main } = exerciseMuscles(ex);
+  const arrow = (step: 1 | -1) => (
+    <button
+      className="absolute bottom-1 flex h-11 w-11 items-center justify-center text-muted transition active:scale-90"
+      style={step < 0 ? { left: 4 } : { right: 4 }}
+      aria-label={step < 0 ? 'Ejercicio anterior' : 'Ejercicio siguiente'}
+      onClick={() => onMove?.(step)}
+    >
+      <Icon name={step < 0 ? 'back' : 'next'} size={22} />
+    </button>
+  );
   return (
-    <div className="relative mx-auto flex items-center justify-center" style={{ width: SIZE, height: SIZE }}>
-      <svg width={SIZE} height={SIZE} className="absolute inset-0 -rotate-90" aria-hidden>
-        {flags.map((d, i) => (
-          <circle
-            key={i}
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={R}
-            fill="none"
-            stroke={d ? 'rgb(var(--c-data))' : i === at ? 'rgb(var(--c-accent))' : 'var(--line)'}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${arc} ${C}`}
-            strokeDashoffset={-(i * (arc + gap) + gap / 2)}
-          />
-        ))}
-      </svg>
-      <div className="flex flex-col items-center">{children}</div>
+    <div className="relative mx-auto max-w-xl" style={{ height: HERO }}>
+      <Body3D
+        levels={levels}
+        palette="stim"
+        label=""
+        names={MUSCLE_NAMES}
+        zoom={main ?? 'todo'}
+        // En un teléfono muy bajito mandan los números.
+        className="h-full [@media(max-height:680px)]:hidden"
+      />
+      {onMove && arrow(-1)}
+      {onMove && arrow(1)}
+      <p className="pointer-events-none absolute inset-x-12 bottom-1 flex h-11 items-center justify-center text-[15px] text-muted">
+        <span className="rounded-full bg-ink/70 px-2.5 py-0.5">{position}</span>
+      </p>
     </div>
+  );
+}
+
+/** Al terminar: el cuerpo con todo lo que trabajaste hoy. */
+function WorkedBody({ sets }: { sets: SetLog[] }) {
+  const program = useProgram();
+  const levels = sessionLevels(sets, program.exercises);
+  const names = topMuscles(levels);
+  if (!names.length) return null;
+  return (
+    <Body3D
+      levels={levels}
+      palette="stim"
+      label={`Lo que más trabajaste: ${names.join(', ')}`}
+      names={MUSCLE_NAMES}
+      className="fade-in h-[min(38dvh,340px)]"
+    />
   );
 }
 
@@ -311,7 +356,6 @@ function SetView({
   row,
   ex,
   slot,
-  position,
   doneFlags,
   currentAt,
   planned,
@@ -319,8 +363,6 @@ function SetView({
   chosenKg,
   proposal,
   warnings,
-  canMove,
-  onMove,
   onMore,
   onDone,
 }: {
@@ -328,7 +370,6 @@ function SetView({
   row: EffectiveRow;
   ex: Exercise;
   slot: Slot;
-  position: string;
   doneFlags: boolean[];
   currentAt: number;
   planned: Planned;
@@ -338,8 +379,6 @@ function SetView({
   chosenKg?: number;
   proposal: NextLoad | null;
   warnings: string[];
-  canMove: boolean;
-  onMove: (step: 1 | -1) => void;
   onMore: () => void;
   onDone: (v: Planned) => Promise<void>;
 }) {
@@ -358,12 +397,11 @@ function SetView({
   const long = timed && (row.durationMin ?? 0) >= 120;
   const amount = timed
     ? long
-      ? { n: Math.round((v.seconds ?? 0) / 60), unit: `minutos${side}` }
-      : { n: v.seconds ?? 0, unit: `segundos${side}` }
+      ? Math.round((v.seconds ?? 0) / 60)
+      : (v.seconds ?? 0)
     : distance
-      ? { n: v.meters ?? 0, unit: `metros${side}` }
-      : { n: v.reps ?? 0, unit: `${v.reps === 1 ? 'repetición' : 'repeticiones'}${side}` };
-  const bigKg = hasKg && v.kg !== null && v.kg !== undefined && v.kg > 0;
+      ? (v.meters ?? 0)
+      : (v.reps ?? 0);
   const set = (patch: Planned) => setDraft((d) => ({ ...d, ...patch }));
   const step = (n: number, by: number) => Math.max(0, Math.round((n + by) * 100) / 100);
   const target = [
@@ -373,9 +411,12 @@ function SetView({
   ]
     .filter(Boolean)
     .join(' · ');
+  const { names } = exerciseMuscles(ex);
+  const unit = timed ? (long ? 'min' : 's') : distance ? 'm' : v.reps === 1 ? 'rep' : 'reps';
 
   return (
     <Body
+      hero
       foot={
         <>
           <button
@@ -398,93 +439,80 @@ function SetView({
         </>
       }
     >
-      <div className="flex items-center">
-        {canMove && (
-          <button
-            className="-ml-3 flex h-11 w-11 items-center justify-center text-muted"
-            aria-label="Ejercicio anterior"
-            onClick={() => onMove(-1)}
-          >
-            <Icon name="back" size={20} />
-          </button>
-        )}
-        <p className="flex-1 text-center text-muted">
-          {supersetOf(row) && `${supersetOf(row)} · `}
-          {position}
+      <h1 className="text-center text-[28px] font-semibold leading-[1.12] tracking-tight [text-wrap:balance]">
+        {ex.name}
+      </h1>
+      <p className="mt-1 text-center text-[15px] text-muted">
+        {[supersetOf(row), ...names].filter(Boolean).join(' · ')}
+      </p>
+
+      <div className="mt-4 flex items-baseline justify-between gap-3 text-[15px]">
+        <p className="shrink-0 font-semibold">
+          Serie {slot.setIndex + 1} de {doneFlags.length}
         </p>
-        {canMove && (
-          <button
-            className="-mr-3 flex h-11 w-11 items-center justify-center text-muted"
-            aria-label="Ejercicio siguiente"
-            onClick={() => onMove(1)}
-          >
-            <Icon name="next" size={20} />
-          </button>
-        )}
+        <p className="num truncate text-muted">{target}</p>
       </div>
-      <h1 className="text-center text-[26px] font-semibold leading-tight tracking-tight">{ex.name}</h1>
-      <p className="mt-1 text-center text-muted">{target}</p>
-      <LastTime exerciseId={ex.id} sessionId={sessionId} />
-
-      <div className="mt-4">
-        <SetRing flags={doneFlags} at={currentAt}>
-          <span className="big-num" aria-live="polite">
-            {bigKg ? v.kg : amount.n}
-          </span>
-          <span className="mt-2 text-[17px]">
-            {bigKg ? `kg${backpack ? ' de mochila' : ''}, ${amount.n} ${amount.unit}` : amount.unit}
-          </span>
-          <span className="text-muted">
-            Serie {slot.setIndex + 1} de {doneFlags.length}
-          </span>
-        </SetRing>
+      <div className="mt-2 flex gap-1.5" aria-hidden>
+        {doneFlags.map((d, i) => (
+          <span
+            key={i}
+            className={`h-1.5 flex-1 rounded-full transition-colors ${
+              d ? 'bg-data' : i === currentAt ? 'bg-accent' : 'bg-line'
+            }`}
+          />
+        ))}
       </div>
-      {ps.unit === 'lb' && bigKg && (
-        <LbHint kg={v.kg!} barbell={row.exercise.equipment === 'barra'} onUse={(kg) => set({ kg })} />
-      )}
 
-      {proposal && (
-        <NextLoadCard
-          className="mt-4"
-          p={proposal}
-          using={v.kg === proposal.kg}
-          onPick={(kg) => set({ kg })}
-        />
-      )}
-
-      <div className="mt-4 divide-y divide-line rounded-[24px] bg-card px-4">
+      <div className="mt-3 flex gap-2.5">
         {hasKg && (
           <Adjust
             label={backpack ? 'Mochila' : row.load.type === 'bw_plus' ? 'Lastre' : 'Carga'}
-            value={v.kg === null || v.kg === undefined ? 'sin anotar' : `${v.kg} kg`}
+            value={v.kg ?? null}
+            unit="kg"
             by={backpack ? 1 : 2.5}
             onStep={(by) => set({ kg: step(v.kg ?? 0, by) })}
           />
         )}
         {timed ? (
           <Adjust
-            label={long ? 'Minutos' : 'Segundos'}
-            value={`${amount.n} ${long ? 'min' : 's'}`}
+            label={(long ? 'Minutos' : 'Segundos') + side}
+            value={amount}
+            unit={unit}
             by={long ? 1 : 5}
-            onStep={(by) => set({ seconds: step(amount.n, by) * (long ? 60 : 1) })}
+            onStep={(by) => set({ seconds: step(amount, by) * (long ? 60 : 1) })}
           />
         ) : distance ? (
           <Adjust
-            label="Metros"
-            value={`${amount.n} m`}
+            label={`Metros${side}`}
+            value={amount}
+            unit={unit}
             by={5}
-            onStep={(by) => set({ meters: step(amount.n, by) })}
+            onStep={(by) => set({ meters: step(amount, by) })}
           />
         ) : (
           <Adjust
-            label="Repeticiones"
-            value={String(amount.n)}
+            label={`Repeticiones${side}`}
+            value={amount}
+            unit={unit}
             by={1}
-            onStep={(by) => set({ reps: step(amount.n, by) })}
+            onStep={(by) => set({ reps: step(amount, by) })}
           />
         )}
       </div>
-      <div className="mt-2 space-y-1 text-center text-[16px]">
+      {ps.unit === 'lb' && hasKg && !!v.kg && (
+        <LbHint kg={v.kg} barbell={row.exercise.equipment === 'barra'} onUse={(kg) => set({ kg })} />
+      )}
+      {proposal && (
+        <NextLoadCard
+          className="mt-3"
+          p={proposal}
+          using={v.kg === proposal.kg}
+          onPick={(kg) => set({ kg })}
+        />
+      )}
+
+      <div className="mt-2 space-y-1 text-center text-[15px] leading-snug">
+        <LastTime exerciseId={ex.id} sessionId={sessionId} />
         {warnings.map((w) => (
           <p key={w} className="text-warn" role="note">
             {w}
@@ -505,42 +533,45 @@ function LastTime({ exerciseId, sessionId }: { exerciseId: string; sessionId: nu
   }, [exerciseId, sessionId]);
   if (!best) return null;
   return (
-    <p className="num mt-1 text-center text-[16px] text-data">
+    <p className="num text-data">
       La última vez, el {formatDayMonth(best.date)}: {setText(best)}
     </p>
   );
 }
 
+/** Un dato de la serie, en grande, con sus dos botones debajo. */
 function Adjust({
   label,
   value,
+  unit,
   by,
   onStep,
 }: {
   label: string;
-  value: string;
+  /** null = todavía no se sabe. */
+  value: number | null;
+  unit: string;
   by: number;
   onStep: (by: number) => void;
 }) {
+  const big = value === null ? '–' : String(value);
+  const btn =
+    'flex h-[52px] flex-1 items-center justify-center rounded-[16px] bg-raised text-[24px] transition active:scale-95';
   return (
-    <div className="flex min-h-[64px] items-center gap-2" role="group" aria-label={label}>
-      <span className="flex-1 text-[17px]">
-        {label} <span className="num text-muted">{value}</span>
-      </span>
-      <button
-        className="btn-ghost h-[52px] w-[60px] text-[24px] font-normal"
-        aria-label={`${label} menos ${by}`}
-        onClick={() => onStep(-by)}
-      >
-        −
-      </button>
-      <button
-        className="btn-ghost h-[52px] w-[60px] text-[24px] font-normal"
-        aria-label={`${label} más ${by}`}
-        onClick={() => onStep(by)}
-      >
-        +
-      </button>
+    <div className="min-w-0 flex-1 rounded-[24px] bg-card p-2.5" role="group" aria-label={label}>
+      <p className="pt-0.5 text-center text-[14px] text-muted">{label}</p>
+      <p className="num set-line whitespace-nowrap text-center" aria-live="polite">
+        <span className={`set-num ${big.length > 4 ? 'set-num-long' : ''}`}>{big}</span>{' '}
+        <span className="text-[17px] text-muted">{unit}</span>
+      </p>
+      <div className="mt-1 flex gap-2">
+        <button className={btn} aria-label={`${label} menos ${by}`} onClick={() => onStep(-by)}>
+          −
+        </button>
+        <button className={btn} aria-label={`${label} más ${by}`} onClick={() => onStep(by)}>
+          +
+        </button>
+      </div>
     </div>
   );
 }
@@ -591,9 +622,9 @@ function Rest({
         </div>
       }
     >
-      <h1 className="text-center text-[26px] font-semibold tracking-tight">Descansa</h1>
+      <h1 className="text-center text-[28px] font-semibold tracking-tight">Descansa</h1>
       <div
-        className="relative mx-auto mt-5 flex items-center justify-center"
+        className="relative mx-auto mt-6 flex items-center justify-center"
         style={{ width: SIZE, height: SIZE }}
         role="timer"
         aria-live="off"
@@ -613,14 +644,16 @@ function Rest({
             style={{ transition: 'stroke-dashoffset 0.25s linear' }}
           />
         </svg>
-        <span className="big-num !text-[72px]">{fmtClock(timer.remaining)}</span>
+        <span className="big-num !text-[80px]">{fmtClock(timer.remaining)}</span>
       </div>
-      <p className="mt-5 text-center text-[17px] [text-wrap:balance]">
+      <p className="mt-6 text-center text-[17px] [text-wrap:balance]">
         {timer.timer?.label.replace(/^Ahora:/, 'Sigue:')}
       </p>
       {last && (
-        <div className="mt-6 border-t border-line pt-4">
-          <p className="mb-2 text-muted">¿Cuántas más podías en {lastName}?</p>
+        <div className="mt-6">
+          <p className="mb-3 text-center text-muted [text-wrap:balance]">
+            ¿Cuántas más podías en {lastName}?
+          </p>
           <ChipScale
             row
             label="RIR"
@@ -629,7 +662,7 @@ function Rest({
             options={[...range(0, 3), { v: 4, t: '4+' }]}
           />
           {proposal && <NextLoadCard className="mt-3" p={proposal} using={using} onPick={onPick} />}
-          <button className="text-link" onClick={onEdit}>
+          <button className="text-link w-full justify-center" onClick={onEdit}>
             Corregir esa serie
           </button>
         </div>

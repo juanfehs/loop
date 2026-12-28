@@ -100,9 +100,11 @@ function Figure({
   engine,
   view,
   only,
+  close,
   levels,
   palette,
 }: Pick<BodyMapProps, 'levels' | 'palette' | 'only'> & {
+  close: boolean;
   engine: Engine | undefined;
   view: typeof HOME;
 }) {
@@ -116,7 +118,7 @@ function Figure({
         c,
         e,
         lookOf(e, { levels, palette, selected }),
-        only ? { ...view, at: [0, view.at[1] / 2, 0], span: 1.78, yaw: view.yaw - 0.9 } : view,
+        close ? { ...view, at: [0, view.at[1] / 2, 0], span: 1.78, yaw: view.yaw - 0.9 } : view,
       ),
   );
   const key = JSON.stringify(levels);
@@ -125,21 +127,30 @@ function Figure({
     stage.current?.look(lookOf(engine, { levels: JSON.parse(key), palette, selected }));
     stage.current?.go(view);
   }, [engine, stage, key, palette, selected, view, theme]);
-  return <canvas ref={canvas} className={`h-full min-w-0 flex-1 ${only ? 'fade-edges' : ''}`} aria-hidden />;
+  return <canvas ref={canvas} className={`h-full min-w-0 flex-1 ${close ? 'fade-edges' : ''}`} aria-hidden />;
 }
 
-/** El cuerpo en 3D, quieto: de frente y de espalda, o de cerca en un solo músculo (`only`). */
+/** El cuerpo en 3D, quieto: de frente y de espalda, o de cerca en un músculo (`only`, `zoom`). */
 export function Body3D(p: BodyMapProps) {
   const engine = useEngine();
-  if (engine === null) return <BodyMap {...p} />;
-  const views = p.only ? [SHOTS[p.only] ?? HOME] : [HOME, BACK];
+  if (engine === null) return <BodyMap {...p} only={p.only ?? p.zoom} />;
+  const near = p.only ?? p.zoom;
+  const views = near ? [SHOTS[near] ?? HOME] : [HOME, BACK];
   return (
     <div
       {...(p.label ? { role: 'img', 'aria-label': p.label } : { 'aria-hidden': true })}
       className={`flex justify-center ${p.className ?? ''}`}
     >
       {views.map((v, i) => (
-        <Figure key={i} engine={engine} view={v} only={p.only} levels={p.levels} palette={p.palette} />
+        <Figure
+          key={i}
+          engine={engine}
+          view={v}
+          close={!!near}
+          only={p.only}
+          levels={p.levels}
+          palette={p.palette}
+        />
       ))}
     </div>
   );
