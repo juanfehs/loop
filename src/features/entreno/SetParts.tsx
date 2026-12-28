@@ -68,7 +68,7 @@ export function LbHint({
         En la barra: {f(onBar)} lb = {f(exact)} kg
       </span>
       {Math.abs(exact - kg) >= 0.1 && (
-        <button className="btn-ghost btn-sm" onClick={() => onUse(exact)}>
+        <button className="btn-ghost btn-sm whitespace-nowrap" onClick={() => onUse(exact)}>
           Usar {f(exact)} kg
         </button>
       )}

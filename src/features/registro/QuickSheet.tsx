@@ -272,6 +272,8 @@ function SimpleNumber({
   );
 }
 
+const METHOD = { espejo: 'Espejo', báscula: 'Báscula', pliegues: 'Pliegues' };
+
 function Fat({ onDone }: { onDone: () => void }) {
   const today = useToday();
   const [v, setV] = useState('');
@@ -282,7 +284,7 @@ function Fat({ onDone }: { onDone: () => void }) {
       <div role="group" aria-label="Método" className="flex gap-2">
         {(['espejo', 'báscula', 'pliegues'] as const).map((m) => (
           <button key={m} className="chip flex-1" aria-pressed={method === m} onClick={() => setMethod(m)}>
-            {m}
+            {METHOD[m]}
           </button>
         ))}
       </div>

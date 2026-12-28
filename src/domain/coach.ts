@@ -70,7 +70,9 @@ export function coachToday(o: CoachInput): CoachResult | undefined {
   const yesterday = addDays(o.today, -1);
   const trainedYesterday = o.gymDates.includes(yesterday);
   const daysLeft = 8 - isoWeekday(o.today); // hoy incluido, hasta el domingo
-  const noConsecutive = o.rules.map((r) => r.then.match(/nunca juntes[^.;]*/i)?.[0]).find(Boolean);
+  const noConsecutive = o.rules
+    .map((r) => r.then.match(/(nunca juntes|never put)[^.;]*/i)?.[0])
+    .find(Boolean);
   const doneCount = o.slots.length - pending.length;
 
   if (open) {

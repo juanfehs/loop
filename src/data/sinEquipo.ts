@@ -116,7 +116,7 @@ export const SE_EXERCISES: Record<string, Exercise> = Object.fromEntries(
 );
 
 /** Lleva mochila opcional: el editor de series pide su peso. */
-export const takesBackpack = (e: Exercise) => /mochila/.test(e.equipment);
+export const takesBackpack = (e: Exercise) => /mochila|backpack/.test(e.equipment);
 
 /**
  * Diccionario para contar músculos y fatiga con todas tus series: las del ciclo manda para los ids

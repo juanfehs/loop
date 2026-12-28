@@ -647,7 +647,7 @@ function Rest({
         <span className="big-num !text-[80px]">{fmtClock(timer.remaining)}</span>
       </div>
       <p className="mt-6 text-center text-[17px] [text-wrap:balance]">
-        {timer.timer?.label.replace(/^Ahora:/, 'Sigue:')}
+        {timer.timer?.label.replace(/^(Ahora|Now):/, () => 'Sigue:')}
       </p>
       {last && (
         <div className="mt-6">

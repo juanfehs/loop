@@ -31,15 +31,3 @@
 | Tríceps        | 9 directas    | Sobre la cabeza, press francés, fondos (+ presses)  |
 | Pantorrillas   | 3             | Talones de pie (+ kickboxing y saltos)              |
 | Core           | ~21           | 7 ejercicios, 5 funciones                           |
-
-Índice de ejercicios con QR (URL = `https://www.youtube.com/results?search_query=` + término en inglés con `+` en vez de espacios). Texto antes de la tabla: "Toca el nombre (PDF digital) o escanea el QR (copia impresa) para abrir una búsqueda en YouTube. Son búsquedas generales, no un video avalado: mira dos o tres resultados y quédate con los que coincidan con las claves de este manual." Ordena alfabéticamente por nombre en español:
-
-| Ejercicio                     | Patrón            | Búsqueda en inglés              |
-| ----------------------------- | ----------------- | ------------------------------- |
-| Box jump                      | Salto             | box jump technique              |
-| Caminata lateral con banda    | Activación        | banded lateral walk             |
-| CMJ                           | Salto             | countermovement jump technique  |
-| Crunch en polea               | Flexión de tronco | cable crunch technique          |
-| Curl bayesiano en polea       | Bíceps (estirado) | bayesian cable curl             |
-| Curl femoral sentado          | Isquios           | seated leg curl technique       |
-| Curl inclinado con mancuernas | Bíceps (estirado) | incline dumbbell curl technique |

@@ -1,3 +1,5 @@
+import { commandInSpanish } from '../i18n/english';
+import { isEnglish } from '../i18n/t';
 import { norm } from './estimate';
 
 /*
@@ -116,6 +118,15 @@ const between = (n: number, a: number, b: number) => n >= a && n <= b;
 
 /** Qué quiere decir la frase, o null si no se entiende (nunca se adivina). */
 export function parseCommand(text: string, ctx: CommandContext): Command | null {
+  // En inglés se prueba primero con sus palabras; los ejercicios y la comida se buscan como se escribieron.
+  if (isEnglish() && !/^(?:no|not)\b/i.test(text.trim())) {
+    const c = parse(commandInSpanish(text), { ...ctx, exercises: [], isFood: () => false });
+    if (c) return c;
+  }
+  return parse(text, ctx);
+}
+
+function parse(text: string, ctx: CommandContext): Command | null {
   const t = clean(text);
   if (!t || /^(?:no|aun no|todavia no)\b/.test(t)) return null;
 
@@ -197,7 +208,7 @@ const FORM_LABEL: Record<FormKind, string> = {
   kickboxing: 'la clase',
 };
 
-const es = (n: number) => String(n).replace('.', ',');
+const es = (n: number) => (isEnglish() ? String(n) : String(n).replace('.', ','));
 
 /** Lo que hará el botón, para que lo confirmes antes de guardar. */
 export function commandLabel(c: Command): string {

@@ -4,6 +4,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-28
+
+Loop in English.
+
+### Added
+
+- **Spanish or English**, chosen on the first screen and in "Ajustes" > "Apariencia y sonido". The whole app changes: screens, routines, exercises, the guide, exports and what screen readers say. A new person starts in the language of their phone; whoever already used Loop stays in Spanish until they change it.
+- Changing the language does not touch the data. What you wrote stays as you wrote it, and it cannot be done with a workout open.
+- **The bar understands English**: "2 eggs and rice", "slept 7 h", "weight 80".
+- A program written in English (`meta.language: "en"`) stays in English, also with the app in Spanish.
+
+### Fixed
+
+- On narrow screens the rest clock no longer sits under its buttons.
+- The guide chapter on injuries and scales had a paragraph of instructions and an incomplete table that did not belong there.
+
 ## [0.30.0] - 2026-12-28
 
 A better looking workout, and a sticker for your own photo.

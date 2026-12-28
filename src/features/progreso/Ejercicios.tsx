@@ -188,7 +188,7 @@ function Headline({ list, right }: { list: Row[]; right?: ReactNode }) {
   const rated = list.length - n.pocos;
   const rest = [
     n.igual && `${n.igual} sin cambio claro`,
-    n.baja && `${n.baja} ${n.baja === 1 ? 'baja' : 'bajan'}`,
+    n.baja && (n.baja === 1 ? '1 baja' : `${n.baja} bajan`),
     n.pocos && `${n.pocos} con pocos entrenos`,
   ].filter(Boolean);
   return (

@@ -46,6 +46,7 @@ import { moved, Reorder } from '../../ui/Reorder';
 import { Icon, Sheet, toast } from '../../ui/ui';
 import { MotiveForm, type Motive } from './Motivo';
 import { OwnForm, OwnPicker } from './Propias';
+import { say } from '../../i18n/t';
 
 /**
  * "Crear mi rutina": one question per screen, then the plan with its reasons.
@@ -905,7 +906,7 @@ function SwapSheet({
               >
                 <span>{e.name}</span>
                 <span className="shrink-0 text-xs text-muted">
-                  {e.id === picked ? 'elección de Loop' : e.equipment}
+                  {e.id === picked ? 'elección de Loop' : say(e.equipment)}
                 </span>
               </button>
             </li>

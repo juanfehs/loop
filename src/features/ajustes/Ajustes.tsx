@@ -37,6 +37,7 @@ import { validEmail } from '../../domain/email';
 import { Compartir } from './Compartir';
 import { attempt, Icon, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
 import { dayTemplateOf } from '../../data/programSchema';
+import { LanguagePicker } from '../../ui/Language';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
 
@@ -46,7 +47,7 @@ const GROUPS = [
   { id: 'programa', icon: 'plan', title: 'Tu programa', note: 'Rutina, días de la semana y calendario' },
   { id: 'gimnasio', icon: 'weights', title: 'Gimnasio', note: 'Discos, barra, horas y tus máquinas' },
   { id: 'comida', icon: 'food', title: 'Comida', note: 'Qué se anota y qué se muestra' },
-  { id: 'apariencia', icon: 'gear', title: 'Apariencia y sonido', note: 'Tema, sonido y pantalla' },
+  { id: 'apariencia', icon: 'gear', title: 'Apariencia y sonido', note: 'Idioma, tema, sonido y pantalla' },
   { id: 'datos', icon: 'lock', title: 'Datos y copias', note: 'Respaldar, importar y borrar' },
   { id: 'compartir', icon: 'share', title: 'Compartir Loop', note: 'Enlace, código QR y cómo se instala' },
 ] as const;
@@ -90,6 +91,7 @@ export default function Ajustes() {
           {group.id === 'comida' && <ComidaAjustes s={s} />}
           {group.id === 'apariencia' && (
             <>
+              <Idioma />
               <Apariencia s={s} />
               <Pantalla />
             </>
@@ -342,6 +344,21 @@ function Gimnasio({ s }: { s: Settings }) {
           })}
         </div>
       </fieldset>
+    </Section>
+  );
+}
+
+function Idioma() {
+  // Cambiarlo vuelve a abrir la app: con un entreno abierto, espera.
+  const open = useLiveQuery(() => db.sessions.where('status').equals('active').count(), []);
+  return (
+    <Section title="Idioma">
+      <LanguagePicker disabled={open === undefined || open > 0} />
+      <p className="text-sm text-muted">
+        {open
+          ? 'Termina el entreno que tienes abierto para cambiarlo.'
+          : 'La app se vuelve a abrir. Tus datos no cambian; lo que escribiste tú queda como lo escribiste.'}
+      </p>
     </Section>
   );
 }

@@ -43,7 +43,7 @@ This repository is public.
 ## How to work
 
 - Work in phases. Start each one with a design (architecture, tables, costs, risks) and wait for approval before writing code. One branch and one pull request per phase.
-- Code, commits, pull requests and docs in English. The interface, and messages to the owner, in Spanish.
+- Code, commits, pull requests and docs in English. The interface is written in Spanish, with its English in `src/i18n/en.json` (a test fails if one is missing); messages to the owner in Spanish.
 - Do not add Claude as a co-author of commits.
 - Update CHANGELOG.md, and DECISIONS.md when a decision changes.
 

@@ -6,6 +6,7 @@ import { reviewMarkdown, weeklyReview } from '../../data/analytics';
 import { addDays, formatDayMonth, mondayOf } from '../../domain/dates';
 import { useAnalysis } from '../analisis/useAnalysis';
 import { Empty, Page, Section, toast } from '../../ui/ui';
+import { say } from '../../i18n/t';
 
 const f = (n: number | undefined, d = 1) => (n === undefined ? '–' : n.toFixed(d));
 
@@ -136,7 +137,7 @@ export default function Revision() {
               <ul className="space-y-1 text-sm">
                 {r.suggestions.map((s) => (
                   <li key={s.id} className="rounded-xl bg-surface px-3 py-2">
-                    {s.text} <span className="text-muted">({s.status})</span>
+                    {say(s.text)} <span className="text-muted">({say(s.status)})</span>
                   </li>
                 ))}
               </ul>

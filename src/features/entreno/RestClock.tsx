@@ -60,14 +60,17 @@ export function RestBar({ timer, onExpand }: { timer: RestTimer; onExpand: () =>
       <div className="glass-strong pop pointer-events-auto mx-auto max-w-xl overflow-hidden radius-device-12">
         <div className="flex items-center gap-2 px-3 py-3">
           <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={onExpand}>
-            <ClockRing
-              fraction={done ? 1 : timer.remaining / (timer.timer.total * 1000)}
-              size={52}
-              stroke={5}
-              color={done ? 'rgb(var(--c-ok))' : undefined}
-            >
-              <Icon name={done ? 'check' : 'timer'} size={20} className={done ? 'text-ok' : 'text-muted'} />
-            </ClockRing>
+            {/* En las pantallas más angostas manda el tiempo. */}
+            <span className="inline-flex max-[359px]:hidden">
+              <ClockRing
+                fraction={done ? 1 : timer.remaining / (timer.timer.total * 1000)}
+                size={52}
+                stroke={5}
+                color={done ? 'rgb(var(--c-ok))' : undefined}
+              >
+                <Icon name={done ? 'check' : 'timer'} size={20} className={done ? 'text-ok' : 'text-muted'} />
+              </ClockRing>
+            </span>
             <span className="min-w-0">
               <span className={`num block text-3xl font-bold leading-tight ${done ? 'text-ok' : ''}`}>
                 {done ? '¡Vamos!' : fmtClock(timer.remaining)}

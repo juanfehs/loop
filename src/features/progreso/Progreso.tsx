@@ -513,7 +513,7 @@ function FuerzaConCargas({ data, scope }: { data: AllData & { allSets: SetLog[] 
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Ejercicio">
         {mains.map((m) => (
           <button key={m.id} className="chip shrink-0" aria-pressed={ex === m.id} onClick={() => setEx(m.id)}>
-            {m.name.replace(' con barra (banco a 30°)', '').replace(/ de pie$/, '')}
+            {m.name.replace(/ con barra \(banco a 30°\)| \(30° bench\)| de pie$/, '')}
           </button>
         ))}
       </div>
@@ -881,6 +881,14 @@ function Nutricion({ data }: { data: AllData }) {
   );
 }
 
+const ZONE: Record<ReturnType<typeof acwrZone>, string> = {
+  'sin datos': 'sin datos',
+  baja: 'baja',
+  óptima: 'óptima',
+  alta: 'alta',
+  'muy alta': 'muy alta',
+};
+
 function Recuperacion({ data }: { data: AllData }) {
   const today = useToday();
   const program = useProgram();
@@ -998,7 +1006,8 @@ function Recuperacion({ data }: { data: AllData }) {
             </div>
             <p className={`mt-3 text-sm ${a.ratio !== null && a.ratio > 1.5 ? 'text-warn' : 'text-muted'}`}>
               Contra tu mes:{' '}
-              <b className="num">{a.ratio === null ? '–' : `${Math.round(a.ratio * 100)} %`}</b> ({zone})
+              <b className="num">{a.ratio === null ? '–' : `${Math.round(a.ratio * 100)} %`}</b> ({ZONE[zone]}
+              )
               {a.ratio !== null &&
                 a.ratio > 1.5 &&
                 ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
