@@ -245,7 +245,7 @@ html.sim-iphone17pro {
   background: var(--raised);
 }
 .btn-line {
-  @apply btn w-full text-[17px] text-fg;
+  @apply text-center btn w-full text-[17px] text-fg;
   min-height: 60px;
   border: 1px solid var(--outline);
   border-radius: 20px;

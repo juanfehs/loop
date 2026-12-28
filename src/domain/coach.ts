@@ -32,6 +32,8 @@ export interface CoachInput {
   /** Fechas con sesión de gimnasio real (hecha o con series registradas). */
   gymDates: DayKey[];
   checkin?: { color: ReadinessColor; hardSparringYesterday: boolean };
+  /** Sparring fuerte anotado ayer, por si hoy no hay check-in. */
+  hardSparringYesterday?: boolean;
   sleepH?: number;
   sleepTarget: number;
   /** Sesiones que quedaron sin hacer la semana pasada. */
@@ -184,14 +186,14 @@ export function coachToday(o: CoachInput): CoachResult | undefined {
       source: 'check-in',
       text: `Check-in ${o.checkin.color}: ${READINESS_MESSAGES[o.checkin.color]}`,
     });
-    if (o.checkin.hardSparringYesterday) {
-      const sp = ruleText(o.rules, /[Ss]parring/);
-      advice.push({
-        id: 'sparring',
-        source: 'programa',
-        text: sp ? `Sparring duro ayer. ${sp}` : 'Sparring duro ayer: quita 1 serie a cada ejercicio.',
-      });
-    }
+  }
+  if (o.checkin ? o.checkin.hardSparringYesterday : o.hardSparringYesterday) {
+    const sp = ruleText(o.rules, /[Ss]parring/);
+    advice.push({
+      id: 'sparring',
+      source: 'programa',
+      text: sp ? `Sparring duro ayer. ${sp}` : 'Sparring duro ayer: quita 1 serie a cada ejercicio.',
+    });
   }
 
   if (o.sleepH !== undefined && o.sleepH < o.sleepTarget)

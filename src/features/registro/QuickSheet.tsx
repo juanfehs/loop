@@ -24,10 +24,10 @@ import {
 import { addDays, inRange, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
 import { CHECKIN_ANCHORS } from '../../domain/readiness';
-import { sRPE } from '../../domain/training';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
 import type { FormKind } from '../../domain/command';
+import { ClassPanel } from './ClassForm';
 import { CommandInput } from './CommandInput';
 import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
@@ -159,7 +159,7 @@ export function QuickSheet({
           {kind === 'grasa' && <Fat onDone={onClose} />}
           {kind === 'sueño' && <Sleep onDone={onClose} />}
           {kind === 'creatina' && <Creatine onDone={onClose} />}
-          {kind === 'kickboxing' && <Kickboxing onDone={onClose} />}
+          {kind === 'kickboxing' && <ClassPanel onDone={onClose} />}
         </div>
       )}
     </Sheet>
@@ -417,66 +417,6 @@ function Creatine({ onDone }: { onDone: () => void }) {
     >
       {daily?.creatine ? 'Desmarcar creatina de hoy' : `Tomé la creatina (${creatineG} g)`}
     </button>
-  );
-}
-
-function Kickboxing({ onDone }: { onDone: () => void }) {
-  const today = useToday();
-  const [min, setMin] = useState('60');
-  const [rpe, setRpe] = useState<number | null>(null);
-  const [sparring, setSparring] = useState(false);
-  const [hard, setHard] = useState(false);
-  const [rounds, setRounds] = useState('');
-  const [notes, setNotes] = useState('');
-  return (
-    <>
-      <NumberInput label="Duración" suffix="min" value={min} onChange={setMin} />
-      <p className="label">RPE de la clase</p>
-      <ChipScale label="RPE" value={rpe} onChange={setRpe} options={range(1, 10)} />
-      <div className="flex gap-2">
-        <button className="chip flex-1" aria-pressed={sparring} onClick={() => setSparring((x) => !x)}>
-          Hubo sparring
-        </button>
-        <button className="chip flex-1" aria-pressed={hard} onClick={() => setHard((x) => !x)}>
-          Sparring fuerte
-        </button>
-      </div>
-      <NumberInput label="Rondas (opcional)" value={rounds} onChange={setRounds} />
-      <label htmlFor="kbn" className="label">
-        Notas
-      </label>
-      <textarea
-        id="kbn"
-        className="field"
-        rows={2}
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-      />
-      <p className="text-xs text-muted">Recuerda: +0.75 L de agua hoy.</p>
-      <button
-        className="btn-primary w-full"
-        disabled={rpe === null || !(parseNum(min) > 0)}
-        onClick={async () => {
-          const m = parseNum(min);
-          if (!inRange(m, 1, 600)) return toast('Escribe una duración entre 1 y 600 minutos');
-          if (rounds && !inRange(parseNum(rounds), 0, 100)) return toast('Revisa las rondas');
-          await db.kickboxing.add({
-            date: today,
-            minutes: m,
-            rpe: rpe!,
-            sparring: sparring || hard,
-            hardSparring: hard,
-            rounds: rounds ? parseNum(rounds) : undefined,
-            notes: notes.trim() || undefined,
-            srpe: sRPE(m, rpe!),
-          });
-          toast('Clase registrada');
-          onDone();
-        }}
-      >
-        Guardar clase
-      </button>
-    </>
   );
 }
 

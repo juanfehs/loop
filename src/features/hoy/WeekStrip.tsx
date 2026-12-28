@@ -19,13 +19,13 @@ export function WeekStrip({ today }: { today: DayKey }) {
       db.sessions.where('date').between(monday, sunday, true, true).toArray(),
       db.kickboxing.where('date').between(monday, sunday, true, true).toArray(),
     ]);
-    return new Set([
-      ...sessions.filter((s) => s.status === 'done' && isReal(s)).map((s) => s.date),
-      ...kick.map((k) => k.date),
-    ]);
+    return {
+      gym: new Set(sessions.filter((s) => s.status === 'done' && isReal(s)).map((s) => s.date)),
+      kick: new Set(kick.map((k) => k.date)),
+    };
   }, [monday, sunday]);
   if (!cal) return null;
-  const n = done?.size ?? 0;
+  const n = new Set([...(done?.gym ?? []), ...(done?.kick ?? [])]).size;
   return (
     <Link to="/plan" className="mb-4 flex justify-between">
       <span className="sr-only">
@@ -34,14 +34,16 @@ export function WeekStrip({ today }: { today: DayKey }) {
       {LETTER.map((l, i) => {
         const d = addDays(monday, i);
         const plan = planFor(d, cal.cfg, cal.timeline);
-        const ok = done?.has(d);
+        // Con la clase hecha y las pesas de ese día pendientes, el día no está completo: se ve la letra.
+        const half = plan.kind === 'gym' && !!done?.kick.has(d) && !done.gym.has(d);
+        const ok = !half && (done?.gym.has(d) || done?.kick.has(d));
         return (
           <span key={d} className="flex w-11 flex-col items-center gap-1" aria-hidden>
             <span className={`text-xs ${d === today ? 'font-semibold text-fg' : 'text-muted'}`}>{l}</span>
             <span
               className={`num flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold ${
                 ok ? 'bg-data text-ink' : d > today || d === today ? 'bg-card' : 'text-muted'
-              } ${d === today ? 'ring-2 ring-fg' : ''}`}
+              } ${d === today ? 'ring-2 ring-fg' : half ? 'ring-2 ring-data' : ''}`}
             >
               {ok ? (
                 <Icon name="check" size={18} />

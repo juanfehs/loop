@@ -4,6 +4,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-28
+
+Days with weights and another sport, and classes that can be corrected.
+
+### Added
+
+- **"Hoy también voy".** On a day with weights and a class, Hoy says what goes first, how long to leave between them and that extra cardio is not needed. The water target goes up from that moment. With the weights done, the class moves to the top.
+- **Classes can be corrected and deleted**, with "Deshacer", and logged for yesterday. The last six are listed. Before, a mistake stayed in the training load forever.
+
+### Changed
+
+- The optional cardio of the program, inside the workout, says to skip it if there is a class that day or after sleeping less than 6 hours, as the guide already said.
+- The icon for the other sport is a boxing glove, not a hand.
+
+### Fixed
+
+- A class marked the whole day as done in the week strip, even with the weights still pending.
+- Hard sparring logged yesterday was only taken into account on Hoy after a check-in.
+- The rest timer started after the last set of the workout.
+- Going back with a sheet open left it on top of the other screen.
+
 ## [0.26.0] - 2026-12-27
 
 A review of the whole app: settings you can find, and screens that say what happened.

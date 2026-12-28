@@ -181,6 +181,9 @@ describe('qué hacer hoy', () => {
     const r = coachToday(base({ checkin: { color: 'rojo', hardSparringYesterday: true } }))!;
     expect(r.verdict).toBe('suave');
     expect(r.advice.find((a) => a.id === 'sparring')?.text).toMatch(/quita 1 serie/);
+    // Sin check-in también cuenta el que quedó anotado en la clase de ayer.
+    const logged = coachToday(base({ hardSparringYesterday: true }))!;
+    expect(logged.advice.some((a) => a.id === 'sparring')).toBe(true);
   });
 
   it('dormir menos de la meta se dice; dormir bien no', () => {
