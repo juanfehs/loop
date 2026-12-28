@@ -657,3 +657,13 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **"Más" is not offered with a health answer**, and does not change a gentle plan.
 - **`dayTemplates.B` is optional** so a one-day plan is valid. Older files are read the same.
 - **The QR code is a file made once** for the public address, so no library ships with the app. Screenshots for the Android install dialog are not saved for offline use.
+
+## v0.29.0: stories
+
+- **An image, not a direct post.** A web app cannot publish to Instagram or open its story editor with a picture. The phone's share menu can, and the image also works in WhatsApp or saved to the gallery.
+- **Drawn on a canvas, on the phone.** No service sees the photo. Drawing it again also drops its EXIF data, location included.
+- **The photo is not stored.** It is not a progress photo: keeping it would fill backups with something the person did not ask to save.
+- **One big figure.** The record that went up the most or, without a record, how many exercises improved. A deload never claims improvements, as in the summary.
+- **Always dark, whatever the theme,** so the text reads over any photo. The top 250 px and bottom 280 px stay free for the buttons Instagram puts there.
+- **No link on the image.** The person decides whether to promote the app.
+- **The image is made before the tap.** iOS only opens the share menu right after a touch.
