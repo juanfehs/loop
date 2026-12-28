@@ -101,6 +101,31 @@ test('compartir un entreno en historias: plantillas, foto propia y qué mostrar'
   await page.waitForTimeout(400);
   expect(saved).toBe(0);
 
+  // El sticker: PNG sin fondo, y se copia para pegarlo en la historia.
+  await page.getByRole('radio', { name: 'Sticker' }).click();
+  await expect(page.getByRole('button', { name: 'Quitar foto' })).toHaveCount(0);
+  const corner = () =>
+    page
+      .locator('canvas[data-ready]')
+      .evaluate((c: HTMLCanvasElement) => [c.getContext('2d')!.getImageData(3, 3, 1, 1).data[3], c.height]);
+  await expect.poll(async () => (await corner())[0]).toBe(0);
+  const tall = (await corner())[1];
+  await page.getByRole('button', { name: 'Músculos', exact: true }).click();
+  await expect.poll(async () => (await corner())[1]).toBeLessThan(tall);
+  await page.evaluate(() => {
+    const w = window as unknown as { copied?: string[] };
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { write: async (x: ClipboardItem[]) => void (w.copied = [...x[0].types]) },
+      configurable: true,
+    });
+  });
+  await page.getByRole('button', { name: 'Copiar' }).click();
+  await expect(page.getByText('Sticker copiado. Pégalo en tu historia.')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { copied?: string[] }).copied)).toEqual([
+    'image/png',
+  ]);
+
+  await page.getByRole('radio', { name: 'Foto', exact: true }).click();
   await page.getByRole('button', { name: 'Quitar foto' }).click();
   await expect(page.getByRole('radio', { name: 'Músculos' })).toHaveAttribute('aria-checked', 'true');
   expect(errors).toEqual([]);

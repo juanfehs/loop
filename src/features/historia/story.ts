@@ -1,7 +1,7 @@
 import type { Exercise } from '../../data/programSchema';
 import { MUSCLE_NAMES, muscleVolume, type VolumeSet } from '../../domain/training';
 
-export const STORY_PARTS = ['record', 'mejoras', 'duracion', 'series', 'kilos', 'fecha'] as const;
+export const STORY_PARTS = ['cuerpo', 'record', 'mejoras', 'duracion', 'series', 'kilos', 'fecha'] as const;
 export type StoryPart = (typeof STORY_PARTS)[number];
 
 export interface StoryInput {
@@ -22,6 +22,8 @@ export interface StoryInput {
 export interface StoryModel {
   name: string;
   phrase: string;
+  /** El cuerpo con los músculos (solo se puede quitar del sticker). */
+  body: boolean;
   date?: string;
   hero?: { eyebrow: string; big: string; small: string };
   stats: { value: string; label: string }[];
@@ -33,6 +35,7 @@ const showsKilos = (x: StoryInput) => !x.bodyweight && x.tonnage > 0;
 /** Qué se puede mostrar de este entreno: lo que no pasó no se ofrece. */
 export function availableParts(x: StoryInput): StoryPart[] {
   const has: Record<StoryPart, boolean> = {
+    cuerpo: x.sets > 0,
     record: x.prs.length > 0,
     mejoras: !x.deload && x.better > 0,
     duracion: !!x.minutes,
@@ -45,6 +48,7 @@ export function availableParts(x: StoryInput): StoryPart[] {
 
 export const partName = (p: StoryPart, x: StoryInput) =>
   ({
+    cuerpo: 'Músculos',
     record: 'Récord',
     mejoras: 'Mejoras',
     duracion: 'Duración',
@@ -69,6 +73,7 @@ export function storyModel(x: StoryInput, show: readonly StoryPart[], phrase = '
   return {
     name: x.name,
     phrase: phrase.trim(),
+    body: on('cuerpo'),
     ...(on('fecha') ? { date: x.date } : {}),
     ...(on('record')
       ? {

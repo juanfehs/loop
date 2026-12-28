@@ -32,6 +32,7 @@ import {
 import { MUSCLE_NAMES, plannedVolume } from '../../domain/training';
 import { Body3D } from '../../ui/body3d/Body3D';
 import { Icon, Sheet, toast } from '../../ui/ui';
+import { inSentence } from '../../i18n/t';
 
 export interface TrainingState {
   slots: WeekSlot[];
@@ -137,7 +138,7 @@ export function useWeekSlots(today: DayKey): WeekSlot[] {
   return useTraining(today).slots;
 }
 
-const weekday = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
+const weekday = (d: DayKey) => inSentence(WEEKDAYS[isoWeekday(d) - 1]);
 
 export const startPath = (s: WeekSlot, today: DayKey) =>
   s.date === today ? '/entreno/hoy' : `/entreno/hacer/${s.week}/${s.day}`;

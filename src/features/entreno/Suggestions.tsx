@@ -8,6 +8,7 @@ import { isExpired } from '../../domain/followup';
 import { followUps } from '../../data/followup';
 import { outcomeText, ResultTag } from '../analisis/FollowUps';
 import { toast } from '../../ui/ui';
+import { say } from '../../i18n/t';
 
 /** Sugerencias sin responder que todavía cambian algo: si su semana ya pasó, no se ofrecen. */
 export function usePendingSuggestions(): Suggestion[] {
@@ -25,9 +26,9 @@ export function SuggestionItem({ s }: { s: Suggestion }) {
   const program = useProgram();
   return (
     <li className="rounded-xl bg-raised p-3">
-      <p className="font-semibold">{s.text}</p>
+      <p className="font-semibold">{say(s.text)}</p>
       <p className="text-sm text-muted">
-        {s.detail} {s.kind !== 'deload' && s.week ? `Aplica desde la semana ${s.week}.` : ''}
+        {say(s.detail)} {s.kind !== 'deload' && s.week ? `Aplica desde la semana ${s.week}.` : ''}
       </p>
       {s.status === 'pendiente' ? (
         <div className="mt-2 flex gap-2">
@@ -92,7 +93,7 @@ export function TriedToday({ sessionId }: { sessionId: number }) {
         {mine.map((f) => (
           <li key={f.s.id} className="flex items-start gap-3 py-3 last:pb-0">
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] leading-snug">{f.s.text}</span>
+              <span className="block text-[15px] leading-snug">{say(f.s.text)}</span>
               <span className="num block text-sm text-muted">{outcomeText(f.outcome!)}</span>
             </span>
             <ResultTag outcome={f.outcome} />

@@ -4,10 +4,11 @@ import { useCalendar } from '../../app/context';
 import { db } from '../../data/db';
 import { isReal } from '../../data/sources';
 import { planFor } from '../../domain/calendar';
+import { isEnglish } from '../../i18n/t';
 import { addDays, mondayOf, type DayKey } from '../../domain/dates';
 import { Icon } from '../../ui/ui';
 
-const LETTER = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const LETTER = [...(isEnglish() ? 'MTWTFSS' : 'LMMJVSD')];
 
 /** Tu semana de un vistazo: lo hecho, lo que viene y hoy. Lleva al Plan. */
 export function WeekStrip({ today }: { today: DayKey }) {

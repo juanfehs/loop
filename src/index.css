@@ -87,17 +87,17 @@
   --sheet: #14181a;
 
   /* En oscuro la escala se invierte: más estímulo = más brillante. */
-  --body-neutral: #22292c;
+  --body-neutral: #2a3135;
   --body-fill: #191e21;
   --body-line: #343d41;
   --body-bone: #1f2629;
-  --body-skin: #20272a;
+  --body-skin: #262d31;
   --body-rim: #74d6e8;
-  --heat-0: #333c40;
-  --heat-1: #2b6270;
-  --heat-2: #3e8ea1;
-  --heat-3: #6bc4d8;
-  --heat-4: #c3f3fc;
+  --heat-0: #343c40;
+  --heat-1: #22586b;
+  --heat-2: #2b87a2;
+  --heat-3: #45bfdc;
+  --heat-4: #a6ecff;
   --rec-0: #2f9458;
   --rec-1: #ffb340;
   --rec-2: #ff6b5e;
@@ -305,6 +305,11 @@ html.sim-iphone17pro {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
 }
 
+/* Fondo de cuadros: lo que se ve a través es transparente. */
+.checker {
+  background: repeating-conic-gradient(#3a4448 0 25%, #2c3438 0 50%) 0 0 / 22px 22px;
+}
+
 /* ---------- Campos ---------- */
 
 /* Junto a un texto largo no se aplastan. */
@@ -347,6 +352,25 @@ input[type='checkbox'] {
   @apply num font-light leading-none;
   font-size: 88px;
   letter-spacing: -0.06em;
+}
+/* Los dos números de la serie: caben juntos hasta en 320 px. */
+.set-num {
+  font-weight: 300;
+  font-size: min(60px, 15vw);
+  letter-spacing: -0.05em;
+}
+/* Misma altura con cualquier número: los botones de los dos datos quedan alineados. */
+.set-line {
+  height: calc(min(60px, 15vw) + 10px);
+  line-height: calc(min(60px, 15vw) + 10px);
+}
+.set-num-long {
+  font-size: min(46px, 11.5vw);
+}
+/* El pie fijo del entreno: el contenido se desvanece debajo en vez de cortarse. */
+.foot-fade {
+  background: linear-gradient(transparent, rgb(var(--c-bg)) 20px);
+  padding-top: 20px;
 }
 .hud-label {
   @apply text-[15px] font-medium text-muted;

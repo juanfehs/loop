@@ -667,3 +667,22 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **Always dark, whatever the theme,** so the text reads over any photo. The top 250 px and bottom 280 px stay free for the buttons Instagram puts there.
 - **No link on the image.** The person decides whether to promote the app.
 - **The image is made before the tap.** iOS only opens the share menu right after a touch.
+
+## v0.30.0: the workout and the body
+
+- **The ring became two numbers.** The screen wrote the load three times (plan, ring and buttons). Now each number is next to the buttons that change it. The ring stays only for the rest, where it shows time.
+- **A muscle, not a photo or video.** It is what the app already has, works offline and tells what to feel. Exercises without assigned muscles (power, jumps) show the plain torso instead of guessing.
+- **The body is filled out in the shader**, not in the mesh: the file is the same 350 KB and touching a muscle still matches what you see.
+- **The glow is only for dark mode** and comes from the muscles themselves, drawn small and blurred by scaling. Canvas filters do not work in older Safari.
+- **The sticker is measured to its content** and has no background, as in Strava. It is copied because pasting is the way to put it over a photo or video already in a story.
+
+## v0.31.0: Spanish and English
+
+- **Spanish stays in the source, English comes at compile time.** A Babel plugin (`scripts/i18n-babel.mjs`) turns each text with an entry in `src/i18n/en.json` into a call. The screens stay readable, there is no list of keys to keep, and no library ships with the app. A sentence with values is one entry, so English can order it its own way.
+- **The dictionary is a separate file** (about 90 KB compressed) that loads only in English, although it is saved for offline use.
+- **Values never change with the language.** What the app stores or compares ("aceptada", "barra") stays in Spanish, so a backup means the same in both languages. A single lower-case word is translated only where the dictionary names the file, and `src/i18n/values.test.ts` checks the rest with the TypeScript types.
+- **Two more guards:** a test fails when a Spanish text has no English, and a browser test walks the app in English looking for Spanish.
+- **Programs are translated when they are read, not when they are saved.** Known texts and sentence shapes change; anything the person wrote stays.
+- **Changing the language reopens the app.** Many texts are built once at the start; reopening is simpler and safer than rebuilding them. That is why it waits for an open workout to end.
+- **The home screen name and install card stay in Spanish:** a web app has a single manifest.
+- **Foods keep their Colombian names** (arepa, bandeja paisa) because they have no English one.

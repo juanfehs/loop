@@ -19,6 +19,8 @@ export const SHOTS: Record<string, Shot> = {
   cuadriceps: { yaw: 0.3, at: [0, -0.19, 0.1], span: 0.9 },
   isquios: { yaw: B - 0.25, at: [0, -0.22, 0], span: 0.85 },
   aductores: { yaw: 0.05, at: [0, -0.17, 0.1], span: 0.8 },
+  /** Sin un músculo que mande: el torso, de medio lado. */
+  todo: { yaw: 0.45, at: [0, 0.3, 0], span: 1.15 },
   pantorrillas: { yaw: B - 0.35, at: [0, -0.5, 0], span: 0.75 },
 };
 /** Un poco de lado: así se nota el volumen. */

@@ -4,6 +4,7 @@ import { followUps, resumeRaises, type FollowUp } from '../../data/followup';
 import { dayKey, formatDayMonth } from '../../domain/dates';
 import type { Outcome } from '../../domain/followup';
 import { Info, Section, toast } from '../../ui/ui';
+import { say } from '../../i18n/t';
 
 const RESULT: Record<Outcome['result'], [string, string]> = {
   salio: ['Salió', 'text-ok'],
@@ -31,7 +32,7 @@ function Row({ f }: { f: FollowUp }) {
   return (
     <li className="flex items-start gap-3 py-3">
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-snug">{f.s.text}</span>
+        <span className="block text-[15px] leading-snug">{say(f.s.text)}</span>
         {f.outcome && <span className="num block text-sm text-muted">{outcomeText(f.outcome)}</span>}
       </span>
       {no ? (

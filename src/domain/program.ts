@@ -90,7 +90,7 @@ export function loadText(r: Prescription & { plannedKg?: number }): string {
     case 'test':
       return 'test';
     case 'bodyweight':
-      if (r.raw.includes('peso corporal')) return 'peso corporal';
+      if (/peso corporal|bodyweight/.test(r.raw)) return 'peso corporal';
       return 'PC';
     case 'auto':
       if (/RIR/.test(r.raw)) return 'autorreg.';

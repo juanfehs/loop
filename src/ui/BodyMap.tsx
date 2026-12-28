@@ -29,6 +29,8 @@ export interface BodyMapProps {
   names: Record<string, string>;
   /** Solo el lado donde mejor se ve este músculo. */
   only?: string;
+  /** De cerca en este músculo, sin apagar los demás. */
+  zoom?: string;
   className?: string;
 }
 

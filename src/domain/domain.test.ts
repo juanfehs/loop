@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { programSchema, type DayId } from '../data/programSchema';
+import { programSchema, type DayId, type Exercise } from '../data/programSchema';
 import {
   displayPrescription,
   effectiveRows,
@@ -22,7 +22,7 @@ import {
   weightRate,
   weightTrend,
 } from './body';
-import { acwr, muscleVolume, sRPE } from './training';
+import { acwr, exerciseMuscles, muscleVolume, sRPE } from './training';
 import { evaluateSession, shouldSuggestDeload, type LoggedSet } from './progression';
 import { buildIcs } from './ics';
 import { addDays } from './dates';
@@ -389,5 +389,19 @@ describe('ics', () => {
     expect(s).toContain('DTEND;TZID=America/Bogota:20270118T080000');
     expect(s).toContain('TRIGGER:-PT60M');
     expect(s.split('\r\n').every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+  });
+});
+
+describe('qué trabaja un ejercicio', () => {
+  it('ordena por peso y enciende más lo principal', () => {
+    const ex = {
+      muscles: { triceps: 0.5, pecho: 1, hombros: 0.25, otro: 1, core: 0 },
+    } as unknown as Exercise;
+    expect(exerciseMuscles(ex)).toEqual({
+      levels: { pecho: 4, triceps: 2, hombros: 1 },
+      main: 'pecho',
+      names: ['Pecho', 'Tríceps', 'Hombros'],
+    });
+    expect(exerciseMuscles({ muscles: {} } as Exercise)).toEqual({ levels: {}, main: undefined, names: [] });
   });
 });

@@ -16,6 +16,7 @@ import {
   validStart,
 } from '../../domain/dates';
 import { Icon, NumberInput, toast } from '../../ui/ui';
+import { LanguagePicker } from '../../ui/Language';
 
 /** First screen: create a routine from scratch, or use the example program, or restore a backup. */
 export function Onboarding() {
@@ -63,6 +64,9 @@ export function Onboarding() {
           Responde unas preguntas y Loop arma tu rutina con base en estudios, para tus días, tu tiempo y tu
           equipo.
         </p>
+        <div className="mt-6 w-full max-w-[260px]">
+          <LanguagePicker />
+        </div>
       </div>
       <div className="space-y-2">
         <button className="btn-primary w-full text-lg" onClick={() => setMode('crear')}>

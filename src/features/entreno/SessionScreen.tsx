@@ -46,6 +46,7 @@ import { loadLabel, pendingFrom, plannedFor, secondsText, type Planned, type Slo
 import { dayTemplateOf } from '../../data/programSchema';
 import { LbHint, NextLoadCard, Ramp } from './SetParts';
 import { DeleteSessionSheet, SessionDetailsCard } from './SessionEdit';
+import { say } from '../../i18n/t';
 
 export default function SessionScreen() {
   const { id } = useParams();
@@ -314,7 +315,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
     ),
   );
   const resting =
-    timer.timer && upNext && timer.timer.label.startsWith('Ahora:')
+    timer.timer && upNext && /^(Ahora|Now):/.test(timer.timer.label)
       ? { ...timer, timer: { ...timer.timer, label: `Ahora: ${describe(upNext)}` } }
       : timer;
 
@@ -377,7 +378,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
                   <Icon name="timer" size={18} />
                 </button>
                 <span className="flex-1" />
-                <button className="btn-ghost btn-sm" onClick={() => setView('foco')}>
+                <button className="btn-ghost btn-sm whitespace-nowrap" onClick={() => setView('foco')}>
                   Una a una
                 </button>
                 <button className="btn-ghost btn-sm" onClick={() => setFinishing(true)}>
@@ -1061,7 +1062,7 @@ function SubstituteSheet({
               aria-pressed={current === a.id}
               onClick={() => onPick(a.id)}
             >
-              {a.name} <span className="text-xs text-muted">· {a.equipment}</span>
+              {a.name} <span className="text-xs text-muted">· {say(a.equipment)}</span>
             </button>
           </li>
         ))}

@@ -4,7 +4,7 @@ Installable web app (PWA) for following a 16-week strength program (3 gym days p
 
 **URL:** https://juanfehs.github.io/loop/
 
-> The app's interface is in Spanish.
+> The app's interface is in Spanish and English.
 
 ## Install on Android
 

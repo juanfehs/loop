@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { DayId, Exercise, Prescription, Program } from './programSchema';
 import { addDays, diffDays, type DayKey } from '../domain/dates';
 import { dayTemplateOf } from './programSchema';
+import { isEnglish } from '../i18n/t';
 
 /* ---------- Esquema del historial (loop.history/1) ---------- */
 
@@ -233,7 +234,7 @@ export function rirFromRpe(rpe?: [number, number]): number | undefined {
 }
 
 function rawEs(raw: string) {
-  return raw.replace('/side', '/lado');
+  return isEnglish() ? raw : raw.replace('/side', '/lado');
 }
 
 function toPrescription(it: HistoryItem): Prescription {

@@ -102,3 +102,15 @@ export function acwrZone(r: number | null): 'sin datos' | 'baja' | 'óptima' | '
 export function daysBetween(a: DayKey, b: DayKey) {
   return Math.abs(diffDays(a, b));
 }
+
+/** Qué trabaja un ejercicio: cuánto enciende cada músculo (0 a 4) y cuál manda. */
+export function exerciseMuscles(ex: Exercise) {
+  const list = Object.entries(ex.muscles)
+    .filter(([m, w]) => w > 0 && MUSCLE_NAMES[m])
+    .sort((a, b) => b[1] - a[1]);
+  return {
+    levels: Object.fromEntries(list.map(([m, w]) => [m, w >= 0.9 ? 4 : w >= 0.5 ? 2 : 1])),
+    main: list[0]?.[0],
+    names: list.slice(0, 3).map(([m]) => MUSCLE_NAMES[m]),
+  };
+}

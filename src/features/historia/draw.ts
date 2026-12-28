@@ -13,7 +13,7 @@ const BOTTOM = 1640;
 const X = 80;
 const WIDE = W - 2 * X;
 
-export const LAYOUTS = ['cuerpo', 'foto', 'marco'] as const;
+export const LAYOUTS = ['cuerpo', 'foto', 'marco', 'sticker'] as const;
 export type Layout = (typeof LAYOUTS)[number];
 
 export interface Framed {
@@ -35,7 +35,7 @@ const FG = '#f1f6f6';
 const MUTED = '#b4bdc0';
 const ACCENT = '#ff6a3d';
 const DATA = '116,214,232';
-const HEAT = ['#333c40', '#2b6270', '#3e8ea1', '#6bc4d8', '#c3f3fc'];
+const HEAT = ['#343c40', '#22586b', '#2b87a2', '#45bfdc', '#a6ecff'];
 
 type G = CanvasRenderingContext2D;
 const font = (weight: number, size: number) => `${weight} ${size}px "Inter Variable", system-ui, sans-serif`;
@@ -150,13 +150,17 @@ function pieces(g: G, m: StoryModel, muscles: string[]): Piece[] {
   return out;
 }
 
-function mark(g: G, m: StoryModel) {
+function ring(g: G, x: number, y: number) {
   g.strokeStyle = ACCENT;
   g.lineWidth = 9;
   g.lineCap = 'round';
   g.beginPath();
-  g.arc(X + 22, TOP - 14, 20, -0.5, 5);
+  g.arc(x, y, 20, -0.5, 5);
   g.stroke();
+}
+
+function mark(g: G, m: StoryModel) {
+  ring(g, X + 22, TOP - 14);
   g.fillStyle = FG;
   g.font = font(700, 42);
   g.fillText('Loop', X + 62, TOP);
@@ -210,6 +214,8 @@ export interface Art {
 
 /** Dibuja la historia y devuelve dónde quedó la foto, para poder moverla con el dedo. */
 export function drawStory(g: G, m: StoryModel, art: Art): Box {
+  if (art.layout === 'sticker') return drawSticker(g, m, art.body);
+  if (g.canvas.height !== H) g.canvas.height = H;
   const full = { x: 0, y: 0, w: W, h: H };
   const layout = art.photo ? art.layout : 'cuerpo';
   g.textAlign = 'left';
@@ -264,6 +270,96 @@ export function drawStory(g: G, m: StoryModel, art: Art): Box {
   return box;
 }
 
+/**
+ * Sin fondo, para pegarlo encima de una foto o un video propio. Mide lo que ocupa el contenido: así, al
+ * pegarlo, se mueve y se agranda sin márgenes invisibles.
+ */
+function drawSticker(g: G, m: StoryModel, body?: HTMLCanvasElement[]): Box {
+  const list: Piece[] = [];
+  const gap = (h: number) => list.push({ h, draw: () => {} });
+  const text = (t: string, weight: number, size: number, color: string, h: number) =>
+    list.push({
+      h,
+      draw: (y) => {
+        g.font = font(weight, size);
+        g.fillStyle = color;
+        g.fillText(t, W / 2, y + size * 0.8);
+      },
+    });
+  if (m.body && body?.length) {
+    const h = 900;
+    list.push({
+      h: h + 30,
+      draw: (y) =>
+        body.forEach((c, i) => {
+          const w = (c.width * h) / c.height;
+          g.drawImage(c, W / 2 + (i ? -10 : 10 - w), y, w, h);
+        }),
+    });
+  }
+  g.font = font(700, 76);
+  for (const l of wrapLines((t) => g.measureText(t).width, m.name, WIDE, 2)) text(l, 700, 76, '#ffffff', 86);
+  if (m.phrase) {
+    g.font = font(500, 46);
+    gap(8);
+    for (const l of wrapLines((t) => g.measureText(t).width, m.phrase, WIDE, 2))
+      text(l, 500, 46, '#ffffff', 60);
+  }
+  if (m.hero) {
+    gap(40);
+    text(m.hero.eyebrow, 700, 42, '#ffffff', 56);
+    const size = fit(g, m.hero.big, 400, 176, WIDE);
+    text(m.hero.big, 400, size, '#ffffff', size * 1.08);
+    text(m.hero.small, 600, fit(g, m.hero.small, 600, 46, WIDE), '#ffffff', 58);
+  }
+  if (m.stats.length) {
+    gap(44);
+    list.push({
+      h: 128,
+      draw: (y) => {
+        const col = WIDE / m.stats.length;
+        m.stats.forEach((s, i) => {
+          const x = X + col * (i + 0.5);
+          g.fillStyle = '#ffffff';
+          g.font = font(600, 36);
+          g.fillText(s.label, x, y + 30);
+          g.font = font(600, fit(g, s.value, 600, 72, col - 24));
+          g.fillText(s.value, x, y + 104);
+        });
+      },
+    });
+  }
+  gap(40);
+  list.push({
+    h: 60,
+    draw: (y) => {
+      g.font = font(700, 46);
+      const w = g.measureText('Loop').width + 62;
+      ring(g, W / 2 - w / 2 + 22, y + 28);
+      g.fillStyle = '#ffffff';
+      g.fillText('Loop', W / 2 + 31, y + 44);
+    },
+  });
+
+  // Cambiar el alto también borra lo anterior y deja el fondo transparente.
+  const pad = 40;
+  const h = Math.ceil(list.reduce((t, p) => t + p.h, 0) + 2 * pad);
+  g.canvas.height = h;
+  g.textAlign = 'center';
+  // Una sombra suave: el texto blanco se lee también sobre un cielo claro.
+  g.shadowColor = 'rgba(0,0,0,0.45)';
+  g.shadowBlur = 18;
+  let y = pad;
+  for (const p of list) {
+    p.draw(y);
+    y += p.h;
+  }
+  g.shadowColor = 'transparent';
+  g.shadowBlur = 0;
+  g.textAlign = 'left';
+  return { x: 0, y: 0, w: W, h };
+}
+
 /** El cuerpo de frente y de espalda: en 3D, o el dibujo plano si el teléfono no puede. */
 export async function bodyArt(levels: Record<string, number>): Promise<HTMLCanvasElement[]> {
   const make = () => Object.assign(document.createElement('canvas'), { width: 480, height: 1040 });
@@ -276,10 +372,10 @@ export async function bodyArt(levels: Record<string, number>): Promise<HTMLCanva
         { yaw: v.yaw, x: 0, y: 0, span: 1.76 },
         {
           colors: engine.groups.map((x) =>
-            toRgb(x === 'hueso' ? '#1f2629' : x ? HEAT[levels[x] ?? 0] : '#22292c'),
+            toRgb(x === 'hueso' ? '#1f2629' : x ? HEAT[levels[x] ?? 0] : '#2a3135'),
           ),
           focus: engine.groups.map(() => 1),
-          skin: toRgb('#20272a'),
+          skin: toRgb('#262d31'),
           rim: toRgb('#74d6e8'),
           glow: toRgb('#74d6e8'),
           dark: 1,

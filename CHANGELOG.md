@@ -4,6 +4,39 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-28
+
+Loop in English.
+
+### Added
+
+- **Spanish or English**, chosen on the first screen and in "Ajustes" > "Apariencia y sonido". The whole app changes: screens, routines, exercises, the guide, exports and what screen readers say. A new person starts in the language of their phone; whoever already used Loop stays in Spanish until they change it.
+- Changing the language does not touch the data. What you wrote stays as you wrote it, and it cannot be done with a workout open.
+- **The bar understands English**: "2 eggs and rice", "slept 7 h", "weight 80".
+- A program written in English (`meta.language: "en"`) stays in English, also with the app in Spanish.
+
+### Fixed
+
+- On narrow screens the rest clock no longer sits under its buttons.
+- The guide chapter on injuries and scales had a paragraph of instructions and an incomplete table that did not belong there.
+
+## [0.30.0] - 2026-12-28
+
+A better looking workout, and a sticker for your own photo.
+
+### Added
+
+- **Transparent sticker** in "Compartir en historias", with or without the muscles. Copy it and paste it over your own photo or video.
+- The exercise in front of you shows the muscles it works, lit on the 3D body. The camera travels from one muscle to the next when you change exercise.
+- The end of a workout and its summary show the body with everything you trained that day.
+
+### Changed
+
+- **One set at a time**: load and reps are two large numbers with their buttons right below, instead of the same load written three times. The sets are a row of bars, and the progress on top has one segment per exercise.
+- "Hecho" stays in view even when the content does not fit.
+- **The 3D body**: fuller muscles and a wider back, no black gaps, studio lighting, deeper shadows and a soft glow around what you trained. The most trained muscle no longer turns white.
+- The summary leads with the body and four large figures. Records lost their yellow frame.
+
 ## [0.29.0] - 2026-12-28
 
 Your workout, ready for stories.

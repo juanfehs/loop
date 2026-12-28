@@ -3,6 +3,8 @@
  * (Bogotá). Nunca usamos toISOString() para el día: después de las 7 p. m. en Bogotá
  * daría el día siguiente (UTC-5).
  */
+import { isEnglish } from '../i18n/t';
+
 export type DayKey = string;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -68,24 +70,25 @@ const MONTHS_LONG = [
   'diciembre',
 ];
 export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-export const WEEKDAYS_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+export const WEEKDAYS_SHORT = [...(isEnglish() ? 'MTWTFSS' : 'LMXJVSD')];
 
 /** "Lunes 15 feb" */
 export function formatDayShort(key: DayKey): string {
   const { m, d } = parseKey(key);
-  return `${WEEKDAYS[isoWeekday(key) - 1]} ${d} ${MONTHS[m - 1]}`;
+  const day = WEEKDAYS[isoWeekday(key) - 1];
+  return isEnglish() ? `${day}, ${MONTHS[m - 1]} ${d}` : `${day} ${d} ${MONTHS[m - 1]}`;
 }
 
 /** "15 feb" */
 export function formatDayMonth(key: DayKey): string {
   const { m, d } = parseKey(key);
-  return `${d} ${MONTHS[m - 1]}`;
+  return isEnglish() ? `${MONTHS[m - 1]} ${d}` : `${d} ${MONTHS[m - 1]}`;
 }
 
 /** "15 feb 2027" */
 export function formatDate(key: DayKey): string {
   const { y, m, d } = parseKey(key);
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+  return isEnglish() ? `${MONTHS[m - 1]} ${d}, ${y}` : `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
 export function formatDateLong(key: DayKey): string {

@@ -12,6 +12,8 @@ import { buildSinEquipoProgram } from '../data/sinEquipo';
 import { buildTimeline, type CalendarConfig, type TimelineEntry } from '../domain/calendar';
 import { dayKey, type DayKey } from '../domain/dates';
 import type { LoadAdjustment } from '../domain/program';
+import { localize } from '../i18n/program';
+import { isEnglish } from '../i18n/t';
 
 const ProgramCtx = createContext<Program | null>(null);
 
@@ -85,13 +87,16 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
   );
   const machines = useMemo(() => JSON.parse(ownJson ?? '[]') as OwnMachine[], [ownJson]);
   useEffect(() => {
-    fetchTemplate().then(setTemplate, (e: Error) => setError(e.message));
+    fetchTemplate().then(
+      (p) => setTemplate(inLanguage(p)),
+      (e: Error) => setError(e.message),
+    );
   }, []);
   // Un archivo propio que no valida no tumba la app: se avisa y se usa la plantilla.
   const own = useMemo(() => {
     if (!stored?.program) return { program: null, error: null };
     try {
-      return { program: parseProgram(stored.program), error: null };
+      return { program: inLanguage(parseProgram(stored.program)), error: null };
     } catch (e) {
       return { program: null, error: (e as Error).message };
     }
@@ -109,7 +114,7 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     const out = new Map<string, Program>();
     for (const f of stored?.past ?? [])
       try {
-        out.set(f.id.slice('program:'.length), withCatalog(parseProgram(f.json), [], machines));
+        out.set(f.id.slice('program:'.length), withCatalog(inLanguage(parseProgram(f.json)), [], machines));
       } catch {
         // Sin ese programa, sus entrenos se leen con el actual.
       }
@@ -121,7 +126,8 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     [current, past, machines],
   );
   const cycle1 = useMemo<Cycle1 | null>(
-    () => (program && history ? { history, program: buildCycle1Program(history, program) } : null),
+    () =>
+      program && history ? { history, program: inLanguage(buildCycle1Program(history, program)) } : null,
     [program, history],
   );
   if (error && !own.program)
@@ -149,6 +155,9 @@ export function ProgramProvider({ children }: { children: ReactNode }) {
     </ProgramCtx.Provider>
   );
 }
+
+/** Un plan escrito en inglés se queda así aunque la app esté en español: solo se traduce lo de Loop. */
+const inLanguage = (p: Program) => (!isEnglish() && p.meta.language === 'en' ? p : localize(p));
 
 const PastCtx = createContext<Map<string, Program>>(new Map());
 

@@ -13,6 +13,7 @@ import { diffDays, formatDateLong, isValidKey, isoWeekday, WEEKDAYS, type DayKey
 import { dayName, displayPrescription, effectiveRows, estimateMinutes } from '../../domain/program';
 import { Icon, Sheet, toast } from '../../ui/ui';
 import { GymCard, StartCycle2Sheet, usePreCycleSlots } from './TrainCards';
+import { inSentence } from '../../i18n/t';
 
 /** Día del ciclo 1 que cae hoy (si existe), según la fecha de inicio guardada. */
 export function useCycle1Today(today: DayKey): C1Day | undefined {
@@ -175,7 +176,7 @@ export function useC1WeekSlots(week?: number): WeekSlot[] {
   }, [c1, rec, sessions, week]);
 }
 
-const weekdayOf = (d: DayKey) => WEEKDAYS[isoWeekday(d) - 1].toLowerCase();
+const weekdayOf = (d: DayKey) => inSentence(WEEKDAYS[isoWeekday(d) - 1]);
 
 /** Registrar una sesión del ciclo 1: hoy (en vivo) o con la fecha en que la hiciste. */
 export function RegisterC1Sheet({ slot, onClose }: { slot: WeekSlot | null; onClose: () => void }) {

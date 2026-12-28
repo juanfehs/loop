@@ -1,3 +1,5 @@
+import * as en from '../i18n/english';
+import { isEnglish } from '../i18n/t';
 import { FOOD_REFS, perUnit, type FoodKind, type FoodRef, type FoodSrc } from './foodref';
 
 /**
@@ -236,6 +238,19 @@ const QUIET = new Set([
   'endulzante',
 ]);
 
+if (isEnglish()) {
+  for (const w of en.SEPARATOR_WORDS) SEPARATORS.add(w);
+  for (const w of en.MEASURES) UNIT_WORDS.add(w);
+  for (const w of en.GRAMS) GRAM_WORDS.add(w);
+  for (const w of en.QUIET_WORDS) QUIET.add(w);
+  Object.assign(NUMBER_WORDS, en.NUMBERS);
+  Object.assign(SIZE_WORDS, en.SIZES);
+}
+const wordsOf = (f: FoodRef) => (isEnglish() ? [...f.words, ...(en.FOOD_WORDS[f.id] ?? [])] : f.words);
+const unitName = (u: string) => (isEnglish() ? (en.UNITS[u] ?? u) : u);
+/** "de", y también "of" en inglés. */
+const isOf = (w: string | undefined) => w === 'de' || (w === 'of' && isEnglish());
+
 export interface UserFood {
   id: number;
   name: string;
@@ -278,7 +293,15 @@ interface Alias {
 }
 
 const plural = (w: string) =>
-  /[aeiou]$/.test(w) ? `${w}s` : w.endsWith('z') ? `${w.slice(0, -1)}ces` : `${w}es`;
+  isEnglish() && !/[aeiou]$/.test(w)
+    ? w.endsWith('y')
+      ? `${w.slice(0, -1)}ies`
+      : `${w}s`
+    : /[aeiou]$/.test(w)
+      ? `${w}s`
+      : w.endsWith('z')
+        ? `${w.slice(0, -1)}ces`
+        : `${w}es`;
 
 function variants(tokens: string[]): string[][] {
   const out = [tokens];
@@ -299,9 +322,9 @@ function buildIndex(userFoods: UserFood[]) {
       index.set(v[0], list);
     }
   };
-  for (const ref of FOOD_REFS) for (const w of ref.words) add(tokenize(w), { ref });
+  for (const ref of FOOD_REFS) for (const w of wordsOf(ref)) add(tokenize(w), { ref });
   for (const u of userFoods) {
-    const t = tokenize(u.name).filter((x) => !SEPARATORS.has(x) || x === 'con' || x === 'y');
+    const t = tokenize(u.name).filter((x) => !SEPARATORS.has(x) || /^(con|y|with|and)$/.test(x));
     if (t.join(' ').length >= 3) add(t, { user: u });
   }
   // Más largo primero; a igual largo, lo tuyo gana.
@@ -345,7 +368,7 @@ function itemOf(target: Alias['target'], qty: number): EstItem {
     key: `ref:${f.id}`,
     name: f.name,
     portion: f.portion,
-    unit: f.unit,
+    unit: [unitName(f.unit[0]), unitName(f.unit[1])],
     qty,
     pUnit: v.p,
     kcalUnit: v.kcal,
@@ -372,7 +395,7 @@ export function estimateText(text: string, userFoods: UserFood[] = []): Estimate
       (a) =>
         a.tokens.every((x, k) => tokens[i + k] === x) &&
         // "2 tajadas de queso": "tajadas" es la medida, no el plátano.
-        !(a.tokens.length === 1 && UNIT_WORDS.has(t) && tokens[i + 1] === 'de'),
+        !(a.tokens.length === 1 && UNIT_WORDS.has(t) && isOf(tokens[i + 1])),
     );
     if (!hit) {
       i++;
@@ -400,7 +423,7 @@ export function estimateText(text: string, userFoods: UserFood[] = []): Estimate
         used[k] = true;
         continue;
       }
-      if (UNIT_WORDS.has(w) || GRAM_WORDS.has(w) || w === 'de' || w === 'del') {
+      if (UNIT_WORDS.has(w) || GRAM_WORDS.has(w) || isOf(w) || w === 'del') {
         used[k] = true;
         continue;
       }
@@ -415,11 +438,7 @@ export function estimateText(text: string, userFoods: UserFood[] = []): Estimate
         used[k++] = true;
         continue;
       }
-      if (
-        w === 'de' &&
-        parseNumber(tokens[k + 1] ?? '') !== undefined &&
-        GRAM_WORDS.has(tokens[k + 2] ?? '')
-      ) {
+      if (isOf(w) && parseNumber(tokens[k + 1] ?? '') !== undefined && GRAM_WORDS.has(tokens[k + 2] ?? '')) {
         grams = parseNumber(tokens[k + 1]);
         used[k] = used[k + 1] = used[k + 2] = true;
         k += 3;
@@ -510,7 +529,7 @@ export function searchFoods(q: string, userFoods: UserFood[] = [], limit = 8): E
   const out: EstItem[] = [];
   for (const u of userFoods) if (norm(u.name).includes(nq)) out.push(itemOf({ user: u }, 1));
   for (const f of FOOD_REFS)
-    if (norm(f.name).includes(nq) || f.words.some((w) => w.includes(nq))) out.push(itemOf({ ref: f }, 1));
+    if (norm(f.name).includes(nq) || wordsOf(f).some((w) => w.includes(nq))) out.push(itemOf({ ref: f }, 1));
   return out.slice(0, limit);
 }
 

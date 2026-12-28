@@ -10,6 +10,9 @@ import { Num } from '../../ui/Num';
 import { Icon, Page } from '../../ui/ui';
 import { SuggestionsCard, TriedToday } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
+import { MUSCLE_NAMES } from '../../domain/training';
+import { Body3D } from '../../ui/body3d/Body3D';
+import { sessionLevels, topMuscles } from '../historia/story';
 import { useSessionResult } from './result';
 import { DeleteSessionSheet, SetsDone } from './SessionEdit';
 
@@ -21,6 +24,8 @@ export function Summary({ session }: { session: Session }) {
   const { sets, rows, prs, versus, compared, better, tonnage, totalReps, bodyweight, deload } =
     useSessionResult(session);
   const planned = rows.reduce((a, r) => a + r.sets, 0);
+  const levels = sessionLevels(sets, program.exercises);
+  const muscles = topMuscles(levels);
   const extras = sets.filter((s) => s.setIndex >= (rows[s.rowIndex]?.sets ?? 0)).length;
 
   return (
@@ -62,63 +67,57 @@ export function Summary({ session }: { session: Session }) {
           )
         )}
         <section className="card">
+          {muscles.length > 0 && (
+            <Body3D
+              levels={levels}
+              palette="stim"
+              label={`Lo que más trabajaste: ${muscles.join(', ')}`}
+              names={MUSCLE_NAMES}
+              className="mb-4 h-[300px]"
+            />
+          )}
           <p className="text-sm text-muted">
             {formatDate(session.date)} · Semana {session.week}
             {bodyweight && ' · sin equipo'}
           </p>
-          <h2 className="h2">
+          <h2 className="mt-0.5 text-[22px] font-semibold leading-tight tracking-tight">
             Día {session.day} – {dayName(program, session.week, session.day)}
           </h2>
-          <dl className="num mt-3 grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-muted">Duración</dt>
-              <dd className="text-xl font-bold">{session.durationMin ?? '–'} min</dd>
-            </div>
-            <div>
-              <dt className="text-muted">RPE de sesión</dt>
-              <dd className="text-xl font-bold">{session.rpe ?? '–'}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Series</dt>
-              <dd className="text-xl font-bold">
-                {sets.length - extras}/{planned}
-                {extras > 0 && <span className="ml-1 text-sm font-normal text-muted">+ {extras} extra</span>}
-              </dd>
-            </div>
+          {muscles.length > 0 && <p className="mt-1 text-[15px] text-muted">{muscles.join(' · ')}</p>}
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5">
+            <Metric label="Duración" value={String(session.durationMin ?? '–')} unit="min" />
+            <Metric
+              label="Series"
+              value={String(sets.length - extras)}
+              unit={`de ${planned}${extras > 0 ? ` + ${extras} extra` : ''}`}
+            />
             {bodyweight ? (
-              <div>
-                <dt className="text-muted">Repeticiones</dt>
-                <dd className="text-xl font-bold">{totalReps.toLocaleString('es-CO')}</dd>
-              </div>
+              <Metric label="Repeticiones" value={totalReps.toLocaleString('es-CO')} />
             ) : (
-              <div>
-                <dt className="text-muted">Tonelaje</dt>
-                <dd className="text-xl font-bold">{Math.round(tonnage).toLocaleString('es-CO')} kg</dd>
-              </div>
+              <Metric label="Tonelaje" value={Math.round(tonnage).toLocaleString('es-CO')} unit="kg" />
             )}
+            <Metric label="RPE de sesión" value={String(session.rpe ?? '–')} unit="de 10" />
           </dl>
+          {sets.length > 0 && isReal(session) && (
+            <Link to={`/historia/${session.id}`} className="btn-primary mt-5 w-full">
+              <Icon name="share" /> Compartir en historias
+            </Link>
+          )}
         </section>
 
-        {sets.length > 0 && isReal(session) && (
-          <Link to={`/historia/${session.id}`} className="btn-ghost w-full">
-            <Icon name="share" /> Compartir en historias
-          </Link>
-        )}
-
         {prs.length > 0 && (
-          <section className="card pop space-y-2 ring-2 ring-b4" aria-label="Récords">
-            <h2 className="h2 text-b4">Récords personales</h2>
-            <ul className="space-y-2">
+          <section className="card pop" aria-label="Récords">
+            <h2 className="h2">Récords personales</h2>
+            <ul className="group-rows mt-1">
               {prs.map((p) => (
-                <li key={p.id} className="flex items-center gap-2">
-                  <div className="flex-1">
-                    <p className="font-semibold">{p.name}</p>
-                    <p className="num text-sm text-muted">
-                      {p.load} · e1RM {p.e1rm}
-                    </p>
+                <li key={p.id} className="flex items-center gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] text-muted">{p.name}</p>
+                    <p className="num text-[24px] font-light leading-tight tracking-tight">{p.load}</p>
+                    <p className="num text-sm text-muted">1RM estimado: {p.e1rm}</p>
                   </div>
                   <button
-                    className="btn-ghost btn-sm"
+                    className="btn-icon shrink-0"
                     aria-label={`Compartir récord de ${p.name}`}
                     onClick={async () => {
                       const blob = await prCardBlob({
@@ -151,7 +150,7 @@ export function Summary({ session }: { session: Session }) {
         <TriedToday sessionId={session.id!} />
         <SuggestionsCard sessionId={session.id} />
         {session.notes && <p className="card text-sm">{session.notes}</p>}
-        <Link to="/" className="btn-primary w-full">
+        <Link to="/" className="btn-ghost w-full">
           Listo
         </Link>
         {editable ? (
@@ -175,5 +174,17 @@ export function Summary({ session }: { session: Session }) {
         <DeleteSessionSheet session={session} open={deleting} onClose={() => setDeleting(false)} />
       </div>
     </Page>
+  );
+}
+
+function Metric({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  return (
+    <div>
+      <dt className="text-[15px] text-muted">{label}</dt>
+      <dd className="num text-[36px] font-light leading-tight tracking-tight">
+        {value}
+        {unit && <span className="text-[15px] font-normal tracking-normal text-muted"> {unit}</span>}
+      </dd>
+    </div>
   );
 }

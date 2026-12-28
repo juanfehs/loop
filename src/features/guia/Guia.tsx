@@ -9,12 +9,14 @@ import { MUSCLE_NAMES } from '../../domain/training';
 import { Markdown } from '../../ui/Markdown';
 import { Empty, Icon, Page } from '../../ui/ui';
 import { dayIdsOf } from '../../data/programSchema';
+import { isEnglish, say } from '../../i18n/t';
 
-const files = import.meta.glob('../../content/guia/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+// Los mismos capítulos, con el mismo nombre de archivo, en cada idioma.
+const files = (
+  isEnglish()
+    ? import.meta.glob('../../content/guide/*.md', { query: '?raw', import: 'default', eager: true })
+    : import.meta.glob('../../content/guia/*.md', { query: '?raw', import: 'default', eager: true })
+) as Record<string, string>;
 
 export const CHAPTERS = Object.entries(files)
   .map(([path, text]) => {
@@ -31,6 +33,7 @@ export const chaptersFor = (p: Program) =>
 
 /** Quita de los capítulos compartidos lo que habla del programa de ejemplo. */
 function forBuilt(text: string) {
+  if (isEnglish()) return forBuiltEn(text);
   return text
     .split('\n')
     .filter((l) => !/^- \*\*(Tu plan|Energía|Músculos con poco volumen en el plan)\*\*/.test(l))
@@ -46,6 +49,28 @@ function forBuilt(text: string) {
       'con las 48 sesiones y las clases de tu otro deporte',
       'con tus sesiones y las de tu otro deporte',
     );
+}
+
+function forBuiltEn(text: string) {
+  return text
+    .split('\n')
+    .filter((l) => !/^- \*\*(Your plan|Energy|Muscles with little volume in the plan)\*\*/.test(l))
+    .filter((l) => !l.startsWith('> - Your cycle 2 '))
+    .join('\n')
+    .replace(/> \*\*End of Macrocycle 2\*\*[\s\S]*$/, '')
+    .replace(', what your plan does and what the app does', ' and what the app does')
+    .replace(
+      'with the 48 workouts and the kickboxing classes',
+      'with your workouts and the ones of your other sport',
+    )
+    .replaceAll('a cycle 2 workout', 'a workout of your routine')
+    .replaceAll('cycle 2 workouts', 'workouts of your routine')
+    .replaceAll('of cycle 2', 'of your routine')
+    .replace(/\bCycle 2\b/g, 'Your routine')
+    .replace(/\bcycle 2\b/g, 'your routine')
+    .replace(' (cycle 1 rebuilt from the plan)', '')
+    .replaceAll('Kickboxing', 'Your other sport')
+    .replaceAll('kickboxing', 'your other sport');
 }
 
 const kg = (n: number) => `~${Number(n.toFixed(1))} kg`;
@@ -218,7 +243,7 @@ function Library() {
       a.name.localeCompare(b.name, 'es'),
     );
     const nq = norm(q);
-    return nq ? all.filter((e) => norm(`${e.name} ${e.pattern} ${e.equipment}`).includes(nq)) : all;
+    return nq ? all.filter((e) => norm(`${e.name} ${e.pattern} ${say(e.equipment)}`).includes(nq)) : all;
   }, [program, q]);
   const groups = (Object.keys(CATEGORY) as Exercise['category'][])
     .map((c) => [c, list.filter((e) => e.category === c)] as const)
@@ -289,7 +314,7 @@ function ExerciseDetail() {
       <dl className="mb-4 grid grid-cols-2 gap-2 text-sm">
         <Field label="Patrón" value={e.pattern} />
         <Field label="Tipo" value={CATEGORY[e.category]} />
-        <Field label="Equipo" value={e.equipment} />
+        <Field label="Equipo" value={say(e.equipment)} />
         <Field label="Descanso" value={e.rest} />
       </dl>
       <div className="card mb-4 p-4">
