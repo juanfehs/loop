@@ -17,7 +17,8 @@ import {
 import { SOURCE_LABEL } from '../../data/sources';
 import { baselineE1rm } from '../../data/analytics';
 import { formatDate, formatDateLong, fmtKg } from '../../domain/dates';
-import { Info, NumberInput, Section, Sheet, toast } from '../../ui/ui';
+import { useSheets } from './sheets';
+import { Icon, Info, NumberInput, Section, Sheet, toast } from '../../ui/ui';
 
 export type Scope = 'c1' | 'c2' | 'todo';
 
@@ -161,6 +162,7 @@ export function RecordsBoard({ allSets, bw }: { allSets: SetLog[]; bw: number })
         return { e, best, noReps };
       });
   }, [program, allSets, bw]);
+  const { openExercise } = useSheets();
   return (
     <Section
       title="Récords (e1RM)"
@@ -177,9 +179,18 @@ export function RecordsBoard({ allSets, bw }: { allSets: SetLog[]; bw: number })
         {rows.map(({ e, best, noReps }) => {
           const plus = e.bodyweightLoad ? '+' : '';
           return (
-            <li key={e.id} className="px-3 py-2">
+            <li key={e.id} className="relative px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-2">
-                <span>{e.name}</span>
+                {best?.set ? (
+                  <button
+                    className="flex items-center gap-1 text-left after:absolute after:inset-0"
+                    onClick={() => openExercise(e.id)}
+                  >
+                    {e.name} <Icon name="next" size={14} className="shrink-0 text-muted" />
+                  </button>
+                ) : (
+                  <span>{e.name}</span>
+                )}
                 <span className="num whitespace-nowrap font-semibold">
                   {best ? `${plus}${fmtKg(best.v)} kg` : '–'}
                 </span>
@@ -198,7 +209,7 @@ export function RecordsBoard({ allSets, bw }: { allSets: SetLog[]; bw: number })
                     {fmtKg(s.kg ?? 0)} kg (reps sin registrar) · {formatDate(s.date)}
                   </span>
                   <button
-                    className="btn-ghost btn-sm"
+                    className="btn-ghost btn-sm relative z-10"
                     onClick={() => {
                       setFix(s);
                       setReps('');

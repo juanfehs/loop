@@ -18,7 +18,7 @@ Loop puede guardar una copia cifrada de tus datos en un repositorio **privado** 
 
 ### 3. Configúralo en Loop
 
-1. Abre **Ajustes** → **Respaldo en GitHub**.
+1. Abre **Ajustes** → **Datos y copias** → **Respaldo cifrado en GitHub**.
 2. Escribe tu usuario de GitHub, deja el repositorio `loop-data` y pega el token.
 3. Opcional pero recomendado: protege el token con una frase para que no quede en texto plano en el iPhone.
 4. Toca **Respaldar ahora** y escribe tu frase de cifrado.
@@ -33,14 +33,14 @@ Cada respaldo crea `backups/AAAA-MM-DD_HHmm.json.enc` y actualiza `backups/lates
 
 ### Restaurar
 
-En un iPhone nuevo: instala Loop, ve a **Ajustes** → **Respaldo en GitHub**, configura usuario y token, toca **Restaurar** y escribe la frase. Si la frase está mal, la restauración falla sin tocar tus datos.
+En un iPhone nuevo: instala Loop, ve a **Ajustes** → **Datos y copias** → **Respaldo cifrado en GitHub**, configura usuario y token, toca **Restaurar** y escribe la frase. Si la frase está mal, la restauración falla sin tocar tus datos.
 
 ### Alternativa sin GitHub
 
-**Ajustes** → **Guardar respaldo en Archivos (JSON)** guarda un archivo con todos tus datos, sin cifrar. Elige una carpeta de iCloud Drive. Para volver, usa **Importar archivo**: antes de fusionar, Loop te muestra qué se agrega y qué se queda como está.
+**Ajustes** → **Datos y copias** → **Guardar respaldo en Archivos (JSON)** guarda un archivo con todos tus datos, sin cifrar. Elige una carpeta de iCloud Drive. Para volver, usa **Importar archivo**: antes de fusionar, Loop te muestra qué se agrega y qué se queda como está.
 
 ### Copias automáticas en el teléfono
 
-Antes de actualizar su base de datos, importar un archivo o cambiar muchos registros a la vez, Loop guarda una copia completa. Si no puede, no cambia nada y te avisa. Las encuentras en **Ajustes** → **Copias de seguridad en este dispositivo**, donde puedes recuperar una o guardarla en Archivos.
+Antes de actualizar su base de datos, importar un archivo o cambiar muchos registros a la vez, Loop guarda una copia completa. Si no puede, no cambia nada y te avisa. Las encuentras en **Ajustes** → **Datos y copias** → **Copias de seguridad en este dispositivo**, donde puedes recuperar una o guardarla en Archivos.
 
 Viven en el mismo teléfono: si borras la app o lo pierdes, se van con él. No reemplazan tu respaldo.

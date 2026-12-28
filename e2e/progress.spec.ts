@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissOverlays, importExampleHistory, onboard, W5_MONDAY } from './helpers';
+import {
+  dismissOverlays,
+  importExampleHistory,
+  logPlannedSets,
+  onboard,
+  showList,
+  W5_MONDAY,
+} from './helpers';
 
 const MUSCLES = [
   'Cuádriceps',
@@ -17,7 +24,7 @@ const MUSCLES = [
 
 /** Datos de demostración: 6 semanas de entrenos con sus cargas. */
 async function demo(page: Page) {
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/datos');
   await page.getByRole('button', { name: 'Cargar datos de demostración' }).click();
   await page.getByRole('button', { name: 'Cargar de todas formas' }).click();
   await expect(page.getByRole('button', { name: 'Borrar datos de demostración' })).toBeVisible();
@@ -82,7 +89,7 @@ test('Músculos: solo con el ciclo 1 estimado explica el vacío, en vez de decir
   await onboard(page);
   await dismissOverlays(page);
   await importExampleHistory(page);
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/programa');
   await page
     .getByRole('button', { name: /^(Agregar|Importar).*ciclo 1/i })
     .first()
@@ -110,6 +117,7 @@ test('Ejercicios: todos juntos, se buscan, se filtran y se abren', async ({ page
   await glance.getByRole('link', { name: /^Ver los \d+ ejercicios/ }).click();
   await expect(page.getByRole('heading', { name: 'Ejercicios', level: 1 })).toBeVisible();
   const rows = page.getByRole('button', { name: /hace \d+ días|ayer|hoy/ });
+  await expect(rows.first()).toBeVisible();
   const total = await rows.count();
   expect(total).toBeGreaterThan(10);
   await page.getByRole('button', { name: 'Pecho', exact: true }).click();
@@ -188,4 +196,78 @@ test('Músculos: si el teléfono suelta el 3D, el cuerpo se vuelve a dibujar', a
       }),
     )
     .toBeGreaterThan(500);
+});
+
+test('el resumen dice qué fue mejor que la última vez, y abre su ejercicio desde Récords', async ({
+  page,
+}) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await demo(page);
+  await page.goto('./#/');
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
+  await logPlannedSets(page);
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page
+    .getByRole('group', { name: 'RPE de la sesión' })
+    .getByRole('button', { name: '8', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar y ver resumen' }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Contra la última vez' })
+      .getByText(/última vez|entreno anterior/)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Lo que hiciste' })
+      .getByText(/^(Más|Menos): /)
+      .first(),
+  ).toBeAttached();
+  await page.goto('./#/progreso?tab=fuerza');
+  await page.getByRole('button', { name: 'Press banca' }).last().click();
+  await expect(page.getByRole('dialog', { name: 'Press banca' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/tab=fuerza$/);
+});
+
+test('Ajustes por secciones: atrás vuelve a la lista y los enlaces viejos siguen sirviendo', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-27T09:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/');
+  await page.getByRole('link', { name: 'Ajustes' }).click();
+  for (const name of [
+    'Perfil',
+    'Tu programa',
+    'Gimnasio',
+    'Comida',
+    'Apariencia y sonido',
+    'Datos y copias',
+  ]) {
+    await page.getByRole('link', { name: new RegExp(`^${name}`) }).click();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Ajustes', level: 1 })).toBeVisible();
+  }
+  await page.goto('./#/ajustes#exportar');
+  await expect(page.getByText('Exportar e importar')).toBeVisible();
+  // Sin el ciclo 1 importado, su enlace quedaba en blanco.
+  await page.goto('./#/plan/ciclo1');
+  await expect(page.getByRole('heading', { name: 'Plan', level: 1 })).toBeVisible();
+});
+
+test('antes de empezar, Plan enseña la primera semana', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-27T09:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/plan');
+  const first = page.getByRole('list', { name: 'Tu primera semana' });
+  await expect(first.getByRole('link')).toHaveCount(3);
+  await first.getByRole('link').first().click();
+  await expect(page.getByRole('heading', { name: /S1 · Día A/ })).toBeVisible();
 });

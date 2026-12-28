@@ -4,6 +4,33 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-27
+
+A review of the whole app: settings you can find, and screens that say what happened.
+
+### Added
+
+- **The session summary compares with last time**: how many exercises went better, and the change of each one. In a deload week it does not compare, because lifting less is the plan.
+- Records in Fuerza open the sheet of their exercise.
+
+### Changed
+
+- **Ajustes is a list of six sections** instead of one page eight screens long: Perfil, Tu programa, Gimnasio, Comida, Apariencia y sonido, Datos y copias. Nothing was removed.
+- **Revisión semanal** shows only what you logged, in rows, and its comment about body weight is the same one Análisis gives.
+- "Readiness" is now "Preparación", and "ACWR" is "contra tu mes", as a percentage. The explanation keeps the technical name.
+- Before the cycle starts, Plan shows the first week.
+- Dates in charts say "1 feb" instead of "1/2", and their legend is lighter.
+- The phone no longer stores the Greek, Cyrillic and Vietnamese fonts.
+
+### Fixed
+
+- Messages at the bottom covered the main button and blocked it. Taps go through them now, only one shows at a time, and those with "Deshacer" last longer.
+- Revisión said the weight was on pace without enough data, and could mention calories with calories hidden.
+- `Plan → Ciclo 1` was blank without an imported cycle 1.
+- The "Ciclo 1 / Ciclo 2 / Todo" filter was above the tabs it depends on.
+- The demo numbered its weeks one behind the calendar.
+- Volumen used a decimal point, and its empty week did not say so.
+
 ## [0.25.0] - 2026-12-27
 
 Every exercise at a glance, Músculos fixed, and motion that explains what changed.

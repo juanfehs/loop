@@ -148,3 +148,34 @@ export function countStates(list: ExerciseProgress[]) {
   for (const e of list) out[e.state]++;
   return out;
 }
+
+export interface VersusLast {
+  id: string;
+  metric: Metric;
+  v: number;
+  /** La vez anterior y el cambio; null si es la primera o si el plan pedía otras repeticiones. */
+  prev: TrendPoint | null;
+  delta: number | null;
+}
+
+/** Cada ejercicio de un entreno contra la última vez que lo hiciste. Quien llama pasa solo series reales. */
+export function versusLast(
+  sets: ESet[],
+  exercises: Record<string, Pick<Exercise, 'bodyweightLoad'>>,
+  date: DayKey,
+): VersusLast[] {
+  const today = new Set(sets.filter((s) => s.date === date).map((s) => s.exerciseId));
+  return exerciseProgress(
+    sets.filter((s) => today.has(s.exerciseId)),
+    exercises,
+    date,
+  ).flatMap((x) => {
+    const now = x.points[x.points.length - 1];
+    if (now?.date !== date) return [];
+    const prev = x.points[x.points.length - 2] ?? null;
+    const asked = (d: DayKey) =>
+      Math.max(0, ...x.days.find((y) => y.date === d)!.sets.map((s) => s.targetReps ?? 0));
+    const same = prev && (x.metric !== 'reps' || asked(prev.date) === asked(date));
+    return [{ id: x.id, metric: x.metric, v: now.v, prev, delta: same ? now.v - prev.v : null }];
+  });
+}

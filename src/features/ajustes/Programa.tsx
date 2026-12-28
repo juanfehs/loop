@@ -22,7 +22,7 @@ export function TuPrograma() {
     try {
       const r = await readOwnFile(await f.text());
       if (r.kind === 'export')
-        return toast('Es una exportación completa: impórtala en "Exportar e importar".');
+        return toast('Es una exportación completa: impórtala en Ajustes → Datos y copias.');
       toast(r.kind === 'program' ? 'Programa importado' : 'Historial del ciclo 1 importado');
     } catch (e) {
       toast((e as Error).message);

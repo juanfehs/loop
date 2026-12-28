@@ -402,7 +402,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           <p
             className={`rounded-xl p-3 text-sm ring-1 ${checkin.color === 'verde' ? 'ring-ok' : checkin.color === 'amarillo' ? 'ring-warn' : 'ring-bad'}`}
           >
-            Readiness {checkin.score}: {checkin.recommendation}
+            Preparación {checkin.score}: {checkin.recommendation}
           </p>
         )}
         {!edit && hardSparring && (

@@ -371,7 +371,6 @@ function Detail({ tab }: { tab: Tab }) {
   }, [tab]);
   return (
     <Page title={TABS.find(([k]) => k === tab)![1]} back={() => nav('/progreso')}>
-      {hasC1 && tab === 'fuerza' && <ScopeSelector scope={scope} onChange={setScope} />}
       <div
         role="tablist"
         aria-label="Secciones de progreso"
@@ -389,6 +388,7 @@ function Detail({ tab }: { tab: Tab }) {
           </button>
         ))}
       </div>
+      {hasC1 && tab === 'fuerza' && <ScopeSelector scope={scope} onChange={setScope} />}
       {!data ? (
         <p className="text-muted">Cargando…</p>
       ) : (
@@ -403,7 +403,7 @@ function Detail({ tab }: { tab: Tab }) {
           <Insights />
         </div>
       )}
-      {data && (tab === 'ejercicios' || tab === 'musculos') && <ExerciseSheet allSets={data.allSets} />}
+      {data && <ExerciseSheet allSets={data.allSets} />}
     </Page>
   );
 }
@@ -961,9 +961,9 @@ function Recuperacion({ data }: { data: AllData }) {
                 suma de lunes a domingo.
               </p>
               <p>
-                ACWR = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda orientativa
-                0.8-1.3. Aparece con 3 semanas de registros: antes, cualquier semana parecería un aumento
-                brusco.
+                Contra tu mes (ACWR) = carga de los últimos 7 días / (carga de los últimos 28 días / 4). Banda
+                orientativa 80-130 %. Aparece con 3 semanas de registros: antes, cualquier semana parecería un
+                aumento brusco.
               </p>
               <p>
                 El ACWR es una referencia discutida en la literatura, no una regla: úsalo junto a cómo te
@@ -997,7 +997,8 @@ function Recuperacion({ data }: { data: AllData }) {
               />
             </div>
             <p className={`mt-3 text-sm ${a.ratio !== null && a.ratio > 1.5 ? 'text-warn' : 'text-muted'}`}>
-              ACWR: <b className="num">{a.ratio === null ? '–' : a.ratio.toFixed(2)}</b> ({zone})
+              Contra tu mes:{' '}
+              <b className="num">{a.ratio === null ? '–' : `${Math.round(a.ratio * 100)} %`}</b> ({zone})
               {a.ratio !== null &&
                 a.ratio > 1.5 &&
                 ' · Subiste la carga muy rápido esta semana: vigila el sueño y el dolor.'}
@@ -1042,6 +1043,7 @@ function Volumen({ data }: { data: AllData }) {
     pendingRows: [],
     exercises: program.exercises,
   });
+  const shown = MUSCLES.filter((m) => (planned[m] ?? 0) > 0 || (real[m] ?? 0) > 0);
   return (
     <>
       {stim.length > 0 && !future && (
@@ -1073,7 +1075,7 @@ function Volumen({ data }: { data: AllData }) {
           >
             ←
           </button>
-          <span className="text-sm">Semana del {formatDateLong(monday)}</span>
+          <span className="text-sm">Semana del {formatDate(monday)}</span>
           <button
             className="btn-ghost btn-sm"
             onClick={() => setOffset((o) => o + 1)}
@@ -1082,8 +1084,11 @@ function Volumen({ data }: { data: AllData }) {
             →
           </button>
         </div>
+        {shown.length === 0 && (
+          <p className="text-sm text-muted">Sin series hechas ni planeadas esta semana.</p>
+        )}
         <ul className="space-y-4">
-          {MUSCLES.filter((m) => (planned[m] ?? 0) > 0 || (real[m] ?? 0) > 0).map((m) => {
+          {shown.map((m) => {
             const r = real[m] ?? 0;
             const p = planned[m] ?? 0;
             const v = future ? p : r;
@@ -1094,8 +1099,8 @@ function Volumen({ data }: { data: AllData }) {
                 <div className="flex justify-between">
                   <span>{MUSCLE_NAMES[m]}</span>
                   <span className="num">
-                    <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{v.toFixed(1)}</b>{' '}
-                    {!future && <span className="text-muted">/ plan {p.toFixed(1)}</span>}
+                    <b className={ok ? 'text-ok' : v > hi ? 'text-warn' : ''}>{fmtKg(v, 1)}</b>{' '}
+                    {!future && <span className="text-muted">/ plan {fmtKg(p, 1)}</span>}
                   </span>
                 </div>
                 <RangeBar v={v} max={max} ref2={[lo, hi]} />

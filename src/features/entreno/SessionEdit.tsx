@@ -1,3 +1,4 @@
+import type { Metric, VersusLast } from '../../domain/exercises';
 import { usePlanName } from '../../app/planName';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +15,7 @@ import {
 } from '../../data/repo';
 import { isPastBlock } from '../../data/block';
 import { C1, C2, cycleOf, sourceOf } from '../../data/sources';
-import { addDays, formatDateLong, isValidKey, mondayOf, type DayKey } from '../../domain/dates';
+import { fmtKg, addDays, formatDateLong, isValidKey, mondayOf, type DayKey } from '../../domain/dates';
 import type { EffectiveRow } from '../../domain/program';
 import { secondsText } from './planned';
 import { ChipScale, Icon, Sheet, Stepper, range, toast } from '../../ui/ui';
@@ -31,7 +32,45 @@ export function setText(s: Pick<SetLog, 'kg' | 'reps' | 'rir' | 'seconds' | 'met
 }
 
 /** Lo que hiciste en la sesión, ejercicio por ejercicio, en el orden del plan. */
-export function SetsDone({ sets, rows }: { sets: SetLog[]; rows: EffectiveRow[] }) {
+const UNIT: Record<Metric, string> = { '1rm': 'kg', carga: 'kg', reps: 'reps', tiempo: 's', distancia: 'm' };
+
+/** El 1RM estimado de hoy y el cambio contra la última vez. Bajar un día es normal: va en gris, no en rojo. */
+function Versus({ x, added }: { x: VersusLast; added?: boolean }) {
+  const change = x.delta === null ? 0 : Math.round(Math.abs(x.delta) * 10) / 10;
+  const up = (x.delta ?? 0) > 0;
+  return (
+    <span className="num shrink-0 whitespace-nowrap text-right text-sm text-muted">
+      {x.metric === '1rm' && (
+        <span>
+          1RM {added && x.v > 0 ? '+' : ''}
+          {fmtKg(x.v, 1)} kg{' '}
+        </span>
+      )}
+      {x.delta === null ? (
+        !x.prev && 'Primera vez'
+      ) : !change ? (
+        'Igual'
+      ) : (
+        <span className={up ? 'font-semibold text-ok' : ''}>
+          <span aria-hidden>{up ? '▲ ' : '▼ '}</span>
+          <span className="sr-only">{up ? 'Más: ' : 'Menos: '}</span>
+          {fmtKg(change, 1)}{' '}
+          {x.metric === '1rm' ? '' : x.metric === 'reps' && change === 1 ? 'rep' : UNIT[x.metric]}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function SetsDone({
+  sets,
+  rows,
+  versus = [],
+}: {
+  sets: SetLog[];
+  rows: EffectiveRow[];
+  versus?: VersusLast[];
+}) {
   const program = useProgram();
   const byRow = new Map<number, SetLog[]>();
   for (const s of [...sets].sort((a, b) => a.setIndex - b.setIndex))
@@ -43,10 +82,17 @@ export function SetsDone({ sets, rows }: { sets: SetLog[]; rows: EffectiveRow[] 
       {order.map((ri) => {
         const list = byRow.get(ri)!;
         const planned = rows[ri]?.sets ?? 0;
-        const name = program.exercises[list[0].exerciseId]?.name ?? list[0].exerciseId;
+        const id = list[0].exerciseId;
+        const name = program.exercises[id]?.name ?? id;
+        // La serie principal y las de después son el mismo ejercicio: el cambio se dice una vez.
+        const first = order.find((k) => byRow.get(k)![0].exerciseId === id) === ri;
+        const x = first ? versus.find((v) => v.id === id) : undefined;
         return (
           <li key={ri}>
-            <p className="font-semibold">{name}</p>
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="font-semibold">{name}</p>
+              {x && <Versus x={x} added={!!program.exercises[id]?.bodyweightLoad} />}
+            </div>
             <ol className="num mt-1 flex flex-wrap gap-1.5 text-sm">
               {list.map((s, i) => (
                 <li

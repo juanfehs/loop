@@ -107,7 +107,7 @@ function Shell() {
             <Route path="/entreno/:id" element={<SessionScreen />} />
             <Route path="/progreso/*" element={<Progreso />} />
             <Route path="/guia/*" element={<Guia />} />
-            <Route path="/ajustes" element={<Ajustes />} />
+            <Route path="/ajustes/*" element={<Ajustes />} />
             <Route path="/revision" element={<Revision />} />
             <Route path="/checkin" element={<Checkin />} />
             <Route path="/fotos" element={<Fotos />} />

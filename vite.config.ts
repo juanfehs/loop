@@ -16,14 +16,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: [
-        'programa_plantilla.json',
-        'icons/*.png',
-        'icons/*.svg',
-      ],
+      includeAssets: ['programa_plantilla.json', 'icons/*.png', 'icons/*.svg'],
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,webmanifest,bin}'],
+        // La interfaz está en español: los alfabetos que no usa no se guardan en el teléfono.
+        globIgnores: ['**/inter-{cyrillic,greek,vietnamese}*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

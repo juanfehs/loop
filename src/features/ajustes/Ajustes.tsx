@@ -1,12 +1,12 @@
 import { leads } from '../../builder/routine';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
 import { ComidaAjustes, TuSemana } from './Semana';
 import { TuMotivo, TusMaquinas } from './Personal';
 import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings } from '../../app/context';
+import { plateSetupOf, sportOf, useCalendar, useProgram, useSettings, useToday } from '../../app/context';
 import { db, type Settings } from '../../data/db';
 import { activeSession, patchSettings } from '../../data/repo';
 import { copiesDb } from '../../data/safety';
@@ -29,46 +29,99 @@ import {
 } from '../../data/dataio';
 import { clearDemo, hasRealData, loadDemo } from '../../data/demo';
 import { buildIcs, type IcsEvent } from '../../domain/ics';
-import { gymSessions, planFor, buildTimeline } from '../../domain/calendar';
+import { gymSessions, planFor, buildTimeline, weekOf } from '../../domain/calendar';
 import { addDays, isoWeekday, mondayOf, parseNum, validStart } from '../../domain/dates';
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
-import { attempt, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
+import { attempt, Icon, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
 import { dayTemplateOf } from '../../data/programSchema';
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
+
+/** Las secciones de Ajustes: cada una en su pantalla, para no buscar en una lista de ocho pantallas. */
+const GROUPS = [
+  { id: 'perfil', icon: 'user', title: 'Perfil', note: 'Nombre, estatura, meta y tu motivo' },
+  { id: 'programa', icon: 'plan', title: 'Tu programa', note: 'Rutina, días de la semana y calendario' },
+  { id: 'gimnasio', icon: 'weights', title: 'Gimnasio', note: 'Discos, barra, horas y tus máquinas' },
+  { id: 'comida', icon: 'food', title: 'Comida', note: 'Qué se anota y qué se muestra' },
+  { id: 'apariencia', icon: 'gear', title: 'Apariencia y sonido', note: 'Tema, sonido y pantalla' },
+  { id: 'datos', icon: 'lock', title: 'Datos y copias', note: 'Respaldar, importar y borrar' },
+] as const;
 
 export default function Ajustes() {
   const s = useSettings();
   const nav = useNavigate();
   const { hash } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
-  }, [hash]);
-  if (!s) return <Page title="Ajustes">Cargando…</Page>;
+  const { '*': id } = useParams();
+  const group = GROUPS.find((g) => g.id === id);
+  // Enlaces de antes: `/ajustes#exportar`.
+  if (hash === '#exportar') return <Navigate to="/ajustes/datos" replace />;
+  if (id && !group) return <Navigate to="/ajustes" replace />;
+  if (!s) return <Page title={group?.title ?? 'Ajustes'}>Cargando…</Page>;
+  // Abierta desde un enlace directo no hay a dónde volver: atrás lleva a la lista.
+  const back = () => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav('/ajustes'));
+  if (group)
+    return (
+      <Page title={group.title} back={back}>
+        <div className="space-y-8">
+          {group.id === 'perfil' && (
+            <>
+              <Perfil s={s} />
+              <TuMotivo s={s} />
+            </>
+          )}
+          {group.id === 'programa' && (
+            <>
+              <TuPrograma />
+              <TuSemana s={s} />
+              <CalendarioIcs s={s} />
+              <Ciclo1Ajustes />
+            </>
+          )}
+          {group.id === 'gimnasio' && (
+            <>
+              <Gimnasio s={s} />
+              <TusMaquinas s={s} />
+            </>
+          )}
+          {group.id === 'comida' && <ComidaAjustes s={s} />}
+          {group.id === 'apariencia' && (
+            <>
+              <Apariencia s={s} />
+              <Pantalla />
+            </>
+          )}
+          {group.id === 'datos' && (
+            <>
+              <ExportImport s={s} />
+              <Copias />
+              <Respaldo s={s} />
+              <Almacenamiento />
+              <Demo s={s} />
+              <Borrar />
+            </>
+          )}
+        </div>
+      </Page>
+    );
   return (
     <Page title="Ajustes" back={() => nav(-1)}>
       <div className="space-y-8">
+        <ul className="group-list">
+          {GROUPS.map((g) => (
+            <li key={g.id}>
+              <Link to={`/ajustes/${g.id}`} className="flex min-h-[68px] items-center gap-3 px-4 py-2">
+                <Icon name={g.icon} size={20} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] leading-snug">{g.title}</span>{' '}
+                  <span className="block text-sm text-muted">{g.note}</span>
+                </span>
+                <Icon name="next" size={18} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
         <Comentarios />
-        <Perfil s={s} />
-        <TuMotivo s={s} />
-        <TuPrograma />
-        <TuSemana s={s} />
-        <TusMaquinas s={s} />
-        <ComidaAjustes s={s} />
-        <Gimnasio s={s} />
-        <Ciclo1Ajustes />
-        <Apariencia s={s} />
-        <Pantalla />
-        <CalendarioIcs s={s} />
-        <Respaldo s={s} />
-        <div id="exportar" className="scroll-mt-28">
-          <ExportImport s={s} />
-        </div>
-        <Copias />
-        <Almacenamiento />
-        <Demo s={s} />
-        <Borrar />
         <p className="text-center text-xs text-muted">
           Loop v{__APP_VERSION__} · Sin servidor, sin analítica.{' '}
           <Link to="/guia/respaldo" className="underline">
@@ -884,12 +937,15 @@ function Almacenamiento() {
 
 function Demo({ s }: { s: Settings }) {
   const program = useProgram();
+  const cal = useCalendar();
+  const today = useToday();
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const load = async () => {
     setBusy(true);
     await attempt(async () => {
-      await loadDemo(program);
+      const ws = cal && weekOf(today, cal.cfg, cal.timeline);
+      await loadDemo(program, today, ws?.status === 'active' ? ws.week : undefined);
       toast('Datos de demostración cargados.');
     });
     setBusy(false);

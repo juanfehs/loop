@@ -253,7 +253,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
       </div>
       {(backupDays === null || backupDays > 7) && (
         <Link
-          to="/ajustes"
+          to="/ajustes/datos"
           className="mt-4 flex items-center gap-3 rounded-[24px] bg-card p-4 text-sm text-muted"
         >
           <Icon name="lock" size={16} className="shrink-0 text-warn" />
@@ -261,7 +261,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
             {backupDays === null
               ? 'Aún no tienes un respaldo de tus datos.'
               : `Último respaldo hace ${backupDays} días.`}{' '}
-            Haz uno en Ajustes.
+            Haz uno aquí.
           </span>
         </Link>
       )}
@@ -407,7 +407,7 @@ export function ReadinessBadge({ score, color }: { score: number; color: string 
   return (
     <div
       className={`num flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl ${bg} text-ink`}
-      aria-label={`Readiness ${score}, ${color}`}
+      aria-label={`Preparación ${score}, ${color}`}
     >
       <span className="text-xl font-bold leading-none">{score}</span>
       <span className="text-xs font-semibold">{color}</span>

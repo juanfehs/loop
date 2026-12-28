@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import uPlot from 'uplot';
+import { monthShort } from '../domain/dates';
 import 'uplot/dist/uPlot.min.css';
 
 export interface ChartSeries {
@@ -57,7 +58,7 @@ export function LineChart({
             ? (_u, vals) =>
                 vals.map((v) => {
                   const d = new Date(v * 1000);
-                  return `${d.getDate()}/${d.getMonth() + 1}`;
+                  return `${d.getDate()} ${monthShort(d.getMonth() + 1)}`;
                 })
             : undefined,
         },

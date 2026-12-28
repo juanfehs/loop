@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useLoadAdjustments, useProgram } from '../../app/context';
 import { db, type Session } from '../../data/db';
 import { canEditSession, sessionPRs } from '../../data/repo';
-import { cycleOf, SE, sourceOf } from '../../data/sources';
+import { cycleOf, isReal, SE, sourceOf } from '../../data/sources';
 import { formatDate, fmtKg } from '../../domain/dates';
-import { dayName, effectiveRows } from '../../domain/program';
+import { versusLast } from '../../domain/exercises';
+import { dayName, effectiveRows, weekInfo } from '../../domain/program';
+import { Num } from '../../ui/Num';
 import { Icon, Page } from '../../ui/ui';
 import { SuggestionsCard, TriedToday } from './Suggestions';
 import { prCardBlob, shareOrDownload } from './prCard';
@@ -28,9 +30,20 @@ export function Summary({ session }: { session: Session }) {
   // Sin equipo el kg es solo la mochila: se muestran las repeticiones en vez del tonelaje.
   const bodyweight = cycleOf(session) === SE;
   const totalReps = sets.reduce((a, s) => a + (s.reps ?? 0), 0);
-  const mains = [
-    ...new Set(sets.filter((s) => program.exercises[s.exerciseId]?.e1rm && s.e1rm).map((s) => s.exerciseId)),
-  ];
+  const ids = [...new Set(sets.map((s) => s.exerciseId))].sort();
+  const history = useLiveQuery(
+    async () => (await db.sets.where('exerciseId').anyOf(ids).toArray()).filter((s) => isReal(s)),
+    [ids.join(), sets],
+  );
+  const versus = useMemo(
+    () => versusLast(history ?? [], program.exercises, session.date).filter((x) => ids.includes(x.id)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ids` ya va dentro de `history`
+    [history, program, session.date],
+  );
+  const compared = versus.filter((x) => x.delta !== null);
+  const better = compared.filter((x) => x.delta! > 0.05).length;
+  // En una descarga se levanta menos a propósito: compararla sería decir que empeoraste.
+  const deload = !!weekInfo(program, session.week)?.deload;
 
   return (
     <Page
@@ -42,6 +55,34 @@ export function Summary({ session }: { session: Session }) {
       }
     >
       <div className="space-y-4">
+        {deload && sets.length > 0 ? (
+          <section className="card" aria-label="Contra la última vez">
+            <p className="text-[24px] font-light leading-tight tracking-tight">Descarga hecha</p>
+            <p className="mt-1.5 text-sm text-muted">
+              Esta semana toca levantar menos para recuperarte: hoy no se compara con la última vez.
+            </p>
+          </section>
+        ) : (
+          compared.length > 0 && (
+            <section className="card" aria-label="Contra la última vez">
+              {better > 0 ? (
+                <p className="num text-[52px] font-light leading-none tracking-tight">
+                  <Num>{String(better)}</Num>{' '}
+                  <span className="text-[17px] tracking-normal text-muted">
+                    de {compared.length} mejor que la última vez
+                  </span>
+                </p>
+              ) : (
+                <p className="text-[24px] font-light leading-tight tracking-tight">Entreno sumado</p>
+              )}
+              <p className="mt-2 text-sm text-muted">
+                {better > 0
+                  ? 'Compara la mejor serie de cada ejercicio con la del entreno anterior.'
+                  : 'Hoy ningún ejercicio superó la última vez. Un día suelto no dice mucho: lo que cuenta es la línea de varias semanas, en Progreso.'}
+              </p>
+            </section>
+          )
+        )}
         <section className="card">
           <p className="text-sm text-muted">
             {formatDate(session.date)} · Semana {session.week}
@@ -121,33 +162,13 @@ export function Summary({ session }: { session: Session }) {
           </section>
         )}
 
-        {mains.length > 0 && (
-          <section className="card">
-            <h2 className="mb-2 text-sm font-bold text-muted">e1RM de hoy</h2>
-            <ul className="num space-y-1 text-sm">
-              {mains.map((id) => {
-                const best = sets
-                  .filter((s) => s.exerciseId === id)
-                  .sort((a, b) => (b.e1rm ?? 0) - (a.e1rm ?? 0))[0];
-                const ex = program.exercises[id];
-                const v = (best.e1rm ?? 0) - (ex.bodyweightLoad ? (best.bodyweightKg ?? 0) : 0);
-                return (
-                  <li key={id} className="flex justify-between">
-                    <span>{ex.name}</span>
-                    <span className="font-semibold">
-                      {ex.bodyweightLoad ? '+' : ''}
-                      {fmtKg(v)} kg
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
         <section className="card space-y-2" aria-label="Lo que hiciste">
           <h2 className="text-sm font-bold text-muted">Lo que hiciste</h2>
-          <SetsDone sets={sets} rows={rows} />
+          <SetsDone
+            sets={sets}
+            rows={rows}
+            versus={deload ? versus.map((x) => ({ ...x, delta: null })) : versus}
+          />
         </section>
 
         <TriedToday sessionId={session.id!} />

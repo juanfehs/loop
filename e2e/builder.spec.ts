@@ -73,7 +73,7 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
 
   await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/programa');
   await expect(page.getByText('Creado por Loop con tus respuestas.')).toBeVisible();
   for (const p of ['#/plan', ...TABS, '#/guia', '#/guia/tu-rutina', '#/analisis', '#/']) {
     await page.goto(`./${p}`);
@@ -274,7 +274,7 @@ test('una máquina propia, el orden de días y ejercicios, y el motivo que vuelv
   await expect(page.getByRole('button', { name: 'Sustituir Hack squat' })).toBeVisible();
 
   // Las dos están en Ajustes; quitar una no toca lo entrenado.
-  await page.goto('./#/ajustes');
+  await page.goto('./#/ajustes/gimnasio');
   await page.getByRole('button', { name: 'Quitar Hack squat' }).click();
   await expect(page.getByRole('button', { name: 'Quitar Hack squat' })).toHaveCount(0);
   await page.goto(session);

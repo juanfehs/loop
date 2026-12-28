@@ -143,8 +143,8 @@ export function coachToday(o: CoachInput): CoachResult | undefined {
       id: 'recuperacion',
       source: 'tus datos',
       text: alt
-        ? `Tus ${names(loadedNext)} aún tienen series recientes; la del Día ${alt.day} los usa menos. Puedes cambiar el orden esta vez.`
-        : `Tus ${names(loadedNext)} aún tienen series recientes: calienta bien y respeta el RIR.`,
+        ? `Hay series recientes de ${names(loadedNext)}; el Día ${alt.day} usa menos esos músculos. Puedes cambiar el orden esta vez.`
+        : `Hay series recientes de ${names(loadedNext)}: calienta bien y respeta el RIR.`,
     });
     if (alt) slot = alt;
   }
