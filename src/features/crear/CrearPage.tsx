@@ -37,6 +37,7 @@ export default function CrearPage() {
       initial={answersOf(program) ?? undefined}
       about={{
         name: settings?.name ?? '',
+        email: settings?.email ?? '',
         creatine: !settings?.noCreatine,
         motive: settings?.motive,
         machines: settings?.machines,

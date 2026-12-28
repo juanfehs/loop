@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  AGE_NAMES,
+  AGES,
   AREA_NAMES,
   AREAS,
+  DOSE_NAMES,
+  DOSES,
   EXTRA_NAMES,
   EXTRAS,
   GOAL_NAMES,
@@ -37,6 +41,7 @@ import type { About } from '../../builder/save';
 import { dayIdsOf, type DayId, type Program } from '../../data/programSchema';
 import { fetchTemplate } from '../../data/userProgram';
 import { formatDateLong, WEEKDAYS, WEEKDAYS_SHORT, parseNum, type DayKey } from '../../domain/dates';
+import { validEmail } from '../../domain/email';
 import { moved, Reorder } from '../../ui/Reorder';
 import { Icon, Sheet, toast } from '../../ui/ui';
 import { MotiveForm, type Motive } from './Motivo';
@@ -48,6 +53,7 @@ import { OwnForm, OwnPicker } from './Propias';
  */
 
 type Step =
+  | 'you'
   | 'goal'
   | 'why'
   | 'style'
@@ -64,6 +70,7 @@ type Step =
   | 'plan';
 
 const ORDER: Step[] = [
+  'you',
   'goal',
   'why',
   'style',
@@ -84,7 +91,10 @@ const GOAL_HINTS: Record<Answers['goal'], string> = {
   musculo: 'Más masa muscular',
   fuerza: 'Levantar más',
   ambas: 'Las dos cosas',
-  salud: 'Moverte mejor y sentirte bien',
+  grasa: 'Fuerza y cardio, sin dietas',
+  resistencia: 'Más cardio, con fuerza para sostenerlo',
+  salud: 'Energía y fuerza para tu día a día',
+  movilidad: 'Movilidad y fuerza suave',
   deporte: 'Fuerza y potencia para tu deporte',
 };
 
@@ -123,9 +133,11 @@ export function CrearRutina({
 }: CrearProps) {
   const [template, setTemplate] = useState<Program | null>(given ?? null);
   const [loadErr, setLoadErr] = useState('');
-  const [step, setStep] = useState<Step>('goal');
+  const [step, setStep] = useState<Step>('you');
   const [saving, setSaving] = useState(false);
   const [goal, setGoal] = useState<Answers['goal'] | null>(initial?.goal ?? null);
+  const [age, setAge] = useState<Answers['age']>(initial?.age);
+  const [dose, setDose] = useState<Answers['dose']>(initial?.dose ?? 0);
   const [level, setLevel] = useState<Answers['level'] | null>(initial?.level ?? null);
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? [1, 3, 5]);
   const [minutes, setMinutes] = useState<Answers['minutes'] | null>(initial?.minutes ?? null);
@@ -150,10 +162,13 @@ export function CrearRutina({
   const [sportDays, setSportDays] = useState<number[]>(initial?.sport?.weekdays ?? []);
   const [priority, setPriority] = useState<Answers['priority']>(initial?.priority);
   const [name, setName] = useState(about?.name ?? '');
+  const [email, setEmail] = useState(about?.email ?? '');
   const [weight, setWeight] = useState(initial?.weightKg ? String(initial.weightKg) : '');
   const [creatine, setCreatine] = useState(about?.creatine ?? false);
   const [swaps, setSwaps] = useState<Record<string, string>>(initial?.swaps ?? {});
   const kg = parseNum(weight);
+  const teen = age === 'joven';
+  const emailOk = validEmail(email);
   const weightOk = !weight.trim() || (kg >= 30 && kg <= 250);
 
   useEffect(() => {
@@ -167,6 +182,7 @@ export function CrearRutina({
     goal && style && level && minutes && place
       ? {
           goal,
+          ...(age ? { age } : {}),
           level,
           weekdays,
           minutes,
@@ -175,6 +191,7 @@ export function CrearRutina({
           style,
           ...(style === 'calistenia' && skill ? { skill } : {}),
           extras,
+          dose: health.length && dose > 0 ? 0 : dose,
           avoid: avoid.filter((x) => !recover.includes(x)),
           recover,
           cleared: recover.length > 0 && !!cleared,
@@ -187,7 +204,7 @@ export function CrearRutina({
           health,
           priority,
           swaps,
-          ...(weight.trim() && weightOk ? { weightKg: kg } : {}),
+          ...(!teen && weight.trim() && weightOk ? { weightKg: kg } : {}),
           ...(sportName.trim() ? { sport: { name: sportName.trim(), weekdays: sportDays } } : {}),
         }
       : null;
@@ -244,9 +261,76 @@ export function CrearRutina({
         )}
       </div>
 
+      {step === 'you' && (
+        <Question
+          title="Empecemos por ti"
+          hint="Todo es opcional. Se queda en este teléfono: Loop no tiene cuentas ni envía correos."
+        >
+          <div>
+            <label htmlFor="cr-name" className="label">
+              Cómo te llamas
+            </label>
+            <input
+              id="cr-name"
+              className="field"
+              autoComplete="given-name"
+              maxLength={40}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor="cr-email" className="label">
+              Tu correo
+            </label>
+            <input
+              id="cr-email"
+              type="email"
+              className="field"
+              autoComplete="email"
+              maxLength={120}
+              value={email}
+              aria-describedby="cr-email-hint"
+              aria-invalid={!emailOk}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <p id="cr-email-hint" className={`mt-1 text-sm ${emailOk ? 'text-muted' : 'text-bad'}`}>
+              {emailOk ? 'Queda guardado en tu perfil.' : 'Revisa el correo o bórralo.'}
+            </p>
+          </div>
+          <div>
+            <p className="label">Tu edad</p>
+            <div className="flex gap-2" role="radiogroup" aria-label="Tu edad">
+              {AGES.map((x) => (
+                <button
+                  key={x}
+                  className="chip flex-1 whitespace-nowrap px-2"
+                  role="radio"
+                  aria-checked={age === x}
+                  onClick={() => {
+                    setAge(age === x ? undefined : x);
+                    if (x === 'joven' && goal === 'grasa') setGoal(null);
+                  }}
+                >
+                  {AGE_NAMES[x]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {teen
+                ? 'Entrena con un adulto que sepa y pueda corregirte. Loop es desde los 13 años.'
+                : 'Ajusta la exigencia y los ejercicios. Loop es desde los 13 años.'}
+            </p>
+          </div>
+          <button className="btn-primary w-full" disabled={!emailOk} onClick={next}>
+            {name.trim() || email.trim() || age ? 'Continuar' : 'Saltar'}
+          </button>
+        </Question>
+      )}
+
       {step === 'goal' && (
         <Question title="¿Qué quieres lograr?">
-          {GOALS.map((g) => (
+          {GOALS.filter((g) => !(teen && g === 'grasa')).map((g) => (
             <Choice key={g} selected={goal === g} onClick={() => pick(setGoal)(g)} hint={GOAL_HINTS[g]}>
               {GOAL_NAMES[g]}
             </Choice>
@@ -339,7 +423,7 @@ export function CrearRutina({
       )}
 
       {step === 'days' && (
-        <Question title="¿Qué días puedes entrenar?" hint="Elige de 2 a 6. Mejor si no son todos seguidos.">
+        <Question title="¿Qué días puedes entrenar?" hint="Elige de 1 a 6. Mejor si no son todos seguidos.">
           <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Días">
             {WEEKDAYS_SHORT.map((d, k) => (
               <button
@@ -358,7 +442,7 @@ export function CrearRutina({
           </p>
           <button
             className="btn-primary w-full"
-            disabled={weekdays.length < 2 || weekdays.length > 6}
+            disabled={weekdays.length < 1 || weekdays.length > 6}
             onClick={next}
           >
             Continuar
@@ -552,6 +636,9 @@ export function CrearRutina({
           <button className="btn-primary w-full" onClick={next}>
             {sportName.trim() ? 'Continuar' : 'No hago otro'}
           </button>
+          <button className="btn-ghost w-full" disabled={!template} onClick={() => go('plan')}>
+            Saltar lo que falta y ver mi rutina
+          </button>
         </Question>
       )}
 
@@ -583,6 +670,14 @@ export function CrearRutina({
               </button>
             ))}
           </div>
+          <p className="label !mb-0 pt-2">Cuánto trabajo por semana</p>
+          <div className="segmented" role="radiogroup" aria-label="Cuánto trabajo">
+            {DOSES.filter((x) => !(health.length && x > 0)).map((x) => (
+              <button key={x} role="radio" aria-checked={dose === x} onClick={() => setDose(x)}>
+                {DOSE_NAMES[x]}
+              </button>
+            ))}
+          </div>
           <button className="btn-primary w-full" onClick={next}>
             Continuar
           </button>
@@ -590,48 +685,46 @@ export function CrearRutina({
       )}
 
       {step === 'about' && (
-        <Question title="Sobre ti" hint="Todo es opcional y se queda en este teléfono.">
-          <div>
-            <label htmlFor="cr-name" className="label">
-              Cómo te llamas
-            </label>
-            <input
-              id="cr-name"
-              className="field"
-              autoComplete="given-name"
-              maxLength={40}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div>
-            <label htmlFor="cr-kg" className="label">
-              Tu peso (kg)
-            </label>
-            <input
-              id="cr-kg"
-              className="field num"
-              inputMode="decimal"
-              value={weight}
-              aria-describedby="cr-kg-hint"
-              aria-invalid={!weightOk}
-              onChange={(e) => setWeight(e.target.value)}
-            />
-            <p id="cr-kg-hint" className={`mt-1 text-sm ${weightOk ? 'text-muted' : 'text-bad'}`}>
-              {weightOk
-                ? 'Solo para calcular tu proteína. Si no lo pones, Loop no te muestra una meta.'
-                : 'Escribe un peso entre 30 y 250 kg.'}
-            </p>
-          </div>
-          <label className="card flex cursor-pointer items-center gap-3 p-4">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-[rgb(var(--c-accent))]"
-              checked={creatine}
-              onChange={(e) => setCreatine(e.target.checked)}
-            />
-            <span className="text-[15px]">Tomo creatina y quiero marcarla cada día</span>
-          </label>
+        <Question
+          title={teen ? 'Todo listo' : 'Lo último'}
+          hint={
+            teen
+              ? 'A tu edad, Loop no pone metas de peso ni de proteína. Come variado y duerme bien.'
+              : 'Todo es opcional y se queda en este teléfono.'
+          }
+        >
+          {!teen && (
+            <>
+              <div>
+                <label htmlFor="cr-kg" className="label">
+                  Tu peso (kg)
+                </label>
+                <input
+                  id="cr-kg"
+                  className="field num"
+                  inputMode="decimal"
+                  value={weight}
+                  aria-describedby="cr-kg-hint"
+                  aria-invalid={!weightOk}
+                  onChange={(e) => setWeight(e.target.value)}
+                />
+                <p id="cr-kg-hint" className={`mt-1 text-sm ${weightOk ? 'text-muted' : 'text-bad'}`}>
+                  {weightOk
+                    ? 'Solo para calcular tu proteína. Si no lo pones, Loop no te muestra una meta.'
+                    : 'Escribe un peso entre 30 y 250 kg.'}
+                </p>
+              </div>
+              <label className="card flex cursor-pointer items-center gap-3 p-4">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 accent-[rgb(var(--c-accent))]"
+                  checked={creatine}
+                  onChange={(e) => setCreatine(e.target.checked)}
+                />
+                <span className="text-[15px]">Tomo creatina y quiero marcarla cada día</span>
+              </label>
+            </>
+          )}
           <button className="btn-primary w-full" disabled={!template || !weightOk} onClick={next}>
             {template ? 'Ver mi rutina' : 'Cargando…'}
           </button>
@@ -668,11 +761,11 @@ export function CrearRutina({
             setPlace('elegir');
             toast(`Rutina rehecha sin ${items.map((e) => EQUIPMENT_NAMES[e].toLowerCase()).join(' ni ')}`);
           }}
-          onAdjust={() => go('goal')}
+          onAdjust={() => go('you')}
           onSave={async () => {
             setSaving(true);
             try {
-              await onSave(result, answers, { name, creatine, motive, machines });
+              await onSave(result, answers, { name, email, creatine, motive, machines });
             } finally {
               setSaving(false);
             }

@@ -21,7 +21,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,json,webmanifest,bin}'],
         // La interfaz está en español: los alfabetos que no usa no se guardan en el teléfono.
-        globIgnores: ['**/inter-{cyrillic,greek,vietnamese}*'],
+        globIgnores: ['**/inter-{cyrillic,greek,vietnamese}*', 'capturas/**'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

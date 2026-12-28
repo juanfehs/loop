@@ -33,6 +33,8 @@ import { gymSessions, planFor, buildTimeline, weekOf } from '../../domain/calend
 import { addDays, isoWeekday, mondayOf, parseNum, validStart } from '../../domain/dates';
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
+import { validEmail } from '../../domain/email';
+import { Compartir } from './Compartir';
 import { attempt, Icon, NumberInput, Page, Section, Sheet, toast } from '../../ui/ui';
 import { dayTemplateOf } from '../../data/programSchema';
 
@@ -40,12 +42,13 @@ const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
 
 /** Las secciones de Ajustes: cada una en su pantalla, para no buscar en una lista de ocho pantallas. */
 const GROUPS = [
-  { id: 'perfil', icon: 'user', title: 'Perfil', note: 'Nombre, estatura, meta y tu motivo' },
+  { id: 'perfil', icon: 'user', title: 'Perfil', note: 'Nombre, correo, estatura y tu motivo' },
   { id: 'programa', icon: 'plan', title: 'Tu programa', note: 'Rutina, días de la semana y calendario' },
   { id: 'gimnasio', icon: 'weights', title: 'Gimnasio', note: 'Discos, barra, horas y tus máquinas' },
   { id: 'comida', icon: 'food', title: 'Comida', note: 'Qué se anota y qué se muestra' },
   { id: 'apariencia', icon: 'gear', title: 'Apariencia y sonido', note: 'Tema, sonido y pantalla' },
   { id: 'datos', icon: 'lock', title: 'Datos y copias', note: 'Respaldar, importar y borrar' },
+  { id: 'compartir', icon: 'share', title: 'Compartir Loop', note: 'Enlace, código QR y cómo se instala' },
 ] as const;
 
 export default function Ajustes() {
@@ -91,6 +94,7 @@ export default function Ajustes() {
               <Pantalla />
             </>
           )}
+          {group.id === 'compartir' && <Compartir />}
           {group.id === 'datos' && (
             <>
               <ExportImport s={s} />
@@ -162,6 +166,7 @@ function Toggle({
 
 function Perfil({ s }: { s: Settings }) {
   const [name, setName] = useState(s.name ?? '');
+  const [email, setEmail] = useState(s.email ?? '');
   const [start, setStart] = useState(s.startDate);
   const [height, setHeight] = useState(String(s.heightCm));
   const [sport, setSport] = useState(s.sportName ?? 'Kickboxing');
@@ -170,12 +175,14 @@ function Perfil({ s }: { s: Settings }) {
   const built = !!useProgram().builder;
   const save = async () => {
     if (!validStart(start)) return toast('La fecha de inicio no es válida. Revisa el año.');
+    if (!validEmail(email)) return toast('Revisa el correo.');
     const h = parseNum(height);
     const t = parseNum(target);
     if (!(h > 120 && h < 230) || !(t > 40 && t < 200)) return toast('Revisa estatura y meta.');
     const startDate = isoWeekday(start) === 1 ? start : mondayOf(start);
     await patchSettings({
       name: name.trim() || undefined,
+      email: email.trim() || undefined,
       startDate,
       heightCm: h,
       targetWeightKg: t,
@@ -191,6 +198,21 @@ function Perfil({ s }: { s: Settings }) {
           Nombre
         </label>
         <input id="aj-name" className="field" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <label htmlFor="aj-email" className="label">
+          Correo (opcional)
+        </label>
+        <input
+          id="aj-email"
+          type="email"
+          className="field"
+          autoComplete="email"
+          maxLength={120}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <p className="mt-1 text-sm text-muted">Se queda en este teléfono. Loop no lo envía a nadie.</p>
       </div>
       <div>
         <label htmlFor="aj-start" className="label">
@@ -856,7 +878,7 @@ function ExportImport({ s }: { s: Settings }) {
       </button>
       <p className="text-xs text-muted">
         Se abre el menú de compartir: elige Guardar en Archivos y una carpeta de iCloud Drive. Incluye tu
-        programa, tus entrenos y tus registros; no va cifrado.
+        programa, tus entrenos, tus registros y tu perfil; no va cifrado.
       </p>
       <div className="grid grid-cols-2 gap-2">
         {(Object.keys(CSV_TABLES) as CsvTable[]).map((t) => (

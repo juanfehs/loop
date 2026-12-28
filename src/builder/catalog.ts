@@ -83,6 +83,7 @@ export type Slot =
   | 'habilidad'
   | 'recuperacion'
   | 'movilidad'
+  | 'equilibrio'
   | 'cardio';
 
 export interface CatalogEntry {
@@ -134,6 +135,7 @@ export const CATALOG: CatalogEntry[] = [
   { id: 'kb_goblet_squat', name: 'Sentadilla goblet con pesa rusa', slot: 'sentadilla', category: 'basico', needs: ['kettlebell'], avoidIf: [], level: 1, muscles: LEGS, equipment: 'pesa rusa', note: 'Pesa pegada al pecho, rodillas siguiendo la punta del pie', query: 'kettlebell goblet squat', stable: true },
   { id: 'bw_squat', name: 'Sentadilla con peso corporal', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: [], level: 1, muscles: LEGS, equipment: 'peso corporal', note: 'Baja lento en 3 segundos; con mochila cuando sea fácil', query: 'bodyweight squat technique', stable: true },
   { id: 'pause_squat', name: 'Sentadilla con pausa', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: ['rodilla'], level: 1, muscles: LEGS, equipment: 'peso corporal', note: 'Quédate 2 segundos abajo, talones en el piso', query: 'bodyweight pause squat' },
+  { id: 'chair_squat', name: 'Sentarse y pararse de una silla', slot: 'sentadilla', category: 'basico', needs: [], avoidIf: [], level: 1, muscles: LEGS, equipment: 'silla firme contra la pared', note: 'Sin caer de golpe; ayúdate con las manos si hace falta', query: 'sit to stand exercise', stable: true },
 
   // Bisagra
   { id: 'romanian_deadlift', name: 'Peso muerto rumano', slot: 'bisagra', category: 'basico', needs: ['barra'], avoidIf: ['lumbar'], level: 2, muscles: HINGE, equipment: 'barra', note: 'Cadera atrás, barra pegada a las piernas, espalda neutra', query: 'romanian deadlift technique', e1rm: true },
@@ -197,6 +199,7 @@ export const CATALOG: CatalogEntry[] = [
   { id: 'cable_row', name: 'Remo en polea de pie', slot: 'remo', category: 'basico', needs: ['polea'], avoidIf: [], level: 1, muscles: PULL, equipment: 'polea', note: 'Torso quieto, lleva los codos atrás', query: 'standing cable row', stable: true },
   { id: 'kb_row', name: 'Remo con pesa rusa', slot: 'remo', category: 'basico', needs: ['kettlebell'], avoidIf: [], level: 1, muscles: PULL, equipment: 'pesa rusa y un apoyo', note: 'Mano libre apoyada, espalda plana', query: 'kettlebell row technique', perSide: true, stable: true },
   { id: 'band_row', name: 'Remo con banda', slot: 'remo', category: 'basico', needs: ['bandas'], avoidIf: [], level: 1, muscles: PULL, equipment: 'banda elástica', note: 'Sentado, banda en los pies o en una puerta', query: 'resistance band seated row', noLoad: true, stable: true },
+  { id: 'prone_row', name: 'Remo acostado boca abajo', slot: 'remo', category: 'basico', needs: [], avoidIf: ['lumbar', 'cuello', 'hombro'], level: 1, muscles: PULL, equipment: 'piso o cama firme', note: 'Lleva los codos a las costillas, pausa de 2 s; mira al piso', query: 'prone row bodyweight exercise', stable: true },
   { id: 'se_inverted_row', name: 'Remo invertido', slot: 'remo', category: 'basico', needs: [], avoidIf: [], level: 1, muscles: PULL, equipment: 'mesa firme o barra baja', note: 'Cuerpo recto; más fácil con las rodillas dobladas', query: 'inverted row under table', bodyweightLoad: true },
 
   // Hombro
@@ -285,6 +288,9 @@ export const CATALOG: CatalogEntry[] = [
   // Para sumar al final
   { id: 'easy_cardio', name: 'Cardio suave', slot: 'cardio', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'caminar rápido, bici, elíptica o lo que tengas', note: 'A un ritmo en el que puedas hablar', query: 'zone 2 cardio beginner', stable: true, seconds: [600, 900] },
   { id: 'interval_cardio', name: 'Cardio por intervalos', slot: 'cardio', category: 'core', needs: [], avoidIf: ['rodilla', 'tobillo', 'pantorrilla', 'isquios'], level: 2, muscles: {}, equipment: 'bici, remo, trote o lo que tengas', note: '1 minuto fuerte y 1 suave, sin llegar al máximo', query: 'interval cardio 1 minute on off', seconds: [600, 900] },
+  { id: 'bal_tandem', name: 'Equilibrio con un pie delante del otro', slot: 'equilibrio', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'una pared o silla firme al lado', note: 'Ten el apoyo a la mano; cambia de pie a la mitad', query: 'tandem stance balance exercise', stable: true, seconds: [20, 30] },
+  { id: 'bal_one_leg', name: 'Equilibrio en un pie', slot: 'equilibrio', category: 'core', needs: [], avoidIf: ['tobillo', 'cadera', 'rodilla'], level: 1, muscles: {}, equipment: 'una pared o silla firme al lado', note: 'Apoya un dedo si lo necesitas', query: 'single leg stance balance exercise', stable: true, perSide: true, seconds: [15, 30] },
+  { id: 'bal_walk', name: 'Caminar en línea, talón con punta', slot: 'equilibrio', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'un pasillo con pared al lado', note: 'Paso a paso, mirando al frente', query: 'heel to toe walk balance exercise', stable: true, seconds: [20, 40] },
   { id: 'mob_hips', name: 'Movilidad de cadera 90/90', slot: 'movilidad', category: 'core', needs: [], avoidIf: ['cadera', 'rodilla'], level: 1, muscles: {}, equipment: 'piso', note: 'Gira de un lado a otro, sin forzar', query: '90 90 hip switch', seconds: [30, 45] },
   { id: 'mob_ankle', name: 'Movilidad de tobillo en la pared', slot: 'movilidad', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'una pared', note: 'Rodilla hacia la pared, talón en el piso', query: 'ankle dorsiflexion wall mobility', perSide: true, seconds: [30, 45] },
   { id: 'mob_thoracic', name: 'Rotación de espalda acostado de lado', slot: 'movilidad', category: 'core', needs: [], avoidIf: [], level: 1, muscles: {}, equipment: 'piso', note: 'Abre el brazo y síguelo con la mirada', query: 'side lying thoracic rotation', perSide: true, seconds: [30, 45] },
@@ -588,5 +594,6 @@ export const SLOT_NAMES: Record<Slot, string> = {
   habilidad: 'Habilidad',
   recuperacion: 'Recuperación',
   movilidad: 'Movilidad',
+  equilibrio: 'Equilibrio',
   cardio: 'Cardio',
 };

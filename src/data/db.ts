@@ -14,6 +14,8 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   id: 'main';
   onboarded: boolean;
   name?: string;
+  /** Opcional. Solo vive aquí y en los respaldos: Loop no lo envía a nadie. */
+  email?: string;
   startDate: DayKey;
   /** Fecha de inicio antes de arrancar el ciclo 2 con un entreno (para volver atrás si se borra). */
   prevStartDate?: DayKey;

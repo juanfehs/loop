@@ -645,3 +645,15 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **It only speaks on a double day.** With one of the two things there is nothing to order.
 - **Classes are edited in place** (same id); deleting offers "Deshacer".
 - **No change to the database.**
+
+## v0.28.0: a version for everybody
+
+- **The email is stored, not sent.** There is no server yet, so asking for it cannot sign anyone up or tell the owner who uses Loop. The screen says so. It lives in the settings, travels in the backups and never goes in the program file. Real accounts are still part 3 of phase 1.
+- **Age is three groups, not a birthday.** Only what changes the plan is asked. Without an answer the plan is the one for adults, the same as before.
+- **13 to 17:** supervision and technique first, following the abstract of Faigenbaum et al., 2009. The margin of 2 repetitions and the 6-repetition minimum are Loop's criterion. No fat-loss goal, body weight, protein goal or creatine: Loop does not put numbers on the body of someone who is still growing.
+- **65 or more:** balance goes first each day, with a support nearby, because exercise that challenges balance prevents more falls (Sherrington et al., 2016). No jumps or power, stable exercises first, and intervals are left out. That is conservative on purpose: Loop cannot see how the person moves.
+- **"Bajar grasa" is strength plus cardio.** No diet, calories or target weight, as in the rest of the app.
+- **Endurance and mobility may take 60 % of a session** instead of 40 %; otherwise the name of the goal would not match the work.
+- **"Más" is not offered with a health answer**, and does not change a gentle plan.
+- **`dayTemplates.B` is optional** so a one-day plan is valid. Older files are read the same.
+- **The QR code is a file made once** for the public address, so no library ships with the app. Screenshots for the Android install dialog are not saved for offline use.

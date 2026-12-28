@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCycle1, useCycle1Record, useToday } from '../../app/context';
-import { isStandalone } from '../../app/InstallGuide';
+import { isStandalone } from '../../app/install';
 import { cycle1End } from '../../data/history';
 import { importCycle1, moveCycle1Start, undoCycle1Import } from '../../data/cycles';
 import { formatDateLong, isValidKey, isoWeekday } from '../../domain/dates';

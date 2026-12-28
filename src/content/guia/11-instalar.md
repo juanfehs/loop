@@ -1,4 +1,16 @@
-# Instalar Loop en el iPhone
+# Instalar y compartir Loop
+
+Loop no está en la App Store ni en Google Play: se instala desde su enlace, gratis y sin cuenta.
+
+### En Android
+
+1. Abre `https://juanfehs.github.io/loop/` en **Chrome**.
+2. Toca **Instalar** en el aviso de arriba. Si no aparece, toca el menú **⋮** y **Agregar a la pantalla principal** o **Instalar app**.
+3. Abre Loop desde el ícono.
+
+Tus datos quedan en el navegador con el que la instalaste. Si borras los datos de ese navegador, se borran los de Loop.
+
+### En iPhone
 
 1. Abre `https://juanfehs.github.io/loop/` en **Safari** (no en Chrome ni en otra app).
 2. Toca el botón **Compartir** (el cuadrado con la flecha hacia arriba).
@@ -8,8 +20,14 @@
 > **Importante: tus datos viven en el ícono**
 > Los datos que registras desde el ícono instalado y los que registras en Safari están separados: el iPhone los guarda en lugares distintos. Instala primero y registra siempre desde el ícono.
 >
-> - Tus datos solo están en este iPhone. Haz un respaldo cifrado en GitHub o exporta un JSON de vez en cuando (Ajustes → Datos y copias).
+> - Tus datos solo están en este teléfono. Haz un respaldo cifrado en GitHub o exporta un JSON de vez en cuando (Ajustes → Datos y copias).
 > - Si borras la app de la pantalla de inicio, se borran sus datos.
+
+### Compartirla con alguien
+
+En **Ajustes → Compartir Loop** hay un código QR y un botón para enviar el enlace. Solo se comparte la app: cada persona crea su rutina y tus datos no salen de tu teléfono.
+
+Si el enlace se abre dentro de Instagram o Facebook, desde ahí no se puede instalar: hay que copiarlo y abrirlo en Chrome o Safari.
 
 ### Sin internet
 

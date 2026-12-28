@@ -29,6 +29,8 @@ const plain = (x: Partial<Answers> = {}): Answers =>
     own: [],
     stops: [],
     health: [],
+    age: undefined,
+    dose: 0,
     ...x,
   });
 const week = (a: Answers) => build(a).program.weeks[2].days;
@@ -249,4 +251,65 @@ it('reads the answers of a routine saved before all this', () => {
 it('every exercise id is unique and says what it is for', () => {
   expect(new Set(CATALOG.map((e) => e.id)).size).toBe(CATALOG.length);
   for (const e of CATALOG) expect(!!e.area).toBe(e.slot === 'recuperacion');
+});
+
+describe('any age and any goal', () => {
+  const rows = (a: Answers) => Object.values(week(a)).flatMap((d) => d ?? []);
+  /** From the text itself, which is what the person reads: "1×14-20 min", "2×30-45 s". */
+  const minutesOf = (a: Answers, slot: string) =>
+    rows(a)
+      .filter((r) => CATALOG_BY_ID[r.exerciseId].slot === slot)
+      .reduce((t, r) => {
+        const [, top, unit] = r.raw.match(/-(\d+) (min|s)/)!;
+        return t + (r.sets * Number(top)) / (unit === 's' ? 60 : 1);
+      }, 0);
+
+  it('teenagers get no maximal loads, no fat-loss plan and no protein goal from their weight', () => {
+    const teen = plain({ age: 'joven', goal: 'grasa', level: 3, weightKg: 60, dose: 0 });
+    const r = build(teen);
+    expect(r.program.meta.title).not.toContain('grasa');
+    expect(r.reasons.map((x) => x.id)).toContain('joven');
+    expect(r.reasons.map((x) => x.id)).not.toContain('grasa');
+    for (const goal of ['fuerza', 'ambas'] as const)
+      for (const w of build(plain({ age: 'joven', goal, level: 3 })).program.weeks)
+        for (const row of Object.values(w.days).flatMap((d) => d ?? []))
+          if (row.rirTarget) {
+            expect(row.rirTarget[0]).toBeGreaterThanOrEqual(2);
+            expect(row.repsMin!).toBeGreaterThanOrEqual(6);
+          }
+  });
+
+  it('from 65 on there is balance every day, first, and no jumps', () => {
+    const a = plain({ age: 'mayor', goal: 'deporte', style: 'funcional', level: 3 });
+    for (const d of Object.values(week(a)))
+      if (d?.length) expect(CATALOG_BY_ID[d[0].exerciseId].slot).toBe('equilibrio');
+    expect(rows(a).some((r) => ['salto', 'potencia'].includes(CATALOG_BY_ID[r.exerciseId].slot))).toBe(false);
+  });
+
+  it('without an age the plan is the one for adults', () => {
+    const { age: _, ...rest } = plain();
+    expect(build(rest).program.weeks).toEqual(build({ ...rest, age: 'adulto' }).program.weeks);
+  });
+
+  it('endurance trains more cardio than losing fat, and moving better more mobility than health', () => {
+    expect(minutesOf(plain({ goal: 'resistencia' }), 'cardio')).toBeGreaterThan(
+      minutesOf(plain({ goal: 'grasa' }), 'cardio'),
+    );
+    expect(minutesOf(plain({ goal: 'grasa' }), 'cardio')).toBeGreaterThan(0);
+    expect(minutesOf(plain({ goal: 'movilidad' }), 'movilidad')).toBeGreaterThan(
+      minutesOf(plain({ goal: 'salud', extras: ['movilidad'] }), 'movilidad'),
+    );
+  });
+
+  it('less and more work change the weekly sets; a health answer never gets more', () => {
+    const sets = (x: Partial<Answers>) => rows(plain({ minutes: 75, ...x })).reduce((t, r) => t + r.sets, 0);
+    expect(sets({ dose: -1 })).toBeLessThan(sets({ dose: 0 }));
+    expect(sets({ dose: 0 })).toBeLessThan(sets({ dose: 1 }));
+    expect(sets({ dose: 1, health: ['articular'] })).toBe(sets({ dose: 0, health: ['articular'] }));
+  });
+
+  it('answers saved before 0.28 still open', () => {
+    const { age: _, dose: __, ...old } = plain();
+    expect(storedAnswers(old)?.dose).toBe(0);
+  });
 });
