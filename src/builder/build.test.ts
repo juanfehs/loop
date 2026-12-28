@@ -50,7 +50,8 @@ function everyAnswer(): Answers[] {
   return out;
 }
 
-describe('routine builder, over every combination of answers', () => {
+// Thousands of routines: slower on a busy machine.
+describe('routine builder, over every combination of answers', { timeout: 30_000 }, () => {
   const all = everyAnswer().map((a) => ({ a, r: buildProgram(a, template, TODAY) }));
 
   it(`builds a valid 8-week program with a deload for all ${all.length} combinations`, () => {

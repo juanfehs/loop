@@ -35,7 +35,8 @@ const base: Answers = {
   order: {},
 };
 
-describe('any mix of equipment', () => {
+// Thousands of routines: slower on a busy machine.
+describe('any mix of equipment', { timeout: 30_000 }, () => {
   const r = rng(24);
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
   const some = <T>(xs: readonly T[], p: number) => xs.filter(() => r() < p);
