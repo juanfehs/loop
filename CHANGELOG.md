@@ -4,6 +4,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-28
+
+Your workout, ready for stories.
+
+### Added
+
+- **"Compartir en historias"**, in the summary of every finished workout: a 9:16 image for Instagram or WhatsApp with three templates. "Músculos" lights up what you trained on the 3D body, "Foto" puts the result over your photo, and "Marco" puts the photo in a card.
+- The photo moves with one finger and zooms with two, or with a slider. A phrase is optional, and each figure can be hidden: record, improvements, duration, sets, kilos and date.
+- The photo is not saved in Loop, and the shared image does not carry its location.
+
+### Fixed
+
+- Closing the share menu of a record downloaded the image anyway.
+
 ## [0.28.0] - 2026-12-28
 
 A version for everybody: any age, more goals, and a way to share it on Android and iPhone.

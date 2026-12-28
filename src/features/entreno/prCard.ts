@@ -58,15 +58,21 @@ function wrap(g: CanvasRenderingContext2D, text: string, x: number, y: number, m
   g.fillText(line, x, y);
 }
 
-export async function shareOrDownload(blob: Blob, filename: string, title: string) {
+/** Abre el menú de compartir del teléfono; donde no existe, descarga la imagen. */
+export async function shareOrDownload(
+  blob: Blob,
+  filename: string,
+  title?: string,
+): Promise<'shared' | 'cancelled' | 'saved'> {
   const file = new File([blob], filename, { type: blob.type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {
-      await nav.share({ files: [file], title });
-      return;
-    } catch {
-      /* cancelado: descarga */
+      await nav.share({ files: [file], ...(title ? { title } : {}) });
+      return 'shared';
+    } catch (e) {
+      // Cerrar el menú no pide una descarga.
+      if ((e as Error).name === 'AbortError') return 'cancelled';
     }
   }
   const url = URL.createObjectURL(blob);
@@ -75,4 +81,5 @@ export async function shareOrDownload(blob: Blob, filename: string, title: strin
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return 'saved';
 }
