@@ -5,9 +5,22 @@ export { AREAS, SKILLS };
 
 /** What the person answers in "Crear mi rutina". Everything optional has a safe default. */
 
-export const GOALS = ['musculo', 'fuerza', 'ambas', 'salud', 'deporte'] as const;
+export const GOALS = [
+  'musculo',
+  'fuerza',
+  'ambas',
+  'grasa',
+  'resistencia',
+  'salud',
+  'movilidad',
+  'deporte',
+] as const;
+/** Only the groups that change the plan. Without an answer, the plan is the one for adults. */
+export const AGES = ['joven', 'adulto', 'mayor'] as const;
+/** Less or more work than what Loop proposes. */
+export const DOSES = [-1, 0, 1] as const;
 export const LEVELS = [1, 2, 3] as const;
-export const MINUTES = [30, 45, 60, 75] as const;
+export const MINUTES = [20, 30, 45, 60, 75] as const;
 export const PLACES = ['gimnasio', 'basico', 'casa', 'parque', 'nada', 'elegir'] as const;
 /** The kind of training. Decides the exercises and the shape of each day; the goal, the dose. */
 export const STYLES = ['pesas', 'calistenia', 'funcional', 'suave'] as const;
@@ -51,9 +64,10 @@ export const SEE_DOCTOR_FIRST: HealthId[] = ['pecho', 'mareo', 'supervision'];
 export const answersSchema = z.object({
   goal: z.enum(GOALS),
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  /** ISO weekdays, 1 = Monday. Two to six. */
-  weekdays: z.array(z.number().int().min(1).max(7)).min(2).max(6),
-  minutes: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(75)]),
+  age: z.enum(AGES).optional(),
+  /** ISO weekdays, 1 = Monday. One to six. */
+  weekdays: z.array(z.number().int().min(1).max(7)).min(1).max(6),
+  minutes: z.union([z.literal(20), z.literal(30), z.literal(45), z.literal(60), z.literal(75)]),
   place: z.enum(PLACES),
   /** Only with place = "elegir". */
   equipment: z.array(z.enum(EQUIPMENT)).default([]),
@@ -62,6 +76,7 @@ export const answersSchema = z.object({
   /** Only with style = "calistenia". */
   skill: z.enum(SKILLS).optional(),
   extras: z.array(z.enum(EXTRAS)).default([]),
+  dose: z.union([z.literal(-1), z.literal(0), z.literal(1)]).default(0),
   avoid: z.array(z.enum(AREAS)).default([]),
   /** Areas they are getting back to after an injury. They count as `avoid` too. */
   recover: z.array(z.enum(AREAS)).default([]),
@@ -100,8 +115,23 @@ export const GOAL_NAMES: Record<Answers['goal'], string> = {
   musculo: 'Ganar músculo',
   fuerza: 'Ganar fuerza',
   ambas: 'Músculo y fuerza',
+  grasa: 'Bajar grasa',
+  resistencia: 'Mejorar mi resistencia',
   salud: 'Estar en forma y con salud',
+  movilidad: 'Moverme mejor',
   deporte: 'Rendir en mi deporte',
+};
+
+export const AGE_NAMES: Record<NonNullable<Answers['age']>, string> = {
+  joven: '13 a 17',
+  adulto: '18 a 64',
+  mayor: '65 o más',
+};
+
+export const DOSE_NAMES: Record<Answers['dose'], string> = {
+  [-1]: 'Menos',
+  0: 'Recomendado',
+  1: 'Más',
 };
 
 export const LEVEL_NAMES: Record<Answers['level'], string> = {

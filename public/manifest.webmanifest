@@ -1,14 +1,31 @@
 {
-  "name": "Loop · Macrociclo de entrenamiento",
+  "name": "Loop · Tu rutina de entrenamiento",
   "short_name": "Loop",
-  "description": "Tu macrociclo de fuerza, potencia y masa, sin conexión.",
+  "description": "Crea tu rutina con tus días, tu tiempo y tu equipo, y regístrala. Funciona sin conexión.",
   "lang": "es-CO",
+  "categories": ["fitness", "health", "sports"],
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#080A0B",
   "background_color": "#080A0B",
+  "screenshots": [
+    {
+      "src": "capturas/objetivo.png",
+      "sizes": "824x1678",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Elige tu objetivo"
+    },
+    {
+      "src": "capturas/hoy.png",
+      "sizes": "824x1678",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Tu entreno de hoy"
+    }
+  ],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

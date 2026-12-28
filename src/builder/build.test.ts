@@ -11,6 +11,7 @@ type Answers = AnswersInput & Pick<FullAnswers, 'avoid' | 'health' | 'equipment'
 const TODAY = '2026-12-25';
 
 const DAYS: Record<number, number[]> = {
+  1: [3],
   2: [2, 5],
   3: [1, 3, 5],
   4: [1, 2, 4, 5],
@@ -18,10 +19,10 @@ const DAYS: Record<number, number[]> = {
   6: [1, 2, 3, 4, 5, 6],
 };
 const PLACES = ['gimnasio', 'basico', 'casa', 'nada'] as const;
-const MINUTES = [30, 45, 60, 75] as const;
+const MINUTES = [20, 30, 45, 60, 75] as const;
 
 /**
- * Every goal × level × number of days × minutes × place (1,200 plans). Areas to avoid and health
+ * Every goal × level × number of days × minutes × place. Areas to avoid and health
  * answers rotate through their variants, so each one appears with every other answer many times.
  */
 function everyAnswer(): Answers[] {
@@ -31,7 +32,7 @@ function everyAnswer(): Answers[] {
   let i = 0;
   for (const goal of GOALS)
     for (const level of [1, 2, 3] as const)
-      for (const n of [2, 3, 4, 5, 6])
+      for (const n of [1, 2, 3, 4, 5, 6])
         for (const minutes of MINUTES)
           for (const place of PLACES) {
             out.push({

@@ -8,6 +8,7 @@ const TABS = ['ejercicios', 'musculos', 'fuerza', 'cuerpo', 'nutricion', 'recupe
 
 /** Alguien que empieza, tres días y 45 minutos, hasta la pregunta de dónde entrena. */
 async function toPlace(page: Page, style = /Pesas y máquinas/) {
+  await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: /Ganar músculo/ }).click();
   await page.getByRole('button', { name: /^(Saltar|Continuar)$/ }).click();
   await page.getByRole('button', { name: style }).click();
@@ -41,6 +42,11 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await page.goto('./');
   await page.getByRole('button', { name: 'Crear mi rutina' }).click();
 
+  await page.getByLabel('Cómo te llamas').fill('Ana');
+  await page.getByLabel('Tu correo').fill('ana@');
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  await page.getByLabel('Tu correo').fill('ana@example.com');
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: /Ganar músculo/ }).click();
   await page.getByRole('button', { name: 'Sentirme fuerte' }).click();
   await page.getByRole('button', { name: 'Crear un hábito' }).click();
@@ -61,7 +67,6 @@ test('crear mi rutina desde cero: preguntas, razones y el primer día en Hoy', a
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByRole('button', { name: 'Falta de tiempo' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByLabel('Cómo te llamas').fill('Ana');
   await page.getByRole('button', { name: 'Ver mi rutina' }).click();
 
   await expect(page.getByRole('heading', { name: /Ganar músculo: 4 días de torso y pierna/ })).toBeVisible();
@@ -87,6 +92,7 @@ test('una respuesta de salud pide hablar con un médico antes de empezar', async
   await page.clock.install({ time: TODAY });
   await page.goto('./');
   await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: /Estar en forma/ }).click();
   await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: /Suave y movilidad/ }).click();
@@ -201,6 +207,7 @@ test('una máquina propia, el orden de días y ejercicios, y el motivo que vuelv
   await page.clock.install({ time: new Date('2027-01-11T09:00:00-05:00') });
   await page.goto('./');
   await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
   await page.getByRole('button', { name: /Ganar músculo/ }).click();
   await page.getByLabel('Con tus palabras').fill('subir la escalera sin cansarme');
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -325,4 +332,82 @@ test('calistenia y volver a una zona: solo con el sí de un profesional', async 
   await showList(page);
   expect(await logPlannedSets(page)).toBeGreaterThan(4);
   expect(errors).toEqual([]);
+});
+
+test('65 o más, un día por semana y 20 minutos en casa: la rutina, y todas las pantallas abren', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install({ time: TODAY });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await page.getByLabel('Tu correo').fill('ana@example.com');
+  await page.getByRole('radio', { name: '65 o más' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: /Moverme mejor/ }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await page.getByRole('button', { name: /Suave y movilidad/ }).click();
+  await page.getByRole('button', { name: /Empiezo o volví/ }).click();
+  for (const d of ['Lunes', 'Miércoles']) await page.getByRole('button', { name: d }).click();
+  await expect(page.getByText('1 día por semana')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: '20 minutos' }).click();
+  await page.getByRole('button', { name: /Sin equipo/ }).click();
+  await page.getByRole('button', { name: 'Ninguna aplica' }).click();
+  await page.getByRole('button', { name: 'Ninguna', exact: true }).click();
+  await page.getByRole('button', { name: 'Saltar lo que falta y ver mi rutina' }).click();
+  await expect(page.getByText('Fuerza y equilibrio cada día')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cambiar Equilibrio/ })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Empezar con esta rutina' }).click();
+  await expect(page.getByRole('navigation', { name: 'Navegación principal' })).toBeVisible();
+  for (const p of [
+    '#/plan',
+    '#/plan/sesion/1/A',
+    ...TABS,
+    '#/analisis',
+    '#/revision',
+    '#/ajustes/programa',
+    '#/',
+  ]) {
+    await page.goto(`./${p}`);
+    await page.waitForTimeout(300);
+    await expect(page.getByText('Algo falló')).toHaveCount(0);
+  }
+  // El correo queda en el perfil y se puede borrar.
+  await page.goto('./#/ajustes/perfil');
+  await expect(page.getByLabel('Correo (opcional)')).toHaveValue('ana@example.com');
+  await page.getByLabel('Correo (opcional)').fill('');
+  await page.getByRole('button', { name: 'Guardar perfil' }).click();
+  await expect(page.getByText('Perfil guardado.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Correo (opcional)')).toHaveValue('');
+  expect(errors).toEqual([]);
+});
+
+test('13 a 17: sin bajar grasa, ni peso, ni creatina', async ({ page }) => {
+  await page.clock.install({ time: TODAY });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Crear mi rutina' }).click();
+  await page.getByRole('radio', { name: '13 a 17' }).click();
+  await expect(page.getByText('Entrena con un adulto que sepa')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('button', { name: /Bajar grasa/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Ganar fuerza/ }).click();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await page.getByRole('button', { name: /Pesas y máquinas/ }).click();
+  await page.getByRole('button', { name: /Empiezo o volví/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: '45 minutos' }).click();
+  await page.getByRole('button', { name: /Gimnasio completo/ }).click();
+  await page.getByRole('button', { name: 'Ninguna aplica' }).click();
+  await page.getByRole('button', { name: 'Ninguna', exact: true }).click();
+  await page.getByRole('button', { name: 'No hago otro' }).click();
+  await page.getByRole('radio', { name: 'Menos' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Nada de esto' }).click();
+  await expect(page.getByLabel('Tu peso (kg)')).toHaveCount(0);
+  await expect(page.getByText('Tomo creatina')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver mi rutina' }).click();
+  await expect(page.getByText('Primero la técnica, con alguien que sepa')).toBeVisible();
 });

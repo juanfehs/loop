@@ -6,6 +6,14 @@ Installable web app (PWA) for following a 16-week strength program (3 gym days p
 
 > The app's interface is in Spanish.
 
+## Install on Android
+
+1. Open the URL in **Chrome**.
+2. Tap **Instalar** in the banner, or the **⋮** menu → **Add to Home screen** / **Install app**.
+3. Open Loop from the icon.
+
+To share it, use the link or the QR code in Settings → Compartir Loop. Each person's data stays on their own phone.
+
 ## Install on iPhone
 
 1. Open the URL in **Safari**.
@@ -29,7 +37,8 @@ After the first load it works in airplane mode. When a new version is available,
 
 The app ships only a template with no one's data: [`public/programa_plantilla.json`](public/programa_plantilla.json) (schema `forja.program/1`, validated with Zod in [`src/data/programSchema.ts`](src/data/programSchema.ts)).
 
-- **New users:** on the welcome screen they enter height, weight, goal, their other sport and, optionally, a recent best set for squat, bench and deadlift. Loop scales every load of the template to those marks ([`src/data/userProgram.ts`](src/data/userProgram.ts)) and saves the result in IndexedDB. Without marks, loads are chosen by effort (RIR).
+- **New users** answer a few questions (goal, age group, days, time, equipment, areas to look after) and Loop builds an 8-week routine with its reasons ([`src/builder`](src/builder)). Name and email are optional and stay on the device.
+- **Example program:** they can also start from the 16-week one; they enter height, weight, goal, their other sport and, optionally, a recent best set for squat, bench and deadlift. Loop scales every load of the template to those marks ([`src/data/userProgram.ts`](src/data/userProgram.ts)) and saves the result in IndexedDB. Without marks, loads are chosen by effort (RIR).
 - **Your own program:** a program JSON with your profile, injuries and loads, or a cycle 1 history (`loop.history/1`), is imported from Settings → Tu programa (or from the welcome screen). It lives only on the device and travels inside your backups. Never commit it to this repository.
 
 To change the template, edit the JSON, run `npm run check` (it includes the test that compares all 48 sessions against the `raw` text) and push to `main`.

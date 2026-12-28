@@ -15,7 +15,7 @@ import {
   type Answers,
 } from '../src/builder/answers';
 import { buildProgram } from '../src/builder/build';
-import { MACHINES, problems, rng, someone } from '../src/builder/people';
+import { DAYS, MACHINES, problems, rng, someone } from '../src/builder/people';
 import { parseProgram } from '../src/data/userProgram';
 
 const [part, parts] = process.argv.slice(2).map(Number);
@@ -23,13 +23,6 @@ const template = parseProgram(JSON.parse(readFileSync('public/programa_plantilla
 const found = new Map<string, { n: number; a: Answers }>();
 let done = 0;
 let i = 0;
-const DAYS = [
-  [2, 5],
-  [1, 3, 5],
-  [1, 2, 4, 5],
-  [1, 2, 3, 5, 6],
-  [1, 2, 3, 4, 5, 6],
-];
 
 function check(make: () => Answers) {
   if (i++ % parts !== part) return;

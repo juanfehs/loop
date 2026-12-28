@@ -4,6 +4,26 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-28
+
+A version for everybody: any age, more goals, and a way to share it on Android and iPhone.
+
+### Added
+
+- **"Empecemos por ti".** Name, email and age before the first question, all optional. The email stays in the profile on the phone and in the backups; nothing sends it.
+- **Age.** From 13 to 17 and from 65 on: no maximal loads and at least 2 repetitions in reserve. Teenagers are told to train with an adult who knows, and get no fat-loss plan, protein goal or creatine. From 65 on there is balance work every day and no jumps.
+- **Three goals:** "Bajar grasa" (strength and cardio, no diet), "Mejorar mi resistencia" and "Moverme mejor".
+- **One day a week and 20-minute sessions.**
+- **"Cuánto trabajo por semana":** less, recommended or more.
+- **"Saltar lo que falta y ver mi rutina"** after the questions that keep the routine safe.
+- **Installing on Android**, with one tap when the browser offers it and step by step when it does not. Inside Instagram or Facebook, where it cannot be installed, Loop says so and copies the link.
+- **Ajustes → Compartir Loop:** a QR code, the link and how to install it on each phone. Only the link is shared.
+- New exercises: balance, sitting and standing from a chair, and a row lying face down.
+
+### Changed
+
+- The app's name, description and link preview are for anyone, not about a macrocycle.
+
 ## [0.27.0] - 2026-12-28
 
 Days with weights and another sport, and classes that can be corrected.

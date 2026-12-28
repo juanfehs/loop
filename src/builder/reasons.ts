@@ -57,6 +57,32 @@ export const REASONS = {
     text: 'Por tus respuestas de salud, las series terminan lejos del fallo y los ejercicios son estables. Si puedes, consulta a un profesional de la salud antes de subir la intensidad.',
     source: 'Preguntas basadas en el PAR-Q+ (Warburton et al., 2011)',
   }),
+  joven: (): Reason => ({
+    id: 'joven',
+    title: 'Primero la técnica, con alguien que sepa',
+    text: 'La fuerza es segura a tu edad cuando alguien preparado supervisa y las cargas son adecuadas. Por eso no hay cargas máximas y las series terminan con 2 o más repeticiones en reserva. Pide a un entrenador que revise tu técnica.',
+    source: 'Faigenbaum et al., 2009 (resumen); el margen es criterio de Loop',
+  }),
+  mayor: (balance: boolean): Reason => ({
+    id: 'mayor',
+    title: balance ? 'Fuerza y equilibrio cada día' : 'Ejercicios estables y con margen',
+    text: `${balance ? 'El ejercicio reduce las caídas en personas mayores, y más cuando reta el equilibrio. Hazlo junto a una pared o una silla firme. ' : ''}No hay saltos y las series terminan con 2 o más repeticiones en reserva.`,
+    source: balance
+      ? 'Sherrington et al., 2016 (resumen); el margen es criterio de Loop'
+      : 'Criterio de Loop',
+  }),
+  grasa: (): Reason => ({
+    id: 'grasa',
+    title: 'Fuerza y cardio juntos',
+    text: 'En estudios de 10 semanas o más, combinarlos bajó más grasa que la fuerza sola, y la fuerza ayuda a conservar músculo si estás bajando de peso. Loop no te pone una dieta ni una meta de peso.',
+    source: 'Lafontant et al., 2025; Binmahfoz et al., 2025 (resúmenes)',
+  }),
+  resistencia: (): Reason => ({
+    id: 'resistencia',
+    title: 'Más tiempo para el cardio',
+    text: 'La fuerza ocupa menos series para dejarle sitio. La mayor parte va suave, a un ritmo en el que puedas hablar. Los días sin entreno también puedes caminar, montar bici o trotar.',
+    source: 'Criterio de Loop',
+  }),
   volumen: (sets: number, level: Answers['level']): Reason => ({
     id: 'volumen',
     title: `Cerca de ${sets} series por músculo a la semana`,
@@ -68,8 +94,11 @@ export const REASONS = {
   }),
   frecuencia: (days: number): Reason => ({
     id: 'frecuencia',
-    title: days >= 2 ? 'Cada músculo, al menos 2 veces por semana' : 'Cada músculo, una vez por semana',
-    text: 'Repartir las series en varios días hace que cada sesión rinda: pasadas unas 10 series de un músculo en un día, las siguientes suman muy poco. Para la fuerza, entrenar más seguido además ayuda.',
+    title: days >= 2 ? 'Cada músculo, al menos 2 veces por semana' : 'Todo el cuerpo en un solo día',
+    text:
+      days < 2
+        ? 'Un día a la semana suma. Si más adelante puedes agregar otro, cada sesión te rinde más: pasadas unas 10 series de un músculo en un día, las siguientes aportan muy poco.'
+        : 'Repartir las series en varios días hace que cada sesión rinda: pasadas unas 10 series de un músculo en un día, las siguientes suman muy poco. Para la fuerza, entrenar más seguido además ayuda.',
     source: 'Remmert et al., 2026; Pelland et al., 2025',
   }),
   pesado: (): Reason => ({
@@ -84,12 +113,17 @@ export const REASONS = {
     text: 'El músculo crece parecido con cargas medias o livianas si la serie es exigente, así que eliges un peso cómodo para tus articulaciones.',
     source: 'Schoenfeld et al., 2017; López et al., 2020',
   }),
-  esfuerzo: (gentle: boolean): Reason => ({
+  esfuerzo: (gentle: boolean, margin = false): Reason => ({
     id: 'esfuerzo',
-    title: gentle ? 'Termina con 3 o 4 repeticiones en reserva' : 'Termina cerca del fallo, sin llegar',
-    text: gentle
-      ? 'Así aprendes la técnica y tu cuerpo se adapta sin exigirse de más. RIR es cuántas repeticiones más podrías hacer.'
-      : 'El músculo crece más cuando la serie acaba a 0-3 repeticiones del fallo, pero llegar al fallo no hace falta. RIR es cuántas repeticiones más podrías hacer.',
+    title: gentle
+      ? 'Termina con 3 o 4 repeticiones en reserva'
+      : margin
+        ? 'Termina con 2 o 3 repeticiones en reserva'
+        : 'Termina cerca del fallo, sin llegar',
+    text:
+      gentle || margin
+        ? 'Así aprendes la técnica y tu cuerpo se adapta sin exigirse de más. RIR es cuántas repeticiones más podrías hacer.'
+        : 'El músculo crece más cuando la serie acaba a 0-3 repeticiones del fallo, pero llegar al fallo no hace falta. RIR es cuántas repeticiones más podrías hacer.',
     source: 'Robinson et al., 2024; Grgic et al., 2021',
   }),
   corto: (minutes: number, level: Answers['level']): Reason => ({

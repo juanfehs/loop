@@ -8,6 +8,8 @@ import type { BuildResult } from './build';
 /** Answers that are settings of the person, not part of the routine. */
 export interface About {
   name?: string;
+  /** Kept on the phone. Nothing sends it. */
+  email?: string;
   creatine: boolean;
   motive?: Settings['motive'];
   /** Every machine they added, the ones this routine does not use too. */
@@ -15,14 +17,17 @@ export interface About {
 }
 
 function settingsOf(r: BuildResult, a: Answers, about: About): Partial<Settings> {
+  const teen = a.age === 'joven';
   return {
     startDate: r.program.meta.defaultStartDate,
     sportName: a.sport?.name.trim() ?? '',
-    noCreatine: !about.creatine || undefined,
+    noCreatine: !about.creatine || teen || undefined,
     ...(about.name?.trim() ? { name: about.name.trim() } : {}),
+    // Both can be cleared in the form, so an empty one is saved too.
+    ...(about.email !== undefined ? { email: about.email.trim() || undefined } : {}),
     ...(about.motive?.why.length || about.motive?.whyText.trim() ? { motive: about.motive } : {}),
     ...(about.machines?.length ? { machines: about.machines } : {}),
-    ...(a.weightKg ? { targetWeightKg: a.weightKg } : {}),
+    ...(a.weightKg && !teen ? { targetWeightKg: a.weightKg } : {}),
   };
 }
 

@@ -122,8 +122,8 @@ export const programSchema = z
     ),
     dayTemplates: z.object({
       A: dayTemplate,
-      B: dayTemplate,
-      /** Optional only for plans of 2 days. */
+      /** Optional only for plans of 1 or 2 days. */
+      B: dayTemplate.optional(),
       C: dayTemplate.optional(),
       D: dayTemplate.optional(),
       E: dayTemplate.optional(),

@@ -24,6 +24,7 @@ const base: Answers = {
   swaps: {},
   style: 'pesas',
   extras: [],
+  dose: 0,
   recover: [],
   cleared: false,
   own: [],
@@ -42,7 +43,8 @@ describe('any mix of equipment', () => {
     const p = r();
     return {
       ...base,
-      goal: pick(GOALS),
+      // Moving better asks for gentle work, where body weight can be the first choice.
+      goal: pick(GOALS.filter((g) => g !== 'movilidad')),
       level: pick([1, 2, 3] as const),
       weekdays: pick([
         [2, 5],
