@@ -59,13 +59,20 @@ export function useTraining(today: DayKey): TrainingState {
   const prevMonday = addDays(monday, -7);
   const setsFrom = addDays(today, -2) < monday ? addDays(today, -2) : monday;
   const data = useLiveQuery(async () => {
-    const [sessions, sets, checkin, daily] = await Promise.all([
+    const [sessions, sets, checkin, daily, kick] = await Promise.all([
       db.sessions.where('date').between(prevMonday, sunday, true, true).toArray(),
       db.sets.where('date').between(setsFrom, today, true, true).toArray(),
       db.checkins.get(today),
       db.dailyLogs.get(today),
+      db.kickboxing.where('date').equals(addDays(today, -1)).toArray(),
     ]);
-    return { sessions, sets: sets.filter((s) => isReal(s)), checkin, daily };
+    return {
+      sessions,
+      sets: sets.filter((s) => isReal(s)),
+      checkin,
+      daily,
+      hardSparringYesterday: kick.some((k) => k.hardSparring),
+    };
   }, [prevMonday, sunday, setsFrom, today]);
   return useMemo(() => {
     const empty: TrainingState = {
@@ -111,6 +118,7 @@ export function useTraining(today: DayKey): TrainingState {
       checkin: data.checkin
         ? { color: data.checkin.color, hardSparringYesterday: data.checkin.answers.hardSparringYesterday }
         : undefined,
+      hardSparringYesterday: data.hardSparringYesterday,
       sleepH: data.daily?.sleepH,
       sleepTarget: program.targets.sleepH[0],
       prevWeekMissed: prev.filter((s) => !s.doneId).map((s) => s.day),

@@ -4,12 +4,12 @@ import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { waterMl } from '../data/repo';
-import { C2, cycleOf } from '../data/sources';
+import { C2, cycleOf, isReal } from '../data/sources';
 import { weightTrend, proteinTarget, waterTargetL } from '../domain/body';
 import { energyModel, priorTdee, type EnergyModel } from '../domain/energy';
 import { addDays, type DayKey } from '../domain/dates';
 import { planFor } from '../domain/calendar';
-import { useCalendar, useProgram } from './context';
+import { sportOf, useCalendar, useProgram, useSettings } from './context';
 
 export function useDay(date: DayKey) {
   const daily = useLiveQuery(() => db.dailyLogs.get(date), [date]);
@@ -43,15 +43,38 @@ export function useTrend(today: DayKey) {
   }, [pts, today, program]);
 }
 
+/**
+ * Tu otro deporte hoy: `going` si toca o dijiste que vas y aún no la anotas; `logs`, las anotadas.
+ * `gymDone`: ya terminaste un entreno hoy, de cualquier programa.
+ */
+export function useClassToday(today: DayKey) {
+  const settings = useSettings();
+  const cal = useCalendar();
+  const sport = sportOf(settings);
+  const logs = useLiveQuery(() => db.kickboxing.where('date').equals(today).toArray(), [today]) ?? [];
+  const gymDone =
+    useLiveQuery(
+      async () =>
+        (await db.sessions.where('date').equals(today).toArray()).some(
+          (s) => s.status === 'done' && isReal(s),
+        ),
+      [today],
+    ) ?? false;
+  const scheduled = sport.on && !!cal && planFor(today, cal.cfg, cal.timeline).kind === 'kickboxing';
+  const chosen = sport.on && settings?.sportToday === today;
+  return { sport, logs, scheduled, chosen, gymDone, going: (scheduled || chosen) && logs.length === 0 };
+}
+
 export function useTargets(today: DayKey) {
   const program = useProgram();
   const cal = useCalendar();
   const { current, hasData } = useTrend(today);
+  const going = useClassToday(today).going;
   const kickToday = useLiveQuery(() => db.kickboxing.where('date').equals(today).count(), [today]) ?? 0;
   return useMemo(() => {
     const plan = cal ? planFor(today, cal.cfg, cal.timeline) : null;
     const gym = plan?.kind === 'gym';
-    const kb = plan?.kind === 'kickboxing' || kickToday > 0;
+    const kb = plan?.kind === 'kickboxing' || kickToday > 0 || going;
     return {
       /** Sin saber tu peso no hay meta por kilo: no se inventa una. */
       protein: hasData || knowsWeight(program) ? proteinTarget(current, program.targets.proteinGPerKg) : null,
@@ -59,7 +82,7 @@ export function useTargets(today: DayKey) {
       sleepH: program.targets.sleepH,
       plan,
     };
-  }, [cal, today, current, hasData, program, kickToday]);
+  }, [cal, today, current, hasData, program, kickToday, going]);
 }
 
 /**

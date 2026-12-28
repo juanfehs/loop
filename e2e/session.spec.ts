@@ -861,3 +861,78 @@ test('la siguiente serie: si la anterior salió pesada propone menos, y solo cam
   await card.getByRole('button', { name: /^Volver a/ }).click();
   expect(await kg()).toBe(start);
 });
+
+test('día doble: dice el orden y que sobra el cardio, y la clase se corrige y se borra', async ({ page }) => {
+  await page.clock.install({ time: W5_MONDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/');
+  const card = page.getByRole('region', { name: 'Kickboxing', exact: true });
+  await expect(card.getByText(/Primero las pesas/)).toHaveCount(0);
+  await card.getByRole('button', { name: 'Hoy también voy' }).click();
+  await expect(card.getByText(/Primero las pesas/)).toBeVisible();
+  await expect(card.getByText(/sin cardio extra/)).toBeVisible();
+
+  // Dentro del entreno, el cardio opcional dice lo mismo; al acabar la última serie no queda descanso.
+  await page.getByRole('link', { name: /^Empezar Día A/ }).click();
+  await showList(page);
+  await expect(page.getByText(/hoy no hace falta/)).toBeVisible();
+  await logPlannedSets(page);
+  await expect(page.getByRole('button', { name: 'Saltar' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Terminar sesión' }).click();
+  await page
+    .getByRole('group', { name: 'RPE de la sesión' })
+    .getByRole('button', { name: '8', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Guardar y ver resumen' }).click();
+  await page.goto('./#/');
+  await expect(page.getByText('Pesas hechas. Falta kickboxing')).toBeVisible();
+
+  const sheet = page.getByRole('dialog', { name: 'Clase de kickboxing' });
+  const save = async (rpe: string, button: string) => {
+    await sheet.getByRole('button', { name: rpe, exact: true }).click();
+    await sheet.getByRole('button', { name: button }).click();
+  };
+  await card.getByRole('button', { name: 'Registrar clase' }).click();
+  await save('7', 'Guardar clase');
+  await expect(page.getByText('Día completo')).toBeVisible();
+  await expect(card.getByText('60 min · RPE 7')).toBeVisible();
+  await card.getByRole('button', { name: 'Corregir' }).click();
+  await save('9', 'Guardar cambios');
+  await expect(card.getByText('60 min · RPE 9')).toBeVisible();
+  await card.getByRole('button', { name: 'Corregir' }).click();
+  await sheet.getByRole('button', { name: 'Borrar clase' }).click();
+  await expect(card.getByRole('button', { name: 'Registrar clase' })).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(card.getByText('60 min · RPE 9')).toBeVisible();
+
+  // Atrás con una hoja abierta la cierra: antes quedaba encima de la otra pantalla.
+  await page.goto('./#/plan');
+  await page.getByRole('button', { name: 'Registro rápido' }).click();
+  await expect(page.getByRole('dialog', { name: 'Registrar' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('día doble antes del ciclo: "también voy" da los consejos aunque no haya sesión del plan', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date('2026-12-28T07:00:00-05:00') });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/');
+  const card = page.getByRole('region', { name: 'Kickboxing', exact: true });
+  await card.getByRole('button', { name: 'Hoy también voy' }).click();
+  await expect(card.getByText(/Primero las pesas/)).toBeVisible();
+  await card.getByRole('button', { name: 'Hoy no voy' }).click();
+  await expect(card.getByText(/Primero las pesas/)).toHaveCount(0);
+  // Una clase de ayer que se quedó sin anotar no cuenta como de hoy.
+  await card.getByRole('button', { name: 'Registrar clase' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Clase de kickboxing' });
+  await sheet.getByRole('button', { name: 'Ayer' }).click();
+  await sheet.getByRole('button', { name: '6', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Guardar clase' }).click();
+  await expect(card.getByRole('button', { name: 'Registrar clase' })).toBeVisible();
+  await card.getByRole('button', { name: 'Registrar clase' }).click();
+  await expect(sheet.getByRole('region', { name: 'Tus últimas clases' })).toContainText('27 dic');
+});

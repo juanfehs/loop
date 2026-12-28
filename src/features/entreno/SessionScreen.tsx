@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ProgramScope, useLoadAdjustments, usePlateSetup, useProgram, useSettings } from '../../app/context';
-import { useTrend } from '../../app/hooks';
+import { useClassToday, useTrend } from '../../app/hooks';
+import { cardioToday } from '../../domain/doubleDay';
 import { db, type Session, type SetLog } from '../../data/db';
 import {
   canEditSession,
@@ -95,6 +96,14 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       () => db.kickboxing.where('date').equals(addDays(session.date, -1)).toArray(),
       [session.date],
     ) ?? [];
+  const classToday = useClassToday(session.date);
+  const sleepH = useLiveQuery(() => db.dailyLogs.get(session.date), [session.date])?.sleepH;
+  const cardio = cardioToday({
+    classToday: classToday.going || classToday.logs.length > 0,
+    sport: classToday.sport.lower,
+    sleepH,
+    prescription: program.optional.cardio.prescription,
+  });
   const { current: bw } = useTrend(session.date);
   const subs = useMemo(() => session.substitutions ?? {}, [session.substitutions]);
   const rows = useMemo(
@@ -288,7 +297,9 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
       ? `Contraste a los 20-30 s: ${row.contrast}. Luego descansa.`
       : nextName
         ? `Ahora: ${nextName}`
-        : 'Último ejercicio: enfriamiento';
+        : '';
+    // Tras la última serie no hay nada que esperar.
+    if (!label) return timer.skip();
     timer.start(rest, label);
   };
 
@@ -660,7 +671,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
           )}
           {tmpl.optionalCardio && !program.optional.cardio.skipWeeks.includes(session.week) && (
             <p>
-              <b>{program.optional.cardio.label}:</b> {program.optional.cardio.prescription}
+              <b>{program.optional.cardio.label}:</b> {cardio}
             </p>
           )}
           <p>
@@ -731,7 +742,7 @@ function ActiveSession({ session, edit = false }: { session: Session; edit?: boo
               {tmpl.optionalNeck && `. ${program.optional.neck.label}: ${program.optional.neck.prescription}`}
               {tmpl.optionalCardio &&
                 !program.optional.cardio.skipWeeks.includes(session.week) &&
-                `. ${program.optional.cardio.label}: ${program.optional.cardio.prescription}`}
+                `. ${program.optional.cardio.label}: ${cardio}`}
             </>
           }
           timer={resting}

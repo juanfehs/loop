@@ -7,6 +7,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useNavigationType,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
@@ -62,6 +63,12 @@ function Shell() {
     applyTheme(settings?.theme);
   }, [settings?.theme]);
   useEffect(() => slideThumbs(), []);
+  // Ir atrás con una hoja abierta la dejaba encima de la otra pantalla. Los enlaces `/registro/…` la abren.
+  const navType = useNavigationType();
+  useEffect(() => {
+    if (navType === 'POP' && !loc.pathname.startsWith('/registro/'))
+      setQuick((q) => (q.open ? { open: false } : q));
+  }, [loc.key, loc.pathname, navType]);
   // Cada pantalla nueva empieza arriba (como en iOS), no donde quedó la anterior.
   useEffect(() => {
     window.scrollTo(0, 0);

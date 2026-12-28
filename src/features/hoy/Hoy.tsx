@@ -15,7 +15,7 @@ import {
   sportOf,
   useToday,
 } from '../../app/context';
-import { useDay, useTargets } from '../../app/hooks';
+import { useClassToday, useDay, useTargets } from '../../app/hooks';
 import { addWater, patchDaily, saveQuickCheckin, undoQuickCheckin, undoWater } from '../../data/repo';
 import { planFor, weekOf, type DayPlan } from '../../domain/calendar';
 import { gymAvailability, kickAvailability } from '../../domain/availability';
@@ -57,6 +57,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const planNow = cal ? planFor(today, cal.cfg, cal.timeline) : undefined;
   // Sin gimnasio en el plan (y sin sesión del ciclo 1 hoy): se abre en sin equipo.
   const away = !!planNow && ['preseason', 'paused', 'finished'].includes(planNow.kind) && !c1Today;
+  const { going, gymDone } = useClassToday(today);
   const [where, setWhere] = useWhere(today, away ? 'sin-equipo' : 'gym');
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
@@ -80,26 +81,39 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const kick = kickAvailability(avInput);
 
   // El número grande es de lo que toca hoy: el otro deporte, si es su día y no hay que ir al gimnasio.
-  const isKick =
-    plan.kind === 'kickboxing' &&
-    sport.on &&
-    day.kick.length === 0 &&
-    !['entrena', 'suave'].includes(training.coach?.verdict ?? '');
-  const plain: DayHeadline = headlineOf(
-    // Un día del otro deporte sin gimnasio: la frase habla de lo que toca, no del descanso del gym.
-    isKick ? undefined : training.coach,
-    fallbackHeadline(plan, {
-      c1Day:
-        plan.kind !== 'gym' && c1Today ? `Ciclo 1 · Semana ${c1Today.week} · Día ${c1Today.day}` : undefined,
-      daysToC2: plan.kind === 'preseason' ? transition?.daysToC2 : undefined,
-      kickHint: kick?.hint,
-      waterBonus: program.targets.waterLKickboxingBonus,
-      planName: planName.the,
-      cycle: planName.cycle,
-      creatine: takesCreatine,
-      sport: sport.name,
-    }),
-  );
+  const isKick = going && !['entrena', 'suave'].includes(training.coach?.verdict ?? '');
+  const both: DayHeadline | undefined = !gymDone
+    ? undefined
+    : going
+      ? {
+          title: `Pesas hechas. Falta ${sport.lower}`,
+          line: kick?.hint,
+        }
+      : day.kick.length > 0
+        ? {
+            title: 'Día completo',
+            line: `Pesas y ${sport.lower}: por hoy es suficiente. Come bien y duerme.`,
+          }
+        : undefined;
+  const plain: DayHeadline =
+    both ??
+    headlineOf(
+      // Un día del otro deporte sin gimnasio: la frase habla de lo que toca, no del descanso del gym.
+      isKick ? undefined : training.coach,
+      fallbackHeadline(plan, {
+        c1Day:
+          plan.kind !== 'gym' && c1Today
+            ? `Ciclo 1 · Semana ${c1Today.week} · Día ${c1Today.day}`
+            : undefined,
+        daysToC2: plan.kind === 'preseason' ? transition?.daysToC2 : undefined,
+        kickHint: kick?.hint,
+        waterBonus: program.targets.waterLKickboxingBonus,
+        planName: planName.the,
+        cycle: planName.cycle,
+        creatine: takesCreatine,
+        sport: sport.name,
+      }),
+    );
 
   const headline =
     where === 'sin-equipo' && !away && !isKick

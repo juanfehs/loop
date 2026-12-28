@@ -42,6 +42,8 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
   sportName?: string;
   /** Fecha desde la que haces kickboxing (sin valor = desde el inicio). */
   kickboxingFrom?: DayKey;
+  /** El día que dijiste "hoy también voy" a tu otro deporte; otro día no dice nada. */
+  sportToday?: DayKey;
   /** Dosis de creatina que tomas (sin valor = 3 g). */
   creatineG?: number;
   /** Tu termo o botella (ml) para el botón rápido de agua. Por defecto 600. */

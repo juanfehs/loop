@@ -635,3 +635,13 @@ Request (December 27): keep looking for what can be improved. Every screen was u
 - **One opinion about body weight.** Revisión used its own rule, which answered "on pace" when it lacked data. It now shows the finding of Análisis, or nothing.
 - **What was not logged is not shown**, instead of a list of dashes.
 - **No change to the database.**
+
+## v0.27.0: weights and a class on the same day
+
+Request (December 28): keep improving. That morning the owner asked if they should also ride the bike on a day with weights and kickboxing, and the app had no answer.
+
+- **The person says it, the app does not guess.** "Hoy también voy" is stored as a date in the settings (`sportToday`), so it expires by itself.
+- **The advice comes from the guide**: weights first, more than 3 hours apart (Schumann et al., 2021, already cited there), and no optional cardio with less than 6 hours of sleep. That a class replaces the optional cardio is a criterion of Loop.
+- **It only speaks on a double day.** With one of the two things there is nothing to order.
+- **Classes are edited in place** (same id); deleting offers "Deshacer".
+- **No change to the database.**
