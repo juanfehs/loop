@@ -4,6 +4,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-29
+
+A session of any sport, with the questions that fit it.
+
+### Added
+
+- **"Deporte" in the quick log and "Registrar otro deporte" in "Hoy"**: choose any sport when logging it, from yours, the common ones or typed. It joins "Tus deportes" when saved, with no need to add it first in "Perfil".
+- **Each sport asks for its own details**: rounds and sparring in combat sports, games won and lost in racket sports, the score in team sports, and distance with pace or speed when running, cycling or swimming. All optional.
+- Any past day can be chosen, not only today and yesterday, and a log saved under the wrong sport can be moved to another.
+
+### Changed
+
+- The form starts with the duration of the last session, shows effort in two rows with a word for it, and has a button to change the sport.
+- The quick log has one "Deporte" button instead of one for each sport.
+
 ## [0.32.0] - 2026-12-29
 
 Squash next to kickboxing, and a Muscles screen that tells one muscle from another.

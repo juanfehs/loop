@@ -105,9 +105,18 @@ test('la app completa, con el programa de ejemplo', async ({ page }) => {
     '/guia/nutricion',
     '/guia/lesiones-escalas',
     '/guia/instalar',
-    ...['agua', 'peso', 'comida', 'sueno', 'grasa', 'cintura', 'brazo', 'creatina', 'kickboxing'].map(
-      (x) => `/registro/${x}`,
-    ),
+    ...[
+      'agua',
+      'peso',
+      'comida',
+      'sueno',
+      'grasa',
+      'cintura',
+      'brazo',
+      'creatina',
+      'kickboxing',
+      'deporte',
+    ].map((x) => `/registro/${x}`),
     '/entreno/hacer/1/A',
   ];
   for (const r of routes) {

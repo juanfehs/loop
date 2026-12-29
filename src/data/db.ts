@@ -259,8 +259,13 @@ export interface KickboxingLog extends Demo, Stamped {
   rpe: number;
   sparring: boolean;
   hardSparring?: boolean;
-  /** Rondas, o juegos en un deporte de raqueta. */
+  /** Rondas de combate, o el total de juegos en raqueta (en 0.32.0 solo se anotaba ese total). */
   rounds?: number;
+  /** Juegos en raqueta, o el marcador en deportes de equipo. */
+  won?: number;
+  lost?: number;
+  /** Distancia al correr, rodar o nadar. */
+  km?: number;
   notes?: string;
   srpe: number;
 }
