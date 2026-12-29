@@ -257,6 +257,11 @@ test('Progreso → Músculos: mapa, brazos y medida del brazo', async ({ page })
   await page.goto('./#/progreso');
   await page.getByRole('link', { name: 'Músculos', exact: true }).click();
   const map = page.getByRole('region', { name: 'Tus músculos' });
+  await map.getByRole('radio', { name: 'Progreso' }).click();
+  await expect(map.getByText('Aún no se puede comparar')).toBeVisible();
+  await map.getByRole('radio', { name: 'Series' }).click();
+  await map.getByRole('radio', { name: 'Esta semana' }).click();
+  await expect(map.getByText('Sin series esta semana')).toBeVisible();
   await map.getByRole('radio', { name: 'Recuperación' }).click();
   await expect(map.getByText('de 11 frescos')).toBeVisible();
   // Cada músculo abre su detalle, desde la lista o desde el dibujo.

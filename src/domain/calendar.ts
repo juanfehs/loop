@@ -13,8 +13,11 @@ export const DELOAD_WEEK = 8;
 
 export interface ScheduleEntry {
   weekday: number;
+  /** `kickboxing` = un día de otro deporte, sea cual sea. */
   type: 'gym' | 'kickboxing' | 'rest';
   day?: DayId;
+  /** Cuál, si no es el principal (ver domain/sports.ts). */
+  sport?: string;
 }
 
 export interface CalendarConfig {
@@ -33,11 +36,18 @@ export type DayType = ScheduleEntry['type'];
  * los días del programa en orden (A, B y C, o hasta F). Devuelve null si el número de días de
  * gimnasio no es el del programa.
  */
-export function buildSchedule(types: DayType[], ids: DayId[] = ['A', 'B', 'C']): ScheduleEntry[] | null {
+export function buildSchedule(
+  types: DayType[],
+  ids: DayId[] = ['A', 'B', 'C'],
+  /** El deporte de cada día, si no es el principal. */
+  sports: (string | undefined)[] = [],
+): ScheduleEntry[] | null {
   if (types.length !== 7 || types.filter((t) => t === 'gym').length !== ids.length) return null;
   let i = 0;
   return types.map((type, k) =>
-    type === 'gym' ? { weekday: k + 1, type, day: ids[i++] } : { weekday: k + 1, type },
+    type === 'gym'
+      ? { weekday: k + 1, type, day: ids[i++] }
+      : { weekday: k + 1, type, ...(type === 'kickboxing' && sports[k] ? { sport: sports[k] } : {}) },
   );
 }
 
@@ -118,7 +128,7 @@ export function weekOf(date: DayKey, cfg: CalendarConfig, timeline = buildTimeli
 
 export type DayPlan =
   | { kind: 'gym'; week: number; day: DayId; holiday?: string; movedFrom?: DayKey; repeat: boolean }
-  | { kind: 'kickboxing'; week: number; holiday?: string }
+  | { kind: 'kickboxing'; week: number; holiday?: string; sport?: string }
   | { kind: 'rest'; week: number; holiday?: string; movedTo?: DayKey; kickboxingFrom?: DayKey }
   | { kind: 'paused'; holiday?: string; note?: string }
   | { kind: 'preseason'; daysUntil: number; holiday?: string }
@@ -133,9 +143,10 @@ function basePlan(date: DayKey, cfg: CalendarConfig, timeline: TimelineEntry[]):
   const entry = cfg.schedule.find((s) => s.weekday === isoWeekday(date));
   if (!entry || entry.type === 'rest') return { kind: 'rest', week: ws.week, holiday };
   if (entry.type === 'kickboxing') {
-    if (cfg.kickboxingFrom && date < cfg.kickboxingFrom)
+    // La fecha de comienzo es del deporte principal.
+    if (!entry.sport && cfg.kickboxingFrom && date < cfg.kickboxingFrom)
       return { kind: 'rest', week: ws.week, holiday, kickboxingFrom: cfg.kickboxingFrom };
-    return { kind: 'kickboxing', week: ws.week, holiday };
+    return { kind: 'kickboxing', week: ws.week, holiday, ...(entry.sport ? { sport: entry.sport } : {}) };
   }
   return { kind: 'gym', week: ws.week, day: entry.day!, holiday, repeat: ws.repeat };
 }

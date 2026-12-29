@@ -144,10 +144,8 @@ export interface AnalysisInput {
   weightGainKgPerMonth: number;
   /** Series efectivas por semana que el plan da a cada músculo en lo que queda del ciclo 2 (promedio). */
   planAhead: Record<string, number> | null;
-  /** Clases de kickboxing por semana en tu semana tipo (0 si aún no empiezas). */
-  kickPerWeek: number;
-  /** Nombre del otro deporte de la persona. */
-  sport?: string;
+  /** Tus otros deportes: días por semana en tu semana tipo (0 si aún no empiezas) y cuándo los hiciste. */
+  sports: { name: string; perWeek: number; dates: DayKey[] }[];
   /** Qué te ayuda y qué te frena, ya calculado. */
   impacts: Impact[];
   /**
@@ -529,26 +527,26 @@ export function analyzeAthlete(i: AnalysisInput, gaps: Gap[]): Finding[] {
       }),
     );
   }
-  // Kickboxing.
-  if (i.kickPerWeek > 0) {
-    const from = addDays(i.today, -28);
-    const k = i.kick.filter((x) => x.date >= from && x.date < i.today);
-    if (k.length) {
-      const perWeek = k.length / 4;
-      const hard = k.filter((x) => x.hardSparring).length;
-      out.push(
-        finding({
-          id: 'kick-frecuencia',
-          area: 'atleta',
-          tone: perWeek >= i.kickPerWeek * 0.75 ? 'bien' : 'dato',
-          title: `${i.sport ?? 'Kickboxing'}: ${fmt(perWeek)} clases por semana`,
-          detail: `${k.length} clases en 4 semanas (tu semana tipo tiene ${i.kickPerWeek})${hard ? `, ${hard} con sparring fuerte` : ''}.`,
-          confidence: 'media',
-          n: k.length,
-        }),
-      );
-    }
-  }
+  // Los otros deportes, uno por uno.
+  const from = addDays(i.today, -28);
+  const recent = (d: DayKey) => d >= from && d < i.today;
+  const hard = i.kick.filter((x) => recent(x.date) && x.hardSparring).length;
+  i.sports.forEach((s, k) => {
+    const n = s.dates.filter(recent).length;
+    if (!s.perWeek || !n) return;
+    const perWeek = n / 4;
+    out.push(
+      finding({
+        id: k ? `kick-frecuencia-${k}` : 'kick-frecuencia',
+        area: 'atleta',
+        tone: perWeek >= s.perWeek * 0.75 ? 'bien' : 'dato',
+        title: `${s.name}: ${fmt(perWeek)} veces por semana`,
+        detail: `${n === 1 ? 'Una vez' : `${n} veces`} en 4 semanas (tu semana tipo tiene ${s.perWeek})${hard && !k ? `, ${hard} con sparring fuerte` : ''}.`,
+        confidence: 'media',
+        n,
+      }),
+    );
+  });
   return out;
 }
 
@@ -1333,7 +1331,7 @@ export function trends(i: AnalysisInput, weeks = 8): { mondays: DayKey[]; rows: 
   );
   add(
     'kick',
-    'Kickboxing',
+    i.sports.length === 1 ? i.sports[0].name : 'Tus deportes',
     'carga (min × RPE)',
     mondays.map((m) => {
       const v = i.kick.filter((k) => inWeek(k.date, m)).reduce((a, k) => a + k.minutes * k.rpe, 0);

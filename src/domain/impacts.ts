@@ -1,4 +1,5 @@
 import { addDays, type DayKey } from './dates';
+import { isOf, type Sport } from './sports';
 import { diffOfMeans, discoveries } from './stats';
 
 /**
@@ -12,6 +13,8 @@ export interface DayFacts {
   /** Hora de acostarte, en minutos desde el mediodía. */
   bed?: number;
   kick: boolean;
+  /** Qué deportes hiciste ese día; "" es el principal. */
+  sports?: string[];
   hardSparring: boolean;
   proteinOk?: boolean;
   waterOk?: boolean;
@@ -58,7 +61,7 @@ const median = (xs: number[]) => {
 export function impacts(
   days: Map<DayKey, DayFacts>,
   today: DayKey,
-  o: { sleepTarget: number; sport: string },
+  o: { sleepTarget: number; sport: string; sports?: Sport[] },
 ): Impact[] {
   const from = addDays(today, -IMPACT_DAYS + 1);
   const inside = [...days].filter(([d]) => d >= from && d <= today);
@@ -75,11 +78,21 @@ export function impacts(
     label: 'Acostarte a tu hora de siempre (±30 min)',
     of: (_: DayKey, f: DayFacts) => (f.bed === undefined ? undefined : Math.abs(f.bed - usualBed) <= 30),
   };
-  const kick = {
-    id: 'deporte',
-    label: `${o.sport} el día antes`,
-    of: (d: DayKey) => !!before(d)?.kick,
-  };
+  // Con varios deportes, cada uno por su lado: no cansan igual.
+  const kick =
+    o.sports && o.sports.length > 1
+      ? o.sports.map((s) => ({
+          id: s.tag ? `deporte:${s.lower}` : 'deporte',
+          label: `${s.name} el día antes`,
+          of: (d: DayKey) => !!before(d)?.sports?.some((x) => isOf(s, x || undefined)),
+        }))
+      : [
+          {
+            id: 'deporte',
+            label: `${o.sport} el día antes`,
+            of: (d: DayKey) => !!before(d)?.kick,
+          },
+        ];
   const spar = {
     id: 'sparring',
     label: 'Sparring fuerte el día antes',
@@ -95,9 +108,9 @@ export function impacts(
     label: 'Llegar a tu meta de agua el día antes',
     of: (d: DayKey) => before(d)?.waterOk,
   };
-  const plan: [Outcome, (typeof sleep | typeof kick)[]][] = [
-    ['fuerza', [sleep, bed, kick, spar, protein]],
-    ['cuerpo', [sleep, bed, kick, spar, protein, water]],
+  const plan: [Outcome, (typeof sleep)[]][] = [
+    ['fuerza', [sleep, bed, ...kick, spar, protein]],
+    ['cuerpo', [sleep, bed, ...kick, spar, protein, water]],
   ];
   const rows = plan.flatMap(([outcome, factors]) =>
     factors.map((x) => {

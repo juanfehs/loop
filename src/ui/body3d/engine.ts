@@ -136,7 +136,8 @@ void main(){
   o = vec4(c, 1.0);
 }`;
 
-const DIST = 4.2;
+/** A qué distancia está la cámara, en metros. */
+export const DIST = 4.2;
 
 function compile(gl: WebGL2RenderingContext) {
   const prog = gl.createProgram()!;

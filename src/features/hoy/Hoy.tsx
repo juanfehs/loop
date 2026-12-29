@@ -18,6 +18,7 @@ import {
 import { useClassToday, useDay, useTargets } from '../../app/hooks';
 import { addWater, patchDaily, saveQuickCheckin, undoQuickCheckin, undoWater } from '../../data/repo';
 import { planFor, weekOf, type DayPlan } from '../../domain/calendar';
+import { sportsText } from '../../domain/sports';
 import { gymAvailability, kickAvailability } from '../../domain/availability';
 import { diffDays, formatDateLong, formatDayShort, type DayKey } from '../../domain/dates';
 import { weekInfo } from '../../domain/program';
@@ -37,7 +38,7 @@ import { DaySheet } from './DaySheet';
  * Hoy: tu semana, cómo estás, tu entreno (en el gimnasio o sin equipo) y lo diario, a un toque.
  * Todo lo que se puede entrenar hoy está a la vista: nada de eso se esconde en una hoja.
  */
-export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
+export function Hoy({ onQuick }: { onQuick: (k: QuickKind, sport?: string) => void }) {
   const program = useProgram();
   const settings = useSettings();
   const cal = useCalendar();
@@ -57,7 +58,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const planNow = cal ? planFor(today, cal.cfg, cal.timeline) : undefined;
   // Sin gimnasio en el plan (y sin sesión del ciclo 1 hoy): se abre en sin equipo.
   const away = !!planNow && ['preseason', 'paused', 'finished'].includes(planNow.kind) && !c1Today;
-  const { going, gymDone } = useClassToday(today);
+  const { going, gymDone, sport: lead, each } = useClassToday(today);
   const [where, setWhere] = useWhere(today, away ? 'sin-equipo' : 'gym');
   if (!cal || !settings) return null;
   const ws = weekOf(today, cal.cfg, cal.timeline);
@@ -65,6 +66,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
   const week = ws.status === 'active' ? ws.week : undefined;
   const wInfo = week ? weekInfo(program, week) : undefined;
   const sport = sportOf(settings);
+  const did = each.filter((x) => x.logs.length > 0).map((x) => x.sport);
   const backupDays =
     settings.lastBackupAt || settings.lastExportAt
       ? Math.floor((Date.now() - Math.max(settings.lastBackupAt ?? 0, settings.lastExportAt ?? 0)) / 86400000)
@@ -78,7 +80,11 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
     gymYesterday: training.gymYesterday,
   };
   const gym = gymAvailability(avInput);
-  const kick = kickAvailability(avInput);
+  const kicks = each.map((x) => ({
+    sport: x.sport,
+    a: kickAvailability({ ...avInput, sport: x.sport.kind }),
+  }));
+  const kick = kicks.find((x) => x.sport === lead)?.a;
 
   // El número grande es de lo que toca hoy: el otro deporte, si es su día y no hay que ir al gimnasio.
   const isKick = going && !['entrena', 'suave'].includes(training.coach?.verdict ?? '');
@@ -86,13 +92,13 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
     ? undefined
     : going
       ? {
-          title: `Pesas hechas. Falta ${sport.lower}`,
+          title: `Pesas hechas. Falta ${lead.lower}`,
           line: kick?.hint,
         }
-      : day.kick.length > 0
+      : did.length > 0
         ? {
             title: 'Día completo',
-            line: `Pesas y ${sport.lower}: por hoy es suficiente. Come bien y duerme.`,
+            line: `${sportsText([{ ...did[0], name: 'Pesas', lower: 'pesas' }, ...did])}: por hoy es suficiente. Come bien y duerme.`,
           }
         : undefined;
   const plain: DayHeadline =
@@ -111,7 +117,7 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
         planName: planName.the,
         cycle: planName.cycle,
         creatine: takesCreatine,
-        sport: sport.name,
+        sport: plan.kind === 'kickboxing' ? lead.name : sport.name,
       }),
     );
 
@@ -157,8 +163,8 @@ export function Hoy({ onQuick }: { onQuick: (k: QuickKind) => void }) {
 
       <ReadinessHero
         gym={gym}
-        kick={kick}
-        focus={isKick ? 'kick' : 'gym'}
+        kicks={kicks}
+        focus={isKick ? lead : undefined}
         checkin={ck}
         coach={training.coach}
         headline={headline}

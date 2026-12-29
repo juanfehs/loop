@@ -6,7 +6,7 @@ import {
   useCycle1,
   useLoadAdjustments,
   useProgram,
-  useSport,
+  useSports,
   useToday,
   useTakesCreatine,
 } from '../../app/context';
@@ -18,6 +18,7 @@ import { analyze, trends, type AnalysisInput } from '../../domain/analysis';
 import { gymSessions, weekOf } from '../../domain/calendar';
 import { impacts as impactsOf } from '../../domain/impacts';
 import { effectiveRows } from '../../domain/program';
+import { isOf, sportDays, sportsText } from '../../domain/sports';
 import { plannedVolume } from '../../domain/training';
 import { dayIdsOf } from '../../data/programSchema';
 
@@ -28,7 +29,8 @@ export function useAnalysis() {
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
-  const sport = useSport().name;
+  const sports = useSports();
+  const sport = sportsText(sports) || 'Otro deporte';
   const data = useAllData();
   const { current: bodyweight, hasData: hasWeights } = useTrend(today);
   const takesCreatine = useTakesCreatine();
@@ -62,8 +64,7 @@ export function useAnalysis() {
         noWeight ? Infinity : bodyweightOn(data.daily, d, bwFallback) * program.targets.proteinGPerKg[0],
       waterL: program.targets.waterLBase,
     });
-    const impacts = impactsOf(facts, today, { sleepTarget: program.targets.sleepH[0], sport });
-    const kbActive = !cal.cfg.kickboxingFrom || cal.cfg.kickboxingFrom <= today;
+    const impacts = impactsOf(facts, today, { sleepTarget: program.targets.sleepH[0], sport, sports });
     const input: AnalysisInput = {
       today,
       exercises,
@@ -106,13 +107,16 @@ export function useAnalysis() {
       noWeight,
       weightGainKgPerMonth: program.targets.weightGainKgPerMonth,
       planAhead,
-      sport,
-      kickPerWeek: kbActive ? cal.cfg.schedule.filter((s) => s.type === 'kickboxing').length : 0,
+      sports: sports.map((x) => ({
+        name: x.name,
+        perWeek: sportDays(cal.cfg.schedule, today, cal.cfg.kickboxingFrom, x),
+        dates: data.kick.filter((k) => isOf(x, k.sport)).map((k) => k.date),
+      })),
       impacts,
       unrated: sessionsWithoutLoad(data, today),
     };
     return { analysis: analyze(input), trends: trends(input), monitor: weekMonitor(data, today), impacts };
-  }, [data, cal, program, c1, adjs, today, bodyweight, hasWeights, takesCreatine, sport]);
+  }, [data, cal, program, c1, adjs, today, bodyweight, hasWeights, takesCreatine, sports, sport]);
 }
 
 const SEEN_KEY = 'loop.analisis.vistos';

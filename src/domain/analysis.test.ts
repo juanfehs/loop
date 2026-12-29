@@ -51,7 +51,7 @@ function input(over: Partial<AnalysisInput> = {}): AnalysisInput {
     sleepTarget: [7.5, 9],
     weightGainKgPerMonth: 0.5,
     planAhead: null,
-    kickPerWeek: 0,
+    sports: [],
     impacts: [],
     ...over,
   };

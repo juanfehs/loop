@@ -22,7 +22,7 @@ describe('registrar en inglés', () => {
   const ask = (text: string) =>
     m.command.parseCommand(text, {
       bottleMl: 700,
-      sport: 'Squash',
+      sports: ['Squash'],
       exercises: [{ id: 'back_squat', name: 'Back squat' }],
       isFood: (t) => m.estimate.estimateText(t).items.length > 0,
     });

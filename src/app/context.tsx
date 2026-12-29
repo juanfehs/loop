@@ -12,6 +12,7 @@ import { buildSinEquipoProgram } from '../data/sinEquipo';
 import { buildTimeline, type CalendarConfig, type TimelineEntry } from '../domain/calendar';
 import { dayKey, type DayKey } from '../domain/dates';
 import type { LoadAdjustment } from '../domain/program';
+import { onlyMySports, sportsOf, type Sport } from '../domain/sports';
 import { localize } from '../i18n/program';
 import { isEnglish } from '../i18n/t';
 
@@ -206,7 +207,7 @@ function DataProvider({ program, children }: { program: Program; children: React
       const cfg: CalendarConfig = {
         startDate: s.startDate,
         totalWeeks: program.meta.weeks,
-        schedule: withoutSport(s.schedule ?? program.weeklySchedule, sportOf(s).on),
+        schedule: onlyMySports(s.schedule ?? program.weeklySchedule, sportsOf(s)),
         adjustments: ofBlock(adjs, s),
         kickboxingFrom: s.kickboxingFrom,
       };
@@ -224,22 +225,22 @@ function DataProvider({ program, children }: { program: Program; children: React
 }
 
 /**
- * El otro deporte de la persona. Sin valor guardado es "Kickboxing" (así lo tenía quien ya usaba Loop);
- * vacío es "solo fuerza": sus días pasan a descanso y no se muestra su registro.
+ * El deporte principal de la persona. Sin valor guardado es "Kickboxing" (así lo tenía quien ya usaba
+ * Loop); vacío es "solo fuerza": sus días pasan a descanso y no se muestra su registro.
  */
 export function sportOf(s: Pick<Settings, 'sportName'> | undefined) {
-  const name = (s?.sportName ?? 'Kickboxing').trim();
-  return { name: name || 'Otro deporte', lower: name.toLowerCase(), on: !!name };
+  const main = sportsOf({ sportName: s?.sportName })[0];
+  return { name: main?.name ?? 'Otro deporte', lower: main?.lower ?? '', on: !!main };
 }
 
 export function useSport() {
   return sportOf(useSettings());
 }
 
-function withoutSport(schedule: CalendarConfig['schedule'], on: boolean): CalendarConfig['schedule'] {
-  return on
-    ? schedule
-    : schedule.map((e) => (e.type === 'kickboxing' ? { weekday: e.weekday, type: 'rest' } : e));
+/** Todos tus deportes, el principal primero. */
+export function useSports(): Sport[] {
+  const s = useSettings();
+  return useMemo(() => sportsOf(s), [s]);
 }
 
 function useData(): AppData {

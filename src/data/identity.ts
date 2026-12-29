@@ -38,7 +38,8 @@ export function naturalKey(table: string, r: Row): string | undefined {
     case 'foodEntries':
       return `meal:${str(r.date)}:${str(r.ts)}:${str(r.text)}`;
     case 'kickboxing':
-      return `sport:${str(r.date)}`;
+      // The main sport keeps the identity it always had.
+      return `sport:${str(r.date)}${r.sport ? `:${str(r.sport).toLowerCase()}` : ''}`;
     case 'calendarAdjustments':
       return `calendar:${str(r.createdAt)}:${str(r.kind)}`;
     case 'loadAdjustments':

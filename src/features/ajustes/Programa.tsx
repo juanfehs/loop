@@ -134,28 +134,61 @@ function PorQue({ program }: { program: Program }) {
 /** Dirección para comentarios, puesta al publicar (variable FEEDBACK_EMAIL del repositorio). */
 const FEEDBACK = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim();
 
-/** Botón de comentarios: abre un correo con la versión y el dispositivo ya escritos. */
+/** Lo justo para entender un fallo: la versión y qué teléfono es. */
+const device = () => {
+  const ua = navigator.userAgent;
+  const phone = /iPhone|iPad/.exec(ua)?.[0] ?? (/Android/.test(ua) ? 'Android' : 'computador');
+  return `Loop v${__APP_VERSION__} · ${phone}`;
+};
+
+/**
+ * Opinar sin cuenta ni servidor: se escribe aquí y sale por donde la persona quiera (WhatsApp, correo…),
+ * hacia quien le pasó la app. Si al publicar se puso una dirección, se abre un correo a ella.
+ */
 export function Comentarios() {
-  if (!FEEDBACK) return null;
-  const body = [
-    '¿Qué te gustó?',
-    '',
-    '¿Qué te costó o no funcionó?',
-    '',
-    '¿Qué te gustaría que hiciera?',
-    '',
-    '',
-    `— Loop v${__APP_VERSION__} · ${navigator.userAgent}`,
-  ].join('\n');
-  const href = `mailto:${FEEDBACK}?subject=${encodeURIComponent(`[Loop] Comentarios v${__APP_VERSION__}`)}&body=${encodeURIComponent(body)}`;
+  const [text, setText] = useState('');
+  const send = async () => {
+    const body = ['Mi opinión de Loop:', text.trim(), '', `— ${device()}`].join('\n');
+    if (FEEDBACK) {
+      window.location.href = `mailto:${FEEDBACK}?subject=${encodeURIComponent('Loop')}&body=${encodeURIComponent(body)}`;
+      return;
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ text: body });
+        setText('');
+        return toast('Gracias por contarlo');
+      } catch (e) {
+        // Cerrar el menú no es un error, y lo escrito se queda.
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(body);
+      toast('Copiado: pégalo en un mensaje');
+    } catch {
+      toast('No se pudo enviar. Cópialo a mano.');
+    }
+  };
   return (
-    <Section title="Comentarios">
+    <Section title="Tu opinión">
       <p className="text-sm text-muted">
-        Loop está en prueba. Cuéntanos qué funciona y qué no: abre un correo con la versión ya escrita.
+        {FEEDBACK
+          ? 'Loop está en prueba. Se abre un correo con lo que escribas.'
+          : 'Loop está en prueba. Escríbelo aquí y envíaselo a quien te pasó la app.'}
       </p>
-      <a className="btn-primary w-full" href={href}>
-        Enviar comentarios
-      </a>
+      <textarea
+        className="field min-h-[96px] py-3"
+        aria-label="Tu opinión"
+        placeholder="Qué te gustó, qué te costó, qué le falta"
+        value={text}
+        maxLength={2000}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button className="btn-primary w-full" disabled={!text.trim()} onClick={send}>
+        Enviar
+      </button>
+      <p className="text-center text-xs text-muted">Solo se agrega: {device()}</p>
     </Section>
   );
 }

@@ -163,6 +163,24 @@ describe('routine builder, single cases', () => {
     expect(r.reasons.map((x) => x.id)).toContain('pesado');
   });
 
+  it('plans the week around two sports', () => {
+    const r = buildProgram(
+      {
+        ...base,
+        sport: { name: 'Kickboxing', weekdays: [2] },
+        moreSports: [{ name: 'Squash', weekdays: [4, 5] }],
+      },
+      template,
+      TODAY,
+    );
+    const at = (wd: number) => r.program.weeklySchedule.find((e) => e.weekday === wd);
+    expect(at(2)).toEqual({ weekday: 2, type: 'kickboxing' });
+    expect(at(4)).toEqual({ weekday: 4, type: 'kickboxing', sport: 'Squash' });
+    // Friday is a gym day: the gym stays.
+    expect(at(5)?.type).toBe('gym');
+    expect(r.reasons.find((x) => x.id === 'dias-deporte')?.title).toContain('kickboxing / squash');
+  });
+
   it('keeps sport days on the week plan and leaves gym days for the gym', () => {
     const r = buildProgram({ ...base, sport: { name: 'Squash', weekdays: [2, 4, 5] } }, template, TODAY);
     const types = r.program.weeklySchedule.map((x) => x.type);

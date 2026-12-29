@@ -4,7 +4,7 @@ import { commandLabel, parseCommand, type CommandContext } from './command';
 
 const ctx: CommandContext = {
   bottleMl: 600,
-  sport: 'Kickboxing',
+  sports: ['Kickboxing', 'Squash'],
   exercises: [
     { id: 'back_squat', name: 'Sentadilla trasera' },
     { id: 'bench_press', name: 'Press banca' },
@@ -60,7 +60,9 @@ describe('la barra entiende lo que escribes', () => {
     expect(p('agua')).toEqual({ do: 'abrir', kind: 'agua' });
     expect(p('peso')).toEqual({ do: 'abrir', kind: 'peso' });
     expect(p('kickboxing 60 min')).toEqual({ do: 'abrir', kind: 'kickboxing' });
-    expect(parseCommand('kickboxing', { ...ctx, sport: '' })).toBeNull();
+    expect(p('squash 45 min')).toEqual({ do: 'abrir', kind: 'kickboxing', sport: 'Squash' });
+    expect(p('1 h de squash')).toEqual({ do: 'abrir', kind: 'kickboxing', sport: 'Squash' });
+    expect(parseCommand('kickboxing', { ...ctx, sports: [] })).toBeNull();
   });
 
   it('encuentra pantallas y ejercicios', () => {

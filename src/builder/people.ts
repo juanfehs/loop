@@ -61,6 +61,7 @@ export function someone(r: () => number, fixed: Partial<Answers> = {}): Answers 
     place: pick(PLACES),
     equipment: some(EQUIPMENT, r()),
     sport: r() < 0.3 ? { name: 'Fútbol', weekdays: some([1, 2, 3, 4, 5, 6, 7], 0.3) } : undefined,
+    moreSports: [],
     skill: r() < 0.5 ? pick(SKILLS) : undefined,
     age: pick([...AGES, undefined]),
     dose: pick(DOSES),

@@ -2,14 +2,15 @@ import { knowsWeight } from '../builder/routine';
 import { ofBlock } from '../data/block';
 import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../data/db';
-import { waterMl } from '../data/repo';
+import { db, type KickboxingLog } from '../data/db';
+import { patchSettings, waterMl } from '../data/repo';
 import { C2, cycleOf, isReal } from '../data/sources';
 import { weightTrend, proteinTarget, waterTargetL } from '../domain/body';
 import { energyModel, priorTdee, type EnergyModel } from '../domain/energy';
 import { addDays, type DayKey } from '../domain/dates';
 import { planFor } from '../domain/calendar';
-import { sportOf, useCalendar, useProgram, useSettings } from './context';
+import { isOf, sportBy, sportDays, type Sport } from '../domain/sports';
+import { useCalendar, useProgram, useSettings, useSports } from './context';
 
 export function useDay(date: DayKey) {
   const daily = useLiveQuery(() => db.dailyLogs.get(date), [date]);
@@ -43,14 +44,26 @@ export function useTrend(today: DayKey) {
   }, [pts, today, program]);
 }
 
+export interface SportToday {
+  sport: Sport;
+  /** Lo que anotaste hoy de este deporte. */
+  logs: KickboxingLog[];
+  /** Toca hoy según tu semana. */
+  scheduled: boolean;
+  /** Dijiste "hoy también voy". */
+  chosen: boolean;
+  /** Vas hoy y aún no la anotas. */
+  going: boolean;
+}
+
 /**
- * Tu otro deporte hoy: `going` si toca o dijiste que vas y aún no la anotas; `logs`, las anotadas.
- * `gymDone`: ya terminaste un entreno hoy, de cualquier programa.
+ * Tus otros deportes hoy. `going` si alguno falta por hacer; `sport`, el que falta (o el que ya hiciste);
+ * `each`, uno por uno. `gymDone`: ya terminaste un entreno hoy, de cualquier programa.
  */
 export function useClassToday(today: DayKey) {
   const settings = useSettings();
   const cal = useCalendar();
-  const sport = sportOf(settings);
+  const sports = useSports();
   const logs = useLiveQuery(() => db.kickboxing.where('date').equals(today).toArray(), [today]) ?? [];
   const gymDone =
     useLiveQuery(
@@ -60,9 +73,33 @@ export function useClassToday(today: DayKey) {
         ),
       [today],
     ) ?? false;
-  const scheduled = sport.on && !!cal && planFor(today, cal.cfg, cal.timeline).kind === 'kickboxing';
-  const chosen = sport.on && settings?.sportToday === today;
-  return { sport, logs, scheduled, chosen, gymDone, going: (scheduled || chosen) && logs.length === 0 };
+  const plan = sports.length && cal ? planFor(today, cal.cfg, cal.timeline) : null;
+  const picked = settings?.sportToday === today ? (settings.sportsToday ?? ['']) : [];
+  const each: SportToday[] = sports.map((sport) => {
+    const mine = logs.filter((k) => isOf(sport, k.sport));
+    const scheduled = plan?.kind === 'kickboxing' && isOf(sport, plan.sport);
+    const chosen = picked.some((x) => isOf(sport, x || undefined));
+    return { sport, logs: mine, scheduled, chosen, going: (scheduled || chosen) && !mine.length };
+  });
+  const lead = each.find((x) => x.going) ?? each.find((x) => x.logs.length) ?? each[0];
+  return {
+    sport: lead?.sport ?? sportBy(sports),
+    on: sports.length > 0,
+    each,
+    logs,
+    scheduled: each.some((x) => x.scheduled),
+    chosen: each.some((x) => x.chosen),
+    gymDone,
+    going: each.some((x) => x.going),
+  };
+}
+
+/** Decir que hoy vas (o ya no) a uno de tus deportes. */
+export function goToday(today: DayKey, each: SportToday[], sport: Sport) {
+  const now = each.filter((x) => (x.sport === sport ? !x.chosen : x.chosen)).map((x) => x.sport.tag ?? '');
+  return patchSettings(
+    now.length ? { sportToday: today, sportsToday: now } : { sportToday: undefined, sportsToday: undefined },
+  );
 }
 
 export function useTargets(today: DayKey) {
@@ -145,12 +182,11 @@ export function useEnergy(today: DayKey): EnergyModel | undefined {
   return useMemo(() => {
     if (!data) return undefined;
     const schedule = cal?.cfg.schedule ?? program.weeklySchedule;
-    const kbActive = !cal?.cfg.kickboxingFrom || cal.cfg.kickboxingFrom <= today;
     const prior = priorTdee({
       weightKg: current,
       fatPct: data.lastFat?.fatPct ?? program.athlete.startBodyFatPct,
       gymPerWeek: schedule.filter((s) => s.type === 'gym').length,
-      kickboxingPerWeek: kbActive ? schedule.filter((s) => s.type === 'kickboxing').length : 0,
+      kickboxingPerWeek: sportDays(schedule, today, cal?.cfg.kickboxingFrom),
     });
     return energyModel({
       today,

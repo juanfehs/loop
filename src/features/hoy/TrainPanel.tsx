@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useProgram } from '../../app/context';
-import { useClassToday } from '../../app/hooks';
+import { goToday, useClassToday, type SportToday } from '../../app/hooks';
 import type { C1Day } from '../../data/history';
-import { patchSettings } from '../../data/repo';
 import type { DayPlan } from '../../domain/calendar';
 import type { DayKey } from '../../domain/dates';
 import { doubleDayTips } from '../../domain/doubleDay';
@@ -30,15 +29,15 @@ export function TrainPanel({
   transition: boolean;
   where: Where;
   setWhere: (w: Where) => void;
-  onQuick: (k: QuickKind) => void;
+  onQuick: (k: QuickKind, sport?: string) => void;
 }) {
-  const { sport, going, chosen, gymDone } = useClassToday(today);
+  const { on, going, chosen, gymDone } = useClassToday(today);
   const { slots, coach } = training;
   const toGym = ['entrena', 'suave'].includes(coach?.verdict ?? '');
   // Lo que falta va primero: con las pesas hechas (o sin pesas hoy), la clase sube.
   const classFirst = going && !toGym && (slots.length > 0 || gymDone);
-  const classCard = sport.on && (
-    <ClassCard
+  const classCard = on && (
+    <Classes
       today={today}
       // Fuera del ciclo no hay sesión del día: "también voy" ya dice que habrá pesas.
       gym={gymDone ? 'hecho' : toGym || (chosen && !slots.length) ? 'pendiente' : null}
@@ -81,8 +80,11 @@ export function TrainPanel({
   );
 }
 
-/** Tu otro deporte: decir que hoy vas, qué cambia si también hay pesas, y anotar la clase. */
-function ClassCard({
+/**
+ * Tus otros deportes. Con uno solo, su tarjeta; con varios, una tarjeta para cada uno de los de hoy y el
+ * resto en una lista corta, para no llenar la pantalla de lo que hoy no haces.
+ */
+function Classes({
   today,
   gym,
   main,
@@ -92,23 +94,98 @@ function ClassCard({
   /** Las pesas de hoy; null si hoy no tocan. */
   gym: 'pendiente' | 'hecho' | null;
   main: boolean;
-  onQuick: (k: QuickKind) => void;
+  onQuick: (k: QuickKind, sport?: string) => void;
+}) {
+  const { each } = useClassToday(today);
+  if (each.length < 2)
+    return each.map((x) => (
+      <ClassCard key={x.sport.name} one={x} each={each} {...{ today, gym, main, onQuick }} />
+    ));
+  const now = each.filter((x) => x.going || x.logs.length > 0);
+  const rest = each.filter((x) => !now.includes(x));
+  // Un solo botón naranja: el del primero que falta.
+  const first = now.find((x) => x.going);
+  // El consejo sale una vez, con el que falta: dos juntos se contradicen.
+  const told = first ?? now[now.length - 1];
+  return (
+    <>
+      {now.map((x) => (
+        <ClassCard
+          key={x.sport.name}
+          one={x}
+          each={each}
+          today={today}
+          gym={gym}
+          main={main && x === first}
+          quiet={x !== told}
+          onQuick={onQuick}
+        />
+      ))}
+      {rest.length > 0 && (
+        <section className="group-list" aria-label="Tus otros deportes">
+          <ul>
+            {rest.map(({ sport }) => (
+              <li key={sport.name} className="flex min-h-[60px] items-center gap-3 px-4">
+                <Icon name={sport.icon} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate font-semibold">{sport.name}</span>
+                <button
+                  className="btn-ghost btn-sm shrink-0"
+                  aria-label={`Hoy voy a ${sport.lower}`}
+                  onClick={() => goToday(today, each, sport)}
+                >
+                  Hoy voy
+                </button>
+                <button
+                  className="btn-ghost btn-sm shrink-0"
+                  aria-label={`Registrar ${sport.lower}`}
+                  onClick={() => onQuick('kickboxing', sport.tag)}
+                >
+                  <Icon name="plus" size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Uno de tus deportes: decir que hoy vas, qué cambia si también hay pesas, y anotarlo. */
+function ClassCard({
+  one,
+  each,
+  today,
+  gym,
+  main,
+  quiet,
+  onQuick,
+}: {
+  one: SportToday;
+  each: SportToday[];
+  today: DayKey;
+  gym: 'pendiente' | 'hecho' | null;
+  main: boolean;
+  /** Sin consejos: ya los da la tarjeta de otro deporte de hoy. */
+  quiet?: boolean;
+  onQuick: (k: QuickKind, sport?: string) => void;
 }) {
   const program = useProgram();
-  const { sport, logs, scheduled, chosen, going } = useClassToday(today);
+  const { sport, logs, scheduled, chosen, going } = one;
   const last = logs[logs.length - 1];
   const tips = doubleDayTips({
     gym,
     clase: last ? 'hecha' : going ? 'pendiente' : null,
     hardSparring: logs.some((k) => k.hardSparring),
     sport: sport.lower,
+    combat: sport.kind === 'combate',
     cardio: program.optional.cardio.days.length > 0,
   });
   return (
     <section className="card" aria-label={sport.name}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex flex-1 basis-[140px] items-center gap-3 font-semibold">
-          <Icon name="glove" className="shrink-0 text-muted" />
+          <Icon name={sport.icon} className="shrink-0 text-muted" />
           <span className="min-w-0">
             {sport.name}
             {(last || going) && (
@@ -116,23 +193,25 @@ function ClassCard({
                 {last
                   ? `${last.minutes} min · RPE ${last.rpe}${last.sparring ? ' · sparring' : ''}`
                   : scheduled
-                    ? 'Hoy toca clase'
+                    ? 'Hoy toca'
                     : 'Hoy también vas'}
               </span>
             )}
           </span>
         </span>
-        <Link to="/reloj" className="btn-ghost btn-sm shrink-0" aria-label="Reloj de rounds">
-          <Icon name="timer" size={18} />
-        </Link>
+        {sport.kind === 'combate' && (
+          <Link to="/reloj" className="btn-ghost btn-sm shrink-0" aria-label="Reloj de rounds">
+            <Icon name="timer" size={18} />
+          </Link>
+        )}
         <button
           className={`shrink-0 ${going && main ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}`}
-          onClick={() => onQuick('kickboxing')}
+          onClick={() => onQuick('kickboxing', sport.tag)}
         >
-          {last ? 'Corregir' : 'Registrar clase'}
+          {last ? 'Corregir' : sport.kind === 'combate' ? 'Registrar clase' : 'Registrar'}
         </button>
       </div>
-      {tips.length > 0 && (
+      {!quiet && tips.length > 0 && (
         <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm text-muted">
           {tips.map((t) => (
             <li key={t}>{t}</li>
@@ -141,11 +220,11 @@ function ClassCard({
       )}
       {!last &&
         (scheduled ? (
-          <KickboxingNotYet today={today} quiet />
+          !sport.tag && <KickboxingNotYet today={today} quiet />
         ) : (
           <button
             className="-mb-2 mt-1 min-h-[44px] text-sm font-semibold text-muted"
-            onClick={() => patchSettings({ sportToday: chosen ? undefined : today })}
+            onClick={() => goToday(today, each, sport)}
           >
             {chosen ? 'Hoy no voy' : 'Hoy también voy'}
           </button>

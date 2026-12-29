@@ -42,10 +42,14 @@ export interface Settings extends Pick<Stamped, 'updatedAt'> {
    * solo fuerza: no se muestran sus días ni su registro.
    */
   sportName?: string;
+  /** Los demás deportes que haces, además del principal (ver domain/sports.ts). */
+  moreSports?: string[];
   /** Fecha desde la que haces kickboxing (sin valor = desde el inicio). */
   kickboxingFrom?: DayKey;
   /** El día que dijiste "hoy también voy" a tu otro deporte; otro día no dice nada. */
   sportToday?: DayKey;
+  /** A cuáles, ese día. Sin valor = al principal. El principal va como "". */
+  sportsToday?: string[];
   /** Dosis de creatina que tomas (sin valor = 3 g). */
   creatineG?: number;
   /** Tu termo o botella (ml) para el botón rápido de agua. Por defecto 600. */
@@ -249,10 +253,13 @@ export interface Checkin extends Demo, Pick<Stamped, 'updatedAt'> {
 export interface KickboxingLog extends Demo, Stamped {
   id?: number;
   date: DayKey;
+  /** Sin valor = tu deporte principal. */
+  sport?: string;
   minutes: number;
   rpe: number;
   sparring: boolean;
   hardSparring?: boolean;
+  /** Rondas, o juegos en un deporte de raqueta. */
   rounds?: number;
   notes?: string;
   srpe: number;

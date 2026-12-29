@@ -2,7 +2,7 @@ import { leads } from '../../builder/routine';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ciclo1Ajustes, Pantalla } from './Extras';
-import { ComidaAjustes, TuSemana } from './Semana';
+import { ComidaAjustes, TusDeportes, TuSemana } from './Semana';
 import { TuMotivo, TusMaquinas } from './Personal';
 import { Comentarios, TuPrograma } from './Programa';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -31,6 +31,7 @@ import { clearDemo, hasRealData, loadDemo } from '../../data/demo';
 import { buildIcs, type IcsEvent } from '../../domain/ics';
 import { gymSessions, planFor, buildTimeline, weekOf } from '../../domain/calendar';
 import { addDays, isoWeekday, mondayOf, parseNum, validStart } from '../../domain/dates';
+import { sameSport, sportBy, sportsOf, sportsText } from '../../domain/sports';
 import { effectiveRows, setsRepsText } from '../../domain/program';
 import { ALL_PLATES_LB } from '../../domain/strength';
 import { validEmail } from '../../domain/email';
@@ -43,7 +44,7 @@ const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
 
 /** Las secciones de Ajustes: cada una en su pantalla, para no buscar en una lista de ocho pantallas. */
 const GROUPS = [
-  { id: 'perfil', icon: 'user', title: 'Perfil', note: 'Nombre, correo, estatura y tu motivo' },
+  { id: 'perfil', icon: 'user', title: 'Perfil', note: 'Nombre, estatura, tus deportes y tu motivo' },
   { id: 'programa', icon: 'plan', title: 'Tu programa', note: 'Rutina, días de la semana y calendario' },
   { id: 'gimnasio', icon: 'weights', title: 'Gimnasio', note: 'Discos, barra, horas y tus máquinas' },
   { id: 'comida', icon: 'food', title: 'Comida', note: 'Qué se anota y qué se muestra' },
@@ -71,6 +72,7 @@ export default function Ajustes() {
           {group.id === 'perfil' && (
             <>
               <Perfil s={s} />
+              <TusDeportes s={s} />
               <TuMotivo s={s} />
             </>
           )}
@@ -181,6 +183,8 @@ function Perfil({ s }: { s: Settings }) {
     const h = parseNum(height);
     const t = parseNum(target);
     if (!(h > 120 && h < 230) || !(t > 40 && t < 200)) return toast('Revisa estatura y meta.');
+    if ((s.moreSports ?? []).some((x) => sameSport(x, sport)))
+      return toast(`${sport.trim()} ya está en tus deportes`);
     const startDate = isoWeekday(start) === 1 ? start : mondayOf(start);
     await patchSettings({
       name: name.trim() || undefined,
@@ -239,7 +243,7 @@ function Perfil({ s }: { s: Settings }) {
       </div>
       <div>
         <label htmlFor="aj-sport" className="label">
-          Otro deporte
+          Deporte principal, además de las pesas
         </label>
         <input
           id="aj-sport"
@@ -313,7 +317,7 @@ function Gimnasio({ s }: { s: Settings }) {
         </div>
         <div hidden={!sportOf(s).on}>
           <label htmlFor="aj-kb" className="label">
-            Hora de {sportOf(s).lower || 'tu otro deporte'}
+            Hora de {sportsText(sportsOf(s)).toLowerCase() || 'tu otro deporte'}
           </label>
           <input
             id="aj-kb"
@@ -427,8 +431,8 @@ function CalendarioIcs({ s }: { s: Settings }) {
             date: d,
             start: s.kickboxingTime,
             durationMin: 90,
-            title: sportOf(s).name,
-            description: 'Registra la clase en Loop (duración, RPE y sparring).',
+            title: sportBy(sportsOf(s), p.sport).name,
+            description: 'Regístralo en Loop: duración y RPE.',
             alarmMin: 60,
           });
       }
@@ -439,8 +443,9 @@ function CalendarioIcs({ s }: { s: Settings }) {
     <Section title="Calendario del iPhone">
       <p className="text-sm text-muted">
         Archivo .ics con las sesiones de gimnasio a las {s.gymTime}
-        {sportOf(s).on && ` y ${sportOf(s).lower} a las ${s.kickboxingTime}`}, con alarma 60 minutos antes. Si
-        cambias el calendario, descárgalo de nuevo (los eventos se actualizan, no se duplican).
+        {sportOf(s).on && ` y ${sportsText(sportsOf(s)).toLowerCase()} a las ${s.kickboxingTime}`}, con alarma
+        60 minutos antes. Si cambias el calendario, descárgalo de nuevo (los eventos se actualizan, no se
+        duplican).
       </p>
       <button className="btn-ghost w-full" onClick={make}>
         Descargar calendario (.ics)

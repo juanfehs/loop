@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { BodyMap, type BodyMapProps } from '../BodyMap';
+import { BodyMap, TOKEN, type BodyMapProps } from '../BodyMap';
 import { Icon } from '../ui';
 import { loadEngine, type Engine, type Look, type Rgb } from './engine';
+import { Callouts, type Follow, type Tags } from './Callouts';
 import { BACK, HOME, SHOTS, Stage } from './stage';
 
 const ROUND =
@@ -19,14 +20,22 @@ export function toRgb(css: string): Rgb {
 function lookOf(e: Engine, p: Pick<BodyMapProps, 'levels' | 'palette' | 'selected'>): Look {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => toRgb(css.getPropertyValue(name));
-  const scale = p.palette === 'stim' ? 'heat' : 'rec';
+  const scale = TOKEN[p.palette];
+  // Entre dos niveles, el color se mezcla: 12 y 18 series no se ven iguales.
+  const shade = (level: number): Rgb => {
+    const lo = Math.floor(level);
+    const a = v(`--${scale}-${lo}`);
+    if (level === lo) return a;
+    const b = v(`--${scale}-${lo + 1}`);
+    return a.map((x, i) => x + (b[i] - x) * (level - lo)) as Rgb;
+  };
   return {
     colors: e.groups.map((g) =>
       g === 'hueso'
         ? v('--body-bone')
         : g
           ? // El elegido se tiene que distinguir aunque no lleve series.
-            v(`--${scale}-${Math.max(p.levels[g] ?? 0, scale === 'heat' && g === p.selected ? 2 : 0)}`)
+            shade(Math.max(p.levels[g] ?? 0, scale === 'heat' && g === p.selected ? 2 : 0))
           : v('--body-neutral'),
     ),
     focus: e.groups.map((g) => (!p.selected ? 1 : g === p.selected ? 2 : 0)),
@@ -165,6 +174,7 @@ export function BodyStage({
   onSelect,
   onHover,
   sweepKey,
+  tags,
   ...p
 }: Omit<BodyMapProps, 'only' | 'onSelect'> & {
   onSelect: (muscle: string | null) => void;
@@ -172,6 +182,8 @@ export function BodyStage({
   onHover?: (muscle: string | null) => void;
   /** Al cambiar, la luz recorre el cuerpo otra vez. */
   sweepKey?: string;
+  /** Lo que se escribe al lado de cada músculo. Con uno elegido no se muestran. */
+  tags?: Tags;
 }) {
   const engine = useEngine();
   const theme = useTheme();
@@ -185,8 +197,10 @@ export function BodyStage({
   const drag = useRef<{ x: number; y: number; moved: boolean; hit: string | null }>();
   const { levels, palette } = p;
   const shown = hover ?? selected ?? null;
+  const callouts = useRef<Follow>();
   const { canvas, stage } = useCanvas(engine, (c, e) => {
     const s = new Stage(c, e, lookOf(e, { levels, palette, selected }), { ...HOME, yaw: HOME.yaw - 1.1 });
+    s.onFrame = (at) => callouts.current?.(at);
     s.sweep();
     return s;
   });
@@ -202,6 +216,8 @@ export function BodyStage({
   useEffect(() => {
     if (engine) stage.current?.look(lookOf(engine, { levels: JSON.parse(key), palette, selected: shown }));
   }, [engine, stage, key, palette, shown, theme]);
+  // Etiquetas nuevas: se dibuja otra vez para que cada línea sepa a dónde ir.
+  useEffect(() => stage.current?.wake(), [engine, stage, tags]);
   useEffect(() => {
     const s = stage.current;
     if (!s) return;
@@ -269,6 +285,9 @@ export function BodyStage({
         onPointerCancel={end}
         onPointerLeave={() => !drag.current && setHover(null)}
       />
+      {tags && engine && (
+        <Callouts tags={tags} names={p.names} hidden={!!selected} follow={callouts} onSelect={onSelect} />
+      )}
       <button
         className={`${ROUND} right-0`}
         aria-label={back ? 'Ver de frente' : 'Ver de espalda'}

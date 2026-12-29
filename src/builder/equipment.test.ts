@@ -22,6 +22,7 @@ const base: Answers = {
   avoid: [],
   health: [],
   swaps: {},
+  moreSports: [],
   style: 'pesas',
   extras: [],
   dose: 0,

@@ -44,6 +44,7 @@ import { formatDateLong, WEEKDAYS, WEEKDAYS_SHORT, parseNum, type DayKey } from 
 import { validEmail } from '../../domain/email';
 import { moved, Reorder } from '../../ui/Reorder';
 import { Icon, Sheet, toast } from '../../ui/ui';
+import { sameSport } from '../../domain/sports';
 import { MotiveForm, type Motive } from './Motivo';
 import { OwnForm, OwnPicker } from './Propias';
 import { say } from '../../i18n/t';
@@ -159,8 +160,17 @@ export function CrearRutina({
   const [own, setOwn] = useState<string[]>(initial?.own ?? []);
   const [dayOrder, setDayOrder] = useState<string[]>(initial?.dayOrder ?? []);
   const [order, setOrder] = useState<Record<string, string[]>>(initial?.order ?? {});
-  const [sportName, setSportName] = useState(initial?.sport?.name ?? '');
-  const [sportDays, setSportDays] = useState<number[]>(initial?.sport?.weekdays ?? []);
+  /** Siempre hay al menos una casilla; las vacías no cuentan. */
+  const [sports, setSports] = useState<Answers['moreSports']>(() => {
+    // Quien ya usa Loop parte de sus Ajustes: el principal sigue siendo el principal.
+    const all = about?.sports ?? (initial?.sport ? [initial.sport, ...(initial.moreSports ?? [])] : []);
+    return all.length ? all : [{ name: '', weekdays: [] }];
+  });
+  const mySports = sports
+    .map((x) => ({ ...x, name: x.name.trim() }))
+    .filter((x, i, all) => x.name && all.findIndex((y) => sameSport(x.name, y.name)) === i);
+  const setSport = (i: number, patch: Partial<Answers['moreSports'][number]>) =>
+    setSports((xs) => xs.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const [priority, setPriority] = useState<Answers['priority']>(initial?.priority);
   const [name, setName] = useState(about?.name ?? '');
   const [email, setEmail] = useState(about?.email ?? '');
@@ -206,7 +216,8 @@ export function CrearRutina({
           priority,
           swaps,
           ...(!teen && weight.trim() && weightOk ? { weightKg: kg } : {}),
-          ...(sportName.trim() ? { sport: { name: sportName.trim(), weekdays: sportDays } } : {}),
+          ...(mySports.length ? { sport: mySports[0] } : {}),
+          moreSports: mySports.slice(1),
         }
       : null;
 
@@ -611,31 +622,47 @@ export function CrearRutina({
           title="¿Haces otro deporte?"
           hint="Opcional. Loop intenta no poner pierna esos días ni el día antes."
         >
-          <input
-            className="field"
-            aria-label="Tu deporte"
-            placeholder="Ej.: fútbol, squash, jiu jitsu"
-            value={sportName}
-            maxLength={40}
-            onChange={(e) => setSportName(e.target.value)}
-          />
-          {sportName.trim() && (
-            <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Días de tu deporte">
-              {WEEKDAYS_SHORT.map((d, k) => (
-                <button
-                  key={d + k}
-                  className="chip px-0"
-                  aria-pressed={sportDays.includes(k + 1)}
-                  aria-label={WEEKDAYS[k]}
-                  onClick={() => setSportDays(toggle(sportDays, k + 1).sort())}
+          {sports.map((x, i) => (
+            <div key={i} className="space-y-2">
+              <input
+                className="field"
+                aria-label={i ? `Tu deporte ${i + 1}` : 'Tu deporte'}
+                placeholder={i ? 'Otro más' : 'Ej.: fútbol, squash, jiu jitsu'}
+                value={x.name}
+                maxLength={40}
+                onChange={(e) => setSport(i, { name: e.target.value })}
+              />
+              {x.name.trim() && (
+                <div
+                  className="grid grid-cols-7 gap-1.5"
+                  role="group"
+                  aria-label={i ? `Días de ${x.name.trim()}` : 'Días de tu deporte'}
                 >
-                  {d}
-                </button>
-              ))}
+                  {WEEKDAYS_SHORT.map((d, k) => (
+                    <button
+                      key={d + k}
+                      className="chip px-0"
+                      aria-pressed={x.weekdays.includes(k + 1)}
+                      aria-label={WEEKDAYS[k]}
+                      onClick={() => setSport(i, { weekdays: toggle(x.weekdays, k + 1).sort() })}
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+          ))}
+          {sports.length < 4 && sports[sports.length - 1].name.trim() && (
+            <button
+              className="btn-ghost w-full"
+              onClick={() => setSports((xs) => [...xs, { name: '', weekdays: [] }])}
+            >
+              <Icon name="plus" size={18} /> Hago otro más
+            </button>
           )}
           <button className="btn-primary w-full" onClick={next}>
-            {sportName.trim() ? 'Continuar' : 'No hago otro'}
+            {mySports.length ? 'Continuar' : 'No hago otro'}
           </button>
           <button className="btn-ghost w-full" disabled={!template} onClick={() => go('plan')}>
             Saltar lo que falta y ver mi rutina

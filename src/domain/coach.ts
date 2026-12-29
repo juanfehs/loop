@@ -88,7 +88,7 @@ export function coachToday(o: CoachInput): CoachResult | undefined {
     advice.push({
       id: 'semana',
       source: 'programa',
-      text: `Hiciste las ${o.slots.length} sesiones de la semana. Si quieres moverte, kickboxing o cardio suave.`,
+      text: `Hiciste las ${o.slots.length} sesiones de la semana. Si quieres moverte, tu otro deporte o cardio suave.`,
     });
     return { verdict: 'hecho', title: 'Semana completa', advice };
   }

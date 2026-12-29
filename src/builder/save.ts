@@ -3,7 +3,7 @@ import { db, defaultSettings, type Settings } from '../data/db';
 import type { Program } from '../data/programSchema';
 import { saveUserFile } from '../data/userProgram';
 import type { Answers } from './answers';
-import type { BuildResult } from './build';
+import { sportsIn, type BuildResult } from './build';
 
 /** Answers that are settings of the person, not part of the routine. */
 export interface About {
@@ -11,6 +11,8 @@ export interface About {
   /** Kept on the phone. Nothing sends it. */
   email?: string;
   creatine: boolean;
+  /** The sports they already have in Loop and their days, the main one first. */
+  sports?: Answers['moreSports'];
   motive?: Settings['motive'];
   /** Every machine they added, the ones this routine does not use too. */
   machines?: Settings['machines'];
@@ -21,6 +23,9 @@ function settingsOf(r: BuildResult, a: Answers, about: About): Partial<Settings>
   return {
     startDate: r.program.meta.defaultStartDate,
     sportName: a.sport?.name.trim() ?? '',
+    moreSports: sportsIn(a)
+      .slice(1)
+      .map((s) => s.name),
     noCreatine: !about.creatine || teen || undefined,
     ...(about.name?.trim() ? { name: about.name.trim() } : {}),
     // Both can be cleared in the form, so an empty one is saved too.
