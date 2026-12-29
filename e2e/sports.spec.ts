@@ -28,9 +28,11 @@ test('kickboxing y squash: cada uno con sus días, su registro y su nombre', asy
   const sheet = page.getByRole('dialog', { name: 'Squash' });
   await expect(sheet.getByText('Hubo sparring')).toHaveCount(0);
   await sheet.getByRole('button', { name: '7', exact: true }).click();
-  await sheet.getByLabel('Juegos (opcional)').fill('5');
+  await expect(sheet.getByText(/Rondas/)).toHaveCount(0);
+  await sheet.getByLabel('Juegos ganados').fill('3');
+  await sheet.getByLabel('Juegos perdidos').fill('1');
   await sheet.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await expect(card(page, 'Squash').getByText('60 min · RPE 7')).toBeVisible();
+  await expect(card(page, 'Squash').getByText('60 min · RPE 7 · 3-1')).toBeVisible();
   // El kickboxing sigue pendiente y se anota aparte.
   await card(page, 'Kickboxing').getByRole('button', { name: 'Registrar clase' }).click();
   const kick = page.getByRole('dialog', { name: 'Clase de kickboxing' });
@@ -50,6 +52,48 @@ test('kickboxing y squash: cada uno con sus días, su registro y su nombre', asy
   await card(page, 'Kickboxing').getByRole('button', { name: 'Registrar clase' }).click();
   await expect(kick.getByText(/60 min · RPE 7/)).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('una sesión de cualquier deporte: se elige al anotarla y cada uno pide lo suyo', async ({ page }) => {
+  await page.clock.install({ time: TUESDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  const sheet = page.getByRole('dialog');
+  // Desde el +, sin haberlo agregado antes en Perfil.
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Registro rápido' }).click();
+  await sheet.getByRole('button', { name: 'Deporte', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Squash', exact: true }).click();
+  await expect(sheet.getByLabel('Juegos ganados')).toBeVisible();
+  await expect(sheet.getByText(/Rondas|sparring/)).toHaveCount(0);
+  // Se cambia de deporte sin salir.
+  await sheet.getByRole('button', { name: /Cambiar/ }).click();
+  await sheet.getByRole('button', { name: 'Kickboxing', exact: true }).click();
+  await expect(sheet.getByLabel('Rondas (opcional)')).toBeVisible();
+  await expect(sheet.getByLabel('Juegos ganados')).toHaveCount(0);
+  await sheet.getByRole('button', { name: /Cambiar/ }).click();
+  await sheet.getByRole('button', { name: 'Correr', exact: true }).click();
+  await sheet.getByRole('button', { name: '30 min' }).click();
+  await sheet.getByLabel('Distancia (opcional)').fill('5');
+  await expect(sheet.getByText('6:00 min/km')).toBeVisible();
+  await sheet.getByRole('button', { name: '6', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(card(page, 'Correr').getByText('30 min · RPE 6 · 5 km')).toBeVisible();
+
+  // Desde Hoy, uno escrito a mano. Quedan los tres en la lista.
+  await page.getByRole('button', { name: 'Registrar otro deporte' }).click();
+  await sheet.getByLabel('Escribe otro deporte').fill('Escalada');
+  await sheet.getByRole('button', { name: 'Elegir' }).click();
+  await sheet.getByRole('button', { name: '5', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(card(page, 'Escalada').getByText('60 min · RPE 5')).toBeVisible();
+
+  // Anotado con el deporte que no era: se corrige sin perder nada.
+  await card(page, 'Escalada').getByRole('button', { name: 'Corregir' }).click();
+  await sheet.getByLabel('Deporte de este registro').selectOption('Kickboxing');
+  await sheet.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(card(page, 'Kickboxing').getByText('60 min · RPE 5')).toBeVisible();
+  await expect(card(page, 'Escalada')).toHaveCount(0);
 });
 
 test('la opinión sale por el menú de compartir, solo con la versión y el teléfono', async ({ page }) => {

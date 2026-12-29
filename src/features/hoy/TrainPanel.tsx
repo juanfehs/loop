@@ -5,6 +5,7 @@ import type { C1Day } from '../../data/history';
 import type { DayPlan } from '../../domain/calendar';
 import type { DayKey } from '../../domain/dates';
 import { doubleDayTips } from '../../domain/doubleDay';
+import { sessionLine } from '../../domain/sports';
 import { Icon } from '../../ui/ui';
 import type { QuickKind } from '../registro/QuickSheet';
 import { Cycle1TodayCard, TransitionTrain } from './Cycle1Cards';
@@ -31,12 +32,12 @@ export function TrainPanel({
   setWhere: (w: Where) => void;
   onQuick: (k: QuickKind, sport?: string) => void;
 }) {
-  const { on, going, chosen, gymDone } = useClassToday(today);
+  const { going, chosen, gymDone } = useClassToday(today);
   const { slots, coach } = training;
   const toGym = ['entrena', 'suave'].includes(coach?.verdict ?? '');
   // Lo que falta va primero: con las pesas hechas (o sin pesas hoy), la clase sube.
   const classFirst = going && !toGym && (slots.length > 0 || gymDone);
-  const classCard = on && (
+  const classCard = (
     <Classes
       today={today}
       // Fuera del ciclo no hay sesión del día: "también voy" ya dice que habrá pesas.
@@ -97,10 +98,27 @@ function Classes({
   onQuick: (k: QuickKind, sport?: string) => void;
 }) {
   const { each } = useClassToday(today);
+  // Siempre a mano: una sesión de lo que sea, aunque no esté en tu lista ni toque hoy.
+  const another = (
+    <button
+      className="flex min-h-[60px] w-full items-center gap-3 px-4 text-left font-semibold"
+      onClick={() => onQuick('deporte')}
+    >
+      <Icon name="plus" className="shrink-0 text-muted" />
+      {each.length ? 'Registrar otro deporte' : 'Registrar un deporte'}
+    </button>
+  );
   if (each.length < 2)
-    return each.map((x) => (
-      <ClassCard key={x.sport.name} one={x} each={each} {...{ today, gym, main, onQuick }} />
-    ));
+    return (
+      <>
+        {each.map((x) => (
+          <ClassCard key={x.sport.name} one={x} each={each} {...{ today, gym, main, onQuick }} />
+        ))}
+        <section className="group-list" aria-label="Tus otros deportes">
+          {another}
+        </section>
+      </>
+    );
   const now = each.filter((x) => x.going || x.logs.length > 0);
   const rest = each.filter((x) => !now.includes(x));
   // Un solo botón naranja: el del primero que falta.
@@ -121,32 +139,31 @@ function Classes({
           onQuick={onQuick}
         />
       ))}
-      {rest.length > 0 && (
-        <section className="group-list" aria-label="Tus otros deportes">
-          <ul>
-            {rest.map(({ sport }) => (
-              <li key={sport.name} className="flex min-h-[60px] items-center gap-3 px-4">
-                <Icon name={sport.icon} className="shrink-0 text-muted" />
-                <span className="min-w-0 flex-1 truncate font-semibold">{sport.name}</span>
-                <button
-                  className="btn-ghost btn-sm shrink-0"
-                  aria-label={`Hoy voy a ${sport.lower}`}
-                  onClick={() => goToday(today, each, sport)}
-                >
-                  Hoy voy
-                </button>
-                <button
-                  className="btn-ghost btn-sm shrink-0"
-                  aria-label={`Registrar ${sport.lower}`}
-                  onClick={() => onQuick('kickboxing', sport.tag)}
-                >
-                  <Icon name="plus" size={18} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="group-list" aria-label="Tus otros deportes">
+        <ul>
+          {rest.map(({ sport }) => (
+            <li key={sport.name} className="flex min-h-[60px] items-center gap-3 px-4">
+              <Icon name={sport.icon} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate font-semibold">{sport.name}</span>
+              <button
+                className="btn-ghost btn-sm shrink-0"
+                aria-label={`Hoy voy a ${sport.lower}`}
+                onClick={() => goToday(today, each, sport)}
+              >
+                Hoy voy
+              </button>
+              <button
+                className="btn-ghost btn-sm shrink-0"
+                aria-label={`Registrar ${sport.lower}`}
+                onClick={() => onQuick('kickboxing', sport.tag)}
+              >
+                <Icon name="plus" size={18} />
+              </button>
+            </li>
+          ))}
+          <li>{another}</li>
+        </ul>
+      </section>
     </>
   );
 }
@@ -190,11 +207,7 @@ function ClassCard({
             {sport.name}
             {(last || going) && (
               <span className="num block text-sm font-normal text-muted">
-                {last
-                  ? `${last.minutes} min · RPE ${last.rpe}${last.sparring ? ' · sparring' : ''}`
-                  : scheduled
-                    ? 'Hoy toca'
-                    : 'Hoy también vas'}
+                {last ? sessionLine({ ...last, sport }) : scheduled ? 'Hoy toca' : 'Hoy también vas'}
               </span>
             )}
           </span>

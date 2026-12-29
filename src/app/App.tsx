@@ -164,6 +164,7 @@ function RegistroRoute({ onOpen }: { onOpen: (k: QuickKind, ml?: number) => void
       brazo: 'brazo',
       creatina: 'creatina',
       kickboxing: 'kickboxing',
+      deporte: 'deporte',
     };
     const k = map[tipo ?? ''];
     const ml = Number(sp.get('ml'));

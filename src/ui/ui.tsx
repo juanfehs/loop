@@ -40,6 +40,11 @@ const paths: Record<string, string> = {
   racket:
     'M20.2 3.8c2 2 1.5 5.8-1.1 8.4s-6.4 3.1-8.4 1.1-1.5-5.8 1.1-8.4 6.4-3.1 8.4-1.1zM10.7 13.3L3.5 20.5M13 6.5l5 5M10.3 9.4l4.3 4.3M16 4.2l3.8 3.8M18.6 5.4l-7.2 7.2',
   pulse: 'M3 12h4l3-8 4 16 3-8h4',
+  ball: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8l3.8 2.8-1.5 4.4H9.7l-1.5-4.4zM12 8V3.2M15.8 10.8l4.6-1.4M14.3 15.2l2.8 4M9.7 15.2l-2.8 4M8.2 10.8L3.6 9.4',
+  run: 'M15 5.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM7 10.5l3.5-2.7 3.7 1.4-2.7 5 3.5 2.6-1 4.7M14.2 9.2l1.8 2.6 3.2.4M10.6 15.6L9 18.5H5',
+  bike: 'M5.5 20a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM18.5 20a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM5.5 16.3L9 9.5h6.5l3 6.8M9 9.5l3.5 6.8L15.5 9.5M7.5 9.5h3M15.5 9.5l-1-3h2.7',
+  waves:
+    'M2.5 9c1.6 0 1.6 1.3 3.2 1.3S7.3 9 8.9 9s1.6 1.3 3.2 1.3S13.7 9 15.3 9s1.6 1.3 3.2 1.3S20 9 21.5 9M2.5 15c1.6 0 1.6 1.3 3.2 1.3S7.3 15 8.9 15s1.6 1.3 3.2 1.3S13.7 15 15.3 15s1.6 1.3 3.2 1.3S20 15 21.5 15',
   pill: 'M10.5 20.5a5 5 0 0 1-7-7l10-10a5 5 0 0 1 7 7zM8.5 8.5l7 7',
   heart:
     'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
@@ -349,6 +354,7 @@ export function ChipScale({
   options,
   label,
   row,
+  cols,
 }: {
   value: number | undefined | null;
   onChange: (v: number) => void;
@@ -357,13 +363,15 @@ export function ChipScale({
   label: string;
   /** Todas las opciones en una fila de igual ancho. */
   row?: boolean;
+  /** Con `row`: en cuántas columnas se reparten, si no caben en una fila. */
+  cols?: number;
 }) {
   return (
     <div
       role="group"
       aria-label={label}
       className={row ? 'grid gap-2' : 'flex flex-wrap gap-2'}
-      style={row ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
+      style={row ? { gridTemplateColumns: `repeat(${cols ?? options.length}, minmax(0, 1fr))` } : undefined}
     >
       {options.map((o) => (
         <button

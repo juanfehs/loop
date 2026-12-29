@@ -7,7 +7,7 @@ import { moved, Reorder } from '../../ui/Reorder';
 import { buildSchedule, scheduleTypes, type DayType, type ScheduleEntry } from '../../domain/calendar';
 import { isOf, sportBy, type Sport } from '../../domain/sports';
 import { formatDateLong, isValidKey, parseNum, WEEKDAYS } from '../../domain/dates';
-import { AddSport } from '../registro/AddSport';
+import { SportPicker, useAddSport } from '../registro/AddSport';
 import { Icon, NumberInput, Section, toast } from '../../ui/ui';
 
 const TYPES: [DayType, string][] = [
@@ -305,6 +305,7 @@ export function ComidaAjustes({ s }: { s: Settings }) {
 export function TusDeportes({ s }: { s: Settings }) {
   const sports = useSports();
   const [adding, setAdding] = useState(false);
+  const addSport = useAddSport();
   const extra = sports.filter((x) => x.tag);
   return (
     <Section title="Tus deportes">
@@ -342,7 +343,12 @@ export function TusDeportes({ s }: { s: Settings }) {
         </ul>
       )}
       {adding ? (
-        <AddSport onAdded={() => setAdding(false)} />
+        <SportPicker
+          onPick={(x) => {
+            setAdding(false);
+            void addSport(x.name).then(() => toast(`${x.name}: listo para anotar`));
+          }}
+        />
       ) : (
         <button className="btn-ghost w-full" onClick={() => setAdding(true)}>
           <Icon name="plus" size={18} /> Agregar un deporte

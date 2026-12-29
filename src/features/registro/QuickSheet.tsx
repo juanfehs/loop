@@ -29,20 +29,22 @@ import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
 import type { FormKind } from '../../domain/command';
 import { classTitle, ClassPanel } from './ClassForm';
+import { SportPicker } from './AddSport';
 import { CommandInput } from './CommandInput';
 import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
 const Scanner = lazy(() => import('./Scanner'));
 
-export type QuickKind = FormKind;
+/** `deporte` = elegir cuál antes de anotarlo; `kickboxing` = anotar uno ya elegido. */
+export type QuickKind = FormKind | 'deporte';
 
 const MENU: { k: QuickKind | 'checkin' | 'foto' | 'reloj'; icon: string; label: string }[] = [
+  { k: 'deporte', icon: 'racket', label: 'Deporte' },
   { k: 'agua', icon: 'drop', label: 'Agua' },
   { k: 'comida', icon: 'food', label: 'Comida' },
   { k: 'peso', icon: 'scale', label: 'Peso' },
   { k: 'sueño', icon: 'moon', label: 'Sueño' },
   { k: 'creatina', icon: 'pill', label: 'Creatina' },
-  { k: 'kickboxing', icon: 'glove', label: 'Kickboxing' },
   { k: 'grasa', icon: 'heart', label: 'Grasa %' },
   { k: 'cintura', icon: 'ruler', label: 'Cintura' },
   { k: 'brazo', icon: 'ruler', label: 'Brazo' },
@@ -61,6 +63,7 @@ const TITLES: Record<QuickKind, string> = {
   sueño: 'Sueño de anoche',
   creatina: 'Creatina',
   kickboxing: 'Clase de kickboxing',
+  deporte: '¿Qué deporte?',
 };
 
 export function QuickSheet({
@@ -119,15 +122,9 @@ export function QuickSheet({
       )}
       {!kind && (
         <div className="mt-3 grid grid-cols-3 gap-1">
-          {MENU.flatMap((m) =>
-            m.k === 'kickboxing'
-              ? sports.map((x) => ({ ...m, icon: x.icon as string, label: x.name, tag: x.tag }))
-              : m.k === 'creatina' && !takesCreatine
-                ? []
-                : [{ ...m, tag: undefined }],
-          ).map((m) => (
+          {MENU.filter((m) => m.k !== 'creatina' || takesCreatine).map((m) => (
             <button
-              key={`${m.k}${m.tag ?? ''}`}
+              key={m.k}
               className="flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"
               onClick={() => {
                 if (m.k === 'checkin') {
@@ -136,10 +133,7 @@ export function QuickSheet({
                 } else if (m.k === 'foto' || m.k === 'reloj') {
                   onClose();
                   nav(m.k === 'foto' ? '/fotos' : '/reloj');
-                } else {
-                  setTag(m.tag);
-                  setKind(m.k);
-                }
+                } else setKind(m.k);
               }}
             >
               <Icon name={m.icon} size={22} className="text-muted" />
@@ -150,7 +144,7 @@ export function QuickSheet({
       )}
       {kind && (
         <div className="space-y-3">
-          {!initial && (
+          {!initial && kind !== 'kickboxing' && (
             <button className="text-sm text-accent-text" onClick={() => setKind(undefined)}>
               ← Otros registros
             </button>
@@ -174,7 +168,18 @@ export function QuickSheet({
           {kind === 'grasa' && <Fat onDone={onClose} />}
           {kind === 'sueño' && <Sleep onDone={onClose} />}
           {kind === 'creatina' && <Creatine onDone={onClose} />}
-          {kind === 'kickboxing' && <ClassPanel tag={tag} onTag={setTag} onDone={onClose} />}
+          {kind === 'kickboxing' && (
+            <ClassPanel tag={tag} onChange={() => setKind('deporte')} onDone={onClose} />
+          )}
+          {kind === 'deporte' && (
+            <SportPicker
+              mine
+              onPick={(x) => {
+                setTag(x.tag);
+                setKind('kickboxing');
+              }}
+            />
+          )}
         </div>
       )}
     </Sheet>

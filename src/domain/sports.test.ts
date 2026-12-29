@@ -4,7 +4,18 @@ import { kickAvailability } from './availability';
 import { buildSchedule, planFor, type CalendarConfig } from './calendar';
 import { impacts, type DayFacts } from './impacts';
 import { addDays } from './dates';
-import { isOf, onlyMySports, sportBy, sportDays, sportKind, sportsOf, sportsText } from './sports';
+import {
+  isOf,
+  newSport,
+  onlyMySports,
+  paceText,
+  sessionLine,
+  sportBy,
+  sportDays,
+  sportKind,
+  sportsOf,
+  sportsText,
+} from './sports';
 
 const both = sportsOf({ moreSports: ['Squash'] });
 
@@ -30,6 +41,30 @@ describe('varios deportes', () => {
     expect(['Muay thai', 'Jiu jitsu', 'Defensa personal'].map(sportKind)).toEqual(Array(3).fill('combate'));
     expect(['Squash', 'Tenis', 'Pádel', 'Pickleball'].map(sportKind)).toEqual(Array(4).fill('raqueta'));
     expect(['Fútbol', 'Yoga', 'Running'].map(sportKind)).toEqual(Array(3).fill('otro'));
+  });
+
+  it('cada deporte pide lo suyo', () => {
+    const detail = (n: string) => newSport(n).detail;
+    expect(['Kickboxing', 'Boxing', 'Judo'].map(detail)).toEqual(Array(3).fill('rondas'));
+    expect(['Squash', 'Table tennis', 'Pádel'].map(detail)).toEqual(Array(3).fill('juegos'));
+    expect(['Fútbol', 'Football', 'Basketball', 'Voleibol'].map(detail)).toEqual(Array(4).fill('marcador'));
+    expect(['Correr', 'Running', 'Bicicleta', 'Cycling', 'Caminata', 'Hiking'].map(detail)).toEqual(
+      Array(6).fill('km'),
+    );
+    expect(['Natación', 'Swimming'].map(detail)).toEqual(['m', 'm']);
+    expect(['Yoga', 'Pilates', 'CrossFit', 'Baile'].map(detail)).toEqual(Array(4).fill(null));
+  });
+
+  it('una línea por sesión, con el resultado o la distancia', () => {
+    const k = { minutes: 45, rpe: 7 };
+    expect(sessionLine(k)).toBe('45 min · RPE 7');
+    expect(sessionLine({ ...k, won: 3, lost: 0 })).toBe('45 min · RPE 7 · 3-0');
+    expect(sessionLine({ ...k, km: 1.5, sport: newSport('Natación') })).toBe('45 min · RPE 7 · 1500 m');
+    expect(sessionLine({ ...k, km: 8.2, sport: newSport('Correr') })).toBe('45 min · RPE 7 · 8,2 km');
+    expect(sessionLine({ ...k, sparring: true, hardSparring: true })).toMatch(/sparring fuerte$/);
+    expect(paceText(newSport('Correr'), 27, 5)).toBe('5:24 min/km');
+    expect(paceText(newSport('Bicicleta'), 60, 24.5)).toBe('24,5 km/h');
+    expect(paceText(newSport('Correr'), 27, NaN)).toBeNull();
   });
 
   it('lo anotado antes, sin nombre, es del principal', () => {
