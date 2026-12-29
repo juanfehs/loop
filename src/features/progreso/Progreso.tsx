@@ -9,6 +9,7 @@ import {
   useProgram,
   useSettings,
   useShowKcal,
+  useSports,
   useToday,
 } from '../../app/context';
 import { useAllData, useTrend } from '../../app/hooks';
@@ -27,6 +28,7 @@ import {
 } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { C1, C2, cycleOf, isReal, sourceOf } from '../../data/sources';
+import { addLoads, sportFatigue } from '../../domain/sportLoad';
 import { muscleFatigue, weekStimulus } from '../../domain/stimulus';
 import { StimulusCard } from '../hoy/Stimulus';
 import {
@@ -1024,6 +1026,7 @@ function Volumen({ data }: { data: AllData }) {
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
+  const sports = useSports();
   const [offset, setOffset] = useState(0);
   const monday = addDays(mondayOf(today), offset * 7);
   const real = weekVolume(program, data, monday);
@@ -1038,10 +1041,13 @@ function Volumen({ data }: { data: AllData }) {
   );
   const [lo, hi] = program.targets.weeklyHardSetsPerMuscle;
   const future = diffDays(today, monday) > 0;
-  const fatigueNow = muscleFatigue(
-    data.sets.filter((s) => isReal(s)).map((s) => ({ date: s.date, exerciseId: s.exerciseId, rir: s.rir })),
-    today,
-    program.exercises,
+  const fatigueNow = addLoads(
+    muscleFatigue(
+      data.sets.filter((s) => isReal(s)).map((s) => ({ date: s.date, exerciseId: s.exerciseId, rir: s.rir })),
+      today,
+      program.exercises,
+    ),
+    sportFatigue(data.kick, today, sports),
   );
   const stim = weekStimulus({
     monday,

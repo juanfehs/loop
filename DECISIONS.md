@@ -696,3 +696,11 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **Progress uses violet and amber around grey**, checked for colour blindness, always next to a word or a number. Green, amber and red stay for recovery.
 - **A muscle goes up when more of its direct exercises go up than down.** A change within the normal variation only tints the grey. Exercises that cannot be compared, such as after the plan asks for other repetitions, do not count as steady.
 - **Feedback goes to the person who shared the app** because there is no server and the owner's address would be public. `FEEDBACK_EMAIL` still turns it into an email.
+
+## v0.34.0: sports in the muscles
+
+- **Two uses, two rules.** For recovery, sport and sets add up, because they tire the same muscle. For growth they stay apart: an hour of squash does not replace sets close to failure, so it never counts toward the 10-20 reference, the plan or "Progreso".
+- **The weights are Loop's judgement, not a measurement** (`src/domain/sportLoad.ts`), and the app says so. The scale is anchored on one point: an hour at RPE 7 leaves the main muscle like 4 sets done today, which is "Cargado". It then halves each day, as sets do. One session has a cap.
+- **The size comes from minutes × RPE**, which every log already has, so old logs count too and nothing saved changes.
+- **A sport Loop does not know is not shared among muscles.** Guessing would paint the map with invented data. It still counts in the total load.
+- **A weekly class must not shuffle the plan.** Sport changes the suggested workout only when a muscle ends up loaded; otherwise it is just a line of advice.

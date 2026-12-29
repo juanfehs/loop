@@ -18,6 +18,9 @@ const COMMON = [
   'Caminata',
   'Yoga',
   'Boxeo',
+  'Elíptica',
+  'Escaladora',
+  'Remo',
 ];
 
 /** Guarda un deporte en tu lista y devuelve cómo se anota (vacío = el principal). */

@@ -96,6 +96,35 @@ test('una sesión de cualquier deporte: se elige al anotarla y cada uno pide lo 
   await expect(card(page, 'Escalada')).toHaveCount(0);
 });
 
+test('el deporte cuenta en Músculos: carga hoy y va aparte de las series', async ({ page }) => {
+  await page.clock.install({ time: TUESDAY });
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Registrar otro deporte' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: 'Squash', exact: true }).click();
+  await sheet.getByRole('button', { name: '7', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await card(page, 'Squash')
+    .getByRole('link', { name: /Cargó sobre todo cuádriceps/ })
+    .click();
+  // Llega a Recuperación.
+  const list = page.getByRole('region', { name: 'Por músculo' });
+  await expect(page.getByRole('radio', { name: 'Recuperación' })).toBeChecked();
+  await expect(list.getByRole('button', { name: /Cuádriceps\s+Cargado · hoy, squash/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /Pecho\s+Fresco/ })).toBeVisible();
+  await page.getByRole('radio', { name: 'Series', exact: true }).click();
+  await page.getByRole('radio', { name: 'Esta semana' }).click();
+  const quads = list.getByRole('button', { name: /Cuádriceps/ });
+  await expect(quads).toContainText('0 + 4');
+  await page.getByRole('button', { name: 'Deporte', exact: true }).click();
+  await expect(quads).not.toContainText('+');
+  await quads.click();
+  await expect(sheet.getByText('Deporte que lo carga')).toBeVisible();
+  await expect(sheet.getByText('60 min')).toBeVisible();
+});
+
 test('la opinión sale por el menú de compartir, solo con la versión y el teléfono', async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(navigator, {

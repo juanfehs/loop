@@ -69,7 +69,7 @@ export function StimulusCard({
   const detail = !seen
     ? 'Gira el cuerpo con el dedo y toca un músculo.'
     : rec
-      ? `${MUSCLE_NAMES[seen]}: ${REC_LABEL[recOf(seen)].toLowerCase()} (${fmt(Math.round((fatigue?.[seen] ?? 0) * 10) / 10)} series recientes ponderadas).`
+      ? `${MUSCLE_NAMES[seen]}: ${REC_LABEL[recOf(seen)].toLowerCase()} (${fmt(Math.round((fatigue?.[seen] ?? 0) * 10) / 10)} de carga reciente).`
       : selected
         ? selected.planned > 0
           ? `${MUSCLE_NAMES[seen]}: ${fmt(selected.done)} de ${fmt(selected.planned)} series del plan (${Math.round(selected.pct * 100)} %).${selected.pending > 0 ? ` Las sesiones que faltan traen ${fmt(selected.pending)}.` : ''}`
@@ -88,9 +88,10 @@ export function StimulusCard({
           </p>
           {fatigue && (
             <p>
-              <b>Recuperación:</b> estimación simple con tus series de los últimos {FATIGUE_WINDOW_DAYS} días:
-              una serie de hoy cuenta 1, de ayer 0.5 y de anteayer 0.25. Cargado = 4 o más; recuperando = 1.5
-              o más. No mide tu recuperación real: úsala junto con el check-in y cómo te sientes.
+              <b>Recuperación:</b> estimación simple con tus series y tu deporte de los últimos{' '}
+              {FATIGUE_WINDOW_DAYS} días: una serie de hoy cuenta 1, de ayer 0.5 y de anteayer 0.25. Una hora
+              de deporte a RPE 7 deja al músculo que más trabaja como 4 series. Cargado = 4 o más; recuperando
+              = 1.5 o más. No mide tu recuperación real: úsala junto con el check-in y cómo te sientes.
             </p>
           )}
         </Info>

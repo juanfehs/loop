@@ -4,6 +4,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-29
+
+Sports count in the muscles.
+
+### Added
+
+- **Sport loads the muscles it uses.** Minutes and effort are shared among them: squash goes mostly to quads, glutes and calves; swimming to back and shoulders; a long walk a little to the calves.
+- **"Recuperación" counts sport like lifting**, on the muscle map and in the advice and availability of "Hoy". The workout order changes only if a sport leaves a muscle loaded.
+- **"Series" shows sport next to the sets**, as "10 + 4" and a striped part of the bar. The "Deporte" button turns it off. The 10-20 reference still looks only at sets.
+- Each muscle lists the sports that load it, and a logged sport says what it loaded most.
+- "Elíptica", "Escaladora" and "Remo" among the common sports.
+
 ## [0.33.0] - 2026-12-29
 
 A session of any sport, with the questions that fit it.
