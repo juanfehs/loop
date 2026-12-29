@@ -72,6 +72,11 @@ export const answersSchema = z.object({
   /** Only with place = "elegir". */
   equipment: z.array(z.enum(EQUIPMENT)).default([]),
   sport: z.object({ name: z.string().max(40), weekdays: z.array(z.number().int().min(1).max(7)) }).optional(),
+  /** Any other sport they do, on top of the first one. */
+  moreSports: z
+    .array(z.object({ name: z.string().max(40), weekdays: z.array(z.number().int().min(1).max(7)) }))
+    .max(5)
+    .default([]),
   style: z.enum(STYLES).default('pesas'),
   /** Only with style = "calistenia". */
   skill: z.enum(SKILLS).optional(),

@@ -4,6 +4,7 @@ import { useProgram, useSettings, useToday } from '../../app/context';
 import { answersOf } from '../../builder/routine';
 import { saveNextRoutine } from '../../builder/save';
 import { currentBlock } from '../../data/block';
+import { isOf, sportsOf } from '../../domain/sports';
 import { toast } from '../../ui/ui';
 import { CrearRutina } from './Crear';
 
@@ -39,6 +40,12 @@ export default function CrearPage() {
         name: settings?.name ?? '',
         email: settings?.email ?? '',
         creatine: !settings?.noCreatine,
+        sports: sportsOf(settings).map((x) => ({
+          name: x.name,
+          weekdays: (settings?.schedule ?? program.weeklySchedule)
+            .filter((e) => e.type === 'kickboxing' && isOf(x, e.sport))
+            .map((e) => e.weekday),
+        })),
         motive: settings?.motive,
         machines: settings?.machines,
       }}

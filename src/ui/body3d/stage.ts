@@ -1,5 +1,5 @@
 import { still } from '../motion';
-import type { Camera, Engine, Look, Rgb } from './engine';
+import { DIST, type Camera, type Engine, type Look, type Rgb } from './engine';
 
 /** Desde dónde se ve mejor cada músculo: giro, punto que se mira (en metros) y alto del encuadre. */
 interface Shot {
@@ -31,6 +31,12 @@ export const BACK: Shot = { ...HOME, yaw: B - 0.35 };
 export const nearest = (yaw: number, from: number) =>
   yaw + Math.round((from - yaw) / (2 * Math.PI)) * 2 * Math.PI;
 
+/** Un punto del cuerpo en el lienzo, de 0 a 1, y hacia dónde mira la figura (1 = de frente, -1 = espalda). */
+export interface Project {
+  facing: number;
+  at(p: Rgb): [number, number];
+}
+
 /** Lo que tarda la línea de luz en subir, en segundos. */
 const SWEEP = 1.1;
 
@@ -45,6 +51,8 @@ export class Stage {
   private held = false;
   /** Cuánto lleva subiendo la línea de luz, en segundos; null = no hay barrido. */
   private scan: number | null = null;
+  /** Cada vez que se dibuja: dónde cae en el lienzo (0-1) un punto del cuerpo. */
+  onFrame?: (project: Project) => void;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -112,6 +120,24 @@ export class Stage {
     };
   }
 
+  /** La misma cuenta que hace la tarjeta gráfica (ver VERT en engine.ts). */
+  private project(): Project {
+    const cam = this.camera();
+    const aspect = this.canvas.width / this.canvas.height;
+    const sin = Math.sin(cam.yaw);
+    const cos = Math.cos(cam.yaw);
+    return {
+      facing: cos,
+      at: ([x, y, z]) => {
+        const w = 1 - (z * cos - x * sin) / DIST;
+        return [
+          0.5 + (x * cos + z * sin - cam.x) / (cam.span * aspect * w),
+          0.5 - (y - cam.y) / (cam.span * w),
+        ];
+      },
+    };
+  }
+
   pick(u: number, v: number) {
     return this.engine.pick(this.canvas.width / this.canvas.height, this.camera(), u, v);
   }
@@ -160,6 +186,7 @@ export class Stage {
       // Arranca y frena suave.
       scan: s === null ? undefined : s * s * (3 - 2 * s),
     });
+    this.onFrame?.(this.project());
     this.frame = far > 0 && !this.held ? requestAnimationFrame(this.tick) : 0;
   };
 }

@@ -134,6 +134,8 @@ export const programSchema = z
         weekday: z.number().int().min(1).max(7),
         type: z.enum(['gym', 'kickboxing', 'rest']),
         day: dayId.optional(),
+        /** Which sport, when it is not the main one. */
+        sport: z.string().max(40).optional(),
       }),
     ),
     warmups: z.object({

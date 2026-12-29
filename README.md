@@ -72,7 +72,7 @@ Everything runs in GitHub Actions, so no personal computer is needed:
 
 To work from the cloud, open the repository in [Claude Code on the web](https://claude.ai/code). [CLAUDE.md](CLAUDE.md) has the commands and the rules.
 
-The "Enviar comentarios" button in Settings appears only when the repository variable `FEEDBACK_EMAIL` is set; the address is then visible in the published app.
+"Tu opinión" in Settings sends what the person writes, plus the version and the kind of phone, through the share menu to whoever invited them. If the repository variable `FEEDBACK_EMAIL` is set, it opens an email to that address instead; the address is then visible in the published app.
 
 ## Encrypted backup
 

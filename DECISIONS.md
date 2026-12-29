@@ -686,3 +686,13 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **Changing the language reopens the app.** Many texts are built once at the start; reopening is simpler and safer than rebuilding them. That is why it waits for an open workout to end.
 - **The home screen name and install card stay in Spanish:** a web app has a single manifest.
 - **Foods keep their Colombian names** (arepa, bandeja paisa) because they have no English one.
+
+## v0.32.0: several sports, and the Muscles screen
+
+- **The first sport is the main one and keeps no name in its logs and days**, as before. Additional sports carry theirs. Nothing saved had to change, and an older backup still means the same.
+- **The kind of sport comes from its name** (combat, racket, other). It only decides the icon, the words and whether sparring is asked about. The load is always minutes × RPE.
+- **Removing a sport hides it, never its logs.**
+- **Colour carries the value, not a band.** Lightness changes steadily, so equal steps in sets look equal. In the dark theme more is lighter; in the light theme more is darker.
+- **Progress uses violet and amber around grey**, checked for colour blindness, always next to a word or a number. Green, amber and red stay for recovery.
+- **A muscle goes up when more of its direct exercises go up than down.** A change within the normal variation only tints the grey. Exercises that cannot be compared, such as after the plan asks for other repetitions, do not count as steady.
+- **Feedback goes to the person who shared the app** because there is no server and the owner's address would be public. `FEEDBACK_EMAIL` still turns it into an email.

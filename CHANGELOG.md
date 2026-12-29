@@ -4,6 +4,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-29
+
+Squash next to kickboxing, and a Muscles screen that tells one muscle from another.
+
+### Added
+
+- **Several sports at once.** "Ajustes" > "Perfil" > "Tus deportes" adds squash or any other sport. Each one has its icon, its days in the week, its log and its own part in the analysis. Two on the same day are two logs. The routine creator also takes several.
+- Racket sports ask for games instead of rounds and sparring, and their knee and lower-back advice talks about lunges and matches.
+- **"Progreso" in "Músculos"**: each muscle in violet, grey or amber depending on whether the exercises that train it directly go up, stay or go down, with the typical change. Without enough comparable workouts it says so.
+- **Labels around the 3D body**, with a line to each muscle. They follow it as it turns, and a tap opens the muscle.
+- **"Tu opinión" in "Ajustes"**: write it in the app and send it through the share menu to whoever invited you. Only the version and the kind of phone are added.
+
+### Changed
+
+- **The colour of a muscle is continuous**, from deep blue to ice. Before, 10 and 19 sets a week looked the same and the whole body was one flat blue.
+- "Músculos" has three views, "Series", "Progreso" and "Recuperación". The four weeks or the current one are chosen inside "Series". The bars in the list use the colour of the body and say how far they are from the weeks before.
+
+### Fixed
+
+- A day in the week strip is ticked only when the sport planned for it is done.
+
 ## [0.31.0] - 2026-12-28
 
 Loop in English.

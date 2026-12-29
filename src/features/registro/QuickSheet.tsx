@@ -6,7 +6,7 @@ import {
   useCreatineG,
   useProgram,
   useShowKcal,
-  useSport,
+  useSports,
   useTakesCreatine,
   useToday,
 } from '../../app/context';
@@ -23,11 +23,12 @@ import {
 } from '../../data/repo';
 import { addDays, inRange, parseNum, type DayKey } from '../../domain/dates';
 import { sleepHours } from '../../domain/body';
+import { sportBy } from '../../domain/sports';
 import { CHECKIN_ANCHORS } from '../../domain/readiness';
 import { ChipScale, Icon, NumberInput, Sheet, range, toast } from '../../ui/ui';
 
 import type { FormKind } from '../../domain/command';
-import { ClassPanel } from './ClassForm';
+import { classTitle, ClassPanel } from './ClassForm';
 import { CommandInput } from './CommandInput';
 import { DayEntries, DescribeFood, ProteinStatus, RepeatMeals } from './FoodLog';
 
@@ -65,25 +66,31 @@ const TITLES: Record<QuickKind, string> = {
 export function QuickSheet({
   open,
   initial,
+  sport,
   ml,
   onClose,
 }: {
   open: boolean;
   initial?: QuickKind;
+  /** Con `initial` = kickboxing: a cuál de tus deportes, si no es el principal. */
+  sport?: string;
   ml?: number;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState<QuickKind | undefined>(initial);
   const [foodText, setFoodText] = useState('');
   const takesCreatine = useTakesCreatine();
-  const sport = useSport();
+  const sports = useSports();
+  const [tag, setTag] = useState<string>();
   const nav = useNavigate();
   const today = useToday();
   const handled = useRef<number | undefined>();
   useEffect(() => {
-    if (open) setKind(initial);
-    else setFoodText('');
-  }, [open, initial]);
+    if (open) {
+      setKind(initial);
+      setTag(sport);
+    } else setFoodText('');
+  }, [open, initial, sport]);
   useEffect(() => {
     if (open && initial === 'agua' && ml && handled.current !== ml) {
       handled.current = ml;
@@ -98,12 +105,13 @@ export function QuickSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={kind === 'kickboxing' ? `Clase de ${sport.lower}` : kind ? TITLES[kind] : 'Registrar'}
+      title={kind === 'kickboxing' ? classTitle(sportBy(sports, tag)) : kind ? TITLES[kind] : 'Registrar'}
     >
       {!kind && (
         <CommandInput
-          onOpen={(k, text) => {
+          onOpen={(k, text, to) => {
             setFoodText(text ?? '');
+            setTag(to);
             setKind(k);
           }}
           onDone={onClose}
@@ -111,12 +119,16 @@ export function QuickSheet({
       )}
       {!kind && (
         <div className="mt-3 grid grid-cols-3 gap-1">
-          {MENU.filter(
-            (m) => (m.k !== 'kickboxing' || sport.on) && (m.k !== 'creatina' || takesCreatine),
+          {MENU.flatMap((m) =>
+            m.k === 'kickboxing'
+              ? sports.map((x) => ({ ...m, icon: x.icon as string, label: x.name, tag: x.tag }))
+              : m.k === 'creatina' && !takesCreatine
+                ? []
+                : [{ ...m, tag: undefined }],
           ).map((m) => (
             <button
-              key={m.k}
-              className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"
+              key={`${m.k}${m.tag ?? ''}`}
+              className="flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl text-sm transition active:bg-raised"
               onClick={() => {
                 if (m.k === 'checkin') {
                   onClose();
@@ -124,11 +136,14 @@ export function QuickSheet({
                 } else if (m.k === 'foto' || m.k === 'reloj') {
                   onClose();
                   nav(m.k === 'foto' ? '/fotos' : '/reloj');
-                } else setKind(m.k);
+                } else {
+                  setTag(m.tag);
+                  setKind(m.k);
+                }
               }}
             >
               <Icon name={m.icon} size={22} className="text-muted" />
-              {m.k === 'kickboxing' ? sport.name : m.label}
+              <span className="max-w-full truncate px-1">{m.label}</span>
             </button>
           ))}
         </div>
@@ -159,7 +174,7 @@ export function QuickSheet({
           {kind === 'grasa' && <Fat onDone={onClose} />}
           {kind === 'sueño' && <Sleep onDone={onClose} />}
           {kind === 'creatina' && <Creatine onDone={onClose} />}
-          {kind === 'kickboxing' && <ClassPanel onDone={onClose} />}
+          {kind === 'kickboxing' && <ClassPanel tag={tag} onTag={setTag} onDone={onClose} />}
         </div>
       )}
     </Sheet>

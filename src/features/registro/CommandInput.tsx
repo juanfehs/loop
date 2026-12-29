@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useBottleMl, useProgram, useSport, useToday } from '../../app/context';
+import { useBottleMl, useProgram, useSports, useToday } from '../../app/context';
 import { withSinEquipo } from '../../data/sinEquipo';
 import { db } from '../../data/db';
 import { addWater, patchDaily, saveEstimatedFood, saveSleep, undoWater } from '../../data/repo';
@@ -17,7 +17,7 @@ export function CommandInput({
   onOpen,
   onDone,
 }: {
-  onOpen: (kind: FormKind, text?: string) => void;
+  onOpen: (kind: FormKind, text?: string, sport?: string) => void;
   onDone: () => void;
 }) {
   const [text, setText] = useState('');
@@ -25,7 +25,7 @@ export function CommandInput({
   const nav = useNavigate();
   const program = useProgram();
   const bottleMl = useBottleMl();
-  const sport = useSport();
+  const sports = useSports();
   const foods = useUserFoods();
   const sleepTarget = program.targets.sleepH[0];
   const exercises = useMemo(() => Object.values(withSinEquipo(program.exercises)), [program]);
@@ -33,17 +33,17 @@ export function CommandInput({
     () =>
       parseCommand(text, {
         bottleMl,
-        sport: sport.on ? sport.name : '',
+        sports: sports.map((x) => x.name),
         exercises,
         isFood: (t) => estimateText(t, foods).items.length > 0,
       }),
-    [text, bottleMl, sport.on, sport.name, exercises, foods],
+    [text, bottleMl, sports, exercises, foods],
   );
 
   const run = async (c: Command) => {
     switch (c.do) {
       case 'abrir':
-        return onOpen(c.kind);
+        return onOpen(c.kind, undefined, c.sport);
       case 'comida':
         return onOpen('comida', c.text);
       case 'ir':

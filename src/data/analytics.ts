@@ -179,6 +179,7 @@ export function dayFacts(
   for (const k of data.kick) {
     const f = at(k.date);
     f.kick = true;
+    f.sports = [...(f.sports ?? []), k.sport ?? ''];
     if (k.hardSparring) f.hardSparring = true;
   }
   for (const c of data.checkins) {

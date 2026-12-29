@@ -18,14 +18,15 @@ export type Command =
   | { do: 'creatina' }
   | { do: 'peso'; kg: number }
   | { do: 'sueño'; h: number }
-  | { do: 'abrir'; kind: FormKind }
+  /** `sport`: a cuál, si no es el principal. */
+  | { do: 'abrir'; kind: FormKind; sport?: string }
   | { do: 'comida'; text: string }
   | { do: 'ir'; to: string; label: string };
 
 export interface CommandContext {
   bottleMl: number;
-  /** El otro deporte de la persona (vacío si solo hace fuerza). */
-  sport?: string;
+  /** Tus otros deportes, el principal primero (vacío si solo haces fuerza). */
+  sports: string[];
   exercises: { id: string; name: string }[];
   /** ¿La frase describe comida? Lo responde el estimador de platos. */
   isFood: (text: string) => boolean;
@@ -172,9 +173,11 @@ function parse(text: string, ctx: CommandContext): Command | null {
     return h > 0 && h <= 16 ? { do: 'sueño', h: Math.round(h * 100) / 100 } : { do: 'abrir', kind: 'sueño' };
   }
 
-  const sport = norm(ctx.sport ?? '');
-  if (sport && (t === sport || t.startsWith(`${sport} `) || re(`(?:1 )?clase(?: de ${sport})?`).test(t)))
-    return { do: 'abrir', kind: 'kickboxing' };
+  for (const [i, name] of ctx.sports.entries()) {
+    const sport = norm(name);
+    if (t === sport || t.startsWith(`${sport} `) || t.endsWith(` ${sport}`) || (!i && t === 'clase'))
+      return { do: 'abrir', kind: 'kickboxing', ...(i ? { sport: name } : {}) };
+  }
   for (const [kind, words] of FORMS)
     if (
       words.includes(t) ||
@@ -224,7 +227,7 @@ export function commandLabel(c: Command): string {
     case 'sueño':
       return `Anotar ${es(c.h)} h de sueño`;
     case 'abrir':
-      return `Registrar ${FORM_LABEL[c.kind]}`;
+      return c.sport ? `Registrar ${c.sport.toLowerCase()}` : `Registrar ${FORM_LABEL[c.kind]}`;
     case 'comida':
       return 'Estimar este plato';
     case 'ir':

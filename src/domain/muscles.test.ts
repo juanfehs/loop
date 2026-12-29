@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { muscleStats, plannedDirectRange, setBand, volumeVerdict, type MSet } from './muscles';
+import {
+  gainLevel,
+  heatLevel,
+  muscleGain,
+  muscleStats,
+  plannedDirectRange,
+  volumeVerdict,
+  type MSet,
+} from './muscles';
 import type { Exercise } from '../data/programSchema';
 
 const ex = (muscles: Record<string, number>) => ({ muscles }) as unknown as Exercise;
@@ -106,9 +114,47 @@ describe('bandas y lectura', () => {
     expect(volumeVerdict(3, [6, 8])).toMatch(/Pocas/);
   });
 
-  it('setBand', () => {
-    expect([0, 0.5, 4.9, 5, 9.9, 10, 19.9, 20].map(setBand)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
+  it('el color cambia con cada serie, no por bandas', () => {
+    expect([0, 10, 20, 30].map(heatLevel)).toEqual([0, 2.5, 4, 4]);
+    expect(heatLevel(18)).toBeGreaterThan(heatLevel(12) + 0.5);
   });
+
+  it('un músculo sube si suben más ejercicios directos de los que bajan', () => {
+    const ex = {
+      press: { muscles: { pecho: 1, triceps: 0.5 } },
+      fondo: { muscles: { pecho: 1 }, bodyweightLoad: true },
+      apertura: { muscles: { pecho: 1 } },
+    };
+    const row = (
+      id: string,
+      state: 'sube' | 'igual' | 'baja' | 'pocos',
+      value: number,
+      delta: number | null,
+    ) => ({
+      id,
+      state,
+      metric: '1rm' as const,
+      value,
+      delta,
+    });
+    const g = muscleGain(
+      'pecho',
+      [row('press', 'sube', 110, 10), row('fondo', 'sube', 20, 10), row('apertura', 'baja', 19, -1)],
+      ex,
+    );
+    // El lastre no entra en el porcentaje: pasar de 10 a 20 kg no es doblar la fuerza.
+    expect(g).toEqual({ state: 'sube', rated: 3, up: 2, down: 1, pct: 3 });
+    expect(muscleGain('pecho', [row('press', 'pocos', 110, 10)], ex).state).toBe('pocos');
+    // Sin nada con qué comparar no se dice que está estable.
+    expect(muscleGain('pecho', [row('press', 'igual', 8, null)], ex).state).toBe('pocos');
+    // De apoyo no cuenta: el tríceps no "sube" porque suba el press.
+    expect(muscleGain('triceps', [row('press', 'sube', 110, 10)], ex).state).toBe('pocos');
+    expect(muscleGain('pecho', [row('press', 'igual', 100, 0)], ex).state).toBe('igual');
+    // Un cambio que no es claro no se pinta como uno que sí.
+    expect([-30, 0, 30].map((pct) => gainLevel({ state: 'igual', pct }))).toEqual([1.5, 2, 2.5]);
+    expect(gainLevel({ state: 'sube', pct: 2 })).toBe(3);
+  });
+
   it('volumeVerdict nunca promete: describe', () => {
     expect(volumeVerdict(0, [10, 15])).toMatch(/Sin series/);
     expect(volumeVerdict(12, [10, 15])).toMatch(/tu programa/);

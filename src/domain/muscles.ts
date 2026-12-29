@@ -1,5 +1,6 @@
 import { addDays, mondayOf, type DayKey } from './dates';
 import type { Exercise } from '../data/programSchema';
+import type { ExerciseProgress } from './exercises';
 import { MUSCLES } from './training';
 
 /**
@@ -50,6 +51,8 @@ export interface MuscleStats {
    * tiene dos semanas en cero. `weeks` dice cuántas entran (0 si aún no hay una completa).
    */
   usual: { weeks: number; avg: number; direct: number; indirect: number; freq: number };
+  /** Las semanas completas anteriores a esas cuatro: contra qué comparar. */
+  before: { weeks: number; avg: number };
   direct4: number;
   indirect4: number;
   /** Días por semana con trabajo directo (promedio de las 4 completas). */
@@ -87,6 +90,8 @@ export function muscleStats(
   const complete4 = mondays.slice(-5, -1);
   // Desde la primera serie de cualquier músculo: si no entrenaste uno, eso sí es un cero.
   const start = sets.reduce<DayKey | null>((a, s) => (a === null || s.date < a ? s.date : a), null);
+  const prior = mondays.slice(0, -5);
+  const priorSeen = start === null ? [] : prior.filter((m) => m >= mondayOf(start));
   const seen = start === null ? 0 : complete4.filter((m) => m >= mondayOf(start)).length;
 
   return MUSCLES.map((muscle) => {
@@ -146,6 +151,12 @@ export function muscleStats(
         indirect: per(indirect4),
         freq: per(days4),
       },
+      before: {
+        weeks: priorSeen.length,
+        avg: priorSeen.length
+          ? round(priorSeen.reduce((a, m) => a + weekly[mondays.indexOf(m)], 0) / priorSeen.length)
+          : 0,
+      },
       direct4: round(direct4 / 4),
       indirect4: round(indirect4 / 4),
       freq4: round(days4 / 4),
@@ -157,14 +168,66 @@ export function muscleStats(
   });
 }
 
-/** Banda de series por semana (para el color del mapa): 0, 1-4, 5-9, 10-19, 20 o más. */
-export const SET_BANDS = ['0', '1-4', '5-9', '10-19', '20+'] as const;
-export function setBand(v: number): 0 | 1 | 2 | 3 | 4 {
-  if (v <= 0) return 0;
-  if (v < 5) return 1;
-  if (v < 10) return 2;
-  if (v < 20) return 3;
-  return 4;
+/**
+ * Series por semana en la escala de color (0-4). Es continua: con bandas, 11 y 19 series se veían igual y
+ * el cuerpo entero salía de un solo color. 0 = nada, 1 = casi nada, 4 = 20 o más.
+ */
+export const heatLevel = (v: number) => (v <= 0 ? 0 : 1 + Math.min(3, (v / 20) * 3));
+
+export type MuscleTrend = 'sube' | 'igual' | 'baja' | 'pocos';
+
+export interface MuscleGain {
+  state: MuscleTrend;
+  /** Ejercicios directos con datos para comparar, y cuántos suben o bajan de forma clara. */
+  rated: number;
+  up: number;
+  down: number;
+  /** Cambio típico (la mediana) de los que llevan peso, en %. Null si ninguno se puede comparar así. */
+  pct: number | null;
+}
+
+/**
+ * ¿Este músculo va para arriba? Sale de sus ejercicios directos: sube si suben más de los que bajan. Un
+ * cambio que cabe en la variación normal no cuenta.
+ */
+export function muscleGain(
+  muscle: string,
+  list: Pick<ExerciseProgress, 'id' | 'state' | 'metric' | 'value' | 'delta'>[],
+  exercises: Record<string, Pick<Exercise, 'muscles' | 'bodyweightLoad'>>,
+): MuscleGain {
+  const mine = list.filter(
+    (x) =>
+      (exercises[x.id]?.muscles?.[muscle] ?? 0) >= 1 &&
+      x.state !== 'pocos' &&
+      // El plan pasó a pedir otras repeticiones: no se compara, y eso no es "estable".
+      x.delta !== null,
+  );
+  const up = mine.filter((x) => x.state === 'sube').length;
+  const down = mine.filter((x) => x.state === 'baja').length;
+  const pcts = mine
+    .flatMap((x) => {
+      const old = x.value !== null && x.delta !== null ? x.value - x.delta : 0;
+      const byLoad = (x.metric === '1rm' || x.metric === 'carga') && !exercises[x.id].bodyweightLoad;
+      return byLoad && old > 0 ? [(x.delta! / old) * 100] : [];
+    })
+    .sort((a, b) => a - b);
+  const k = pcts.length >> 1;
+  return {
+    state: !mine.length ? 'pocos' : up > down ? 'sube' : down > up ? 'baja' : 'igual',
+    rated: mine.length,
+    up,
+    down,
+    pct: pcts.length ? Math.round(pcts.length % 2 ? pcts[k] : (pcts[k - 1] + pcts[k]) / 2) : null,
+  };
+}
+
+/**
+ * Nivel de color: 1 baja, 2 igual, 3 sube. Un cambio que aún no es claro solo tiñe el gris, sin llegar al
+ * color de los que sí lo son.
+ */
+export function gainLevel({ state, pct }: Pick<MuscleGain, 'state' | 'pct'>) {
+  if (state === 'igual') return 2 + Math.max(-0.5, Math.min(0.5, (pct ?? 0) / 10));
+  return { pocos: 0, baja: 1, sube: 3 }[state];
 }
 
 /** Lectura honesta de un promedio semanal frente a la evidencia (10-20 series fraccionales). */

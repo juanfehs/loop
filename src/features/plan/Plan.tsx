@@ -8,9 +8,10 @@ import {
   useLoadAdjustments,
   useProgram,
   useSettings,
-  useSport,
+  useSports,
   useToday,
 } from '../../app/context';
+import { sportBy } from '../../domain/sports';
 import { ofBlock } from '../../data/block';
 import { db } from '../../data/db';
 import { undoSuggestion } from '../../data/repo';
@@ -225,7 +226,7 @@ function PlanHome() {
 /** Un día de esta semana: qué toca y si ya lo hiciste. Hoy va resaltado. */
 function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: string; slots: WeekSlot[] }) {
   const program = useProgram();
-  const sport = useSport();
+  const sports = useSports();
   const now = d === today;
   const slot =
     plan.kind === 'gym' ? slots.find((s) => s.week === plan.week && s.day === plan.day) : undefined;
@@ -233,7 +234,7 @@ function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: s
     plan.kind === 'gym'
       ? `Día ${plan.day} · ${dayName(program, plan.week, plan.day)}`
       : plan.kind === 'kickboxing'
-        ? sport.name
+        ? sportBy(sports, plan.sport).name
         : 'Descanso';
   const row = (
     <>
@@ -247,7 +248,7 @@ function DayLine({ d, plan, today, slots }: { d: string; plan: DayPlan; today: s
         ) : plan.kind === 'gym' ? (
           <span aria-hidden>{plan.day}</span>
         ) : (
-          <Icon name={plan.kind === 'kickboxing' ? 'glove' : 'moon'} size={18} />
+          <Icon name={plan.kind === 'kickboxing' ? sportBy(sports, plan.sport).icon : 'moon'} size={18} />
         )}
       </span>
       <span className="min-w-0 flex-1">
@@ -375,7 +376,7 @@ export function BlocksDiagram() {
 function WeekView() {
   const { monday } = useParams();
   const program = useProgram();
-  const sport = useSport();
+  const sports = useSports();
   const cal = useCalendar();
   const nav = useNavigate();
   const [moveFrom, setMoveFrom] = useState<string | null>(null);
@@ -461,7 +462,7 @@ function WeekView() {
                 <p className="text-sm text-muted">
                   {p.kind === 'gym' &&
                     `${dayTemplateOf(program, p.day).name}${p.movedFrom ? ` (movida del ${formatDate(p.movedFrom)})` : ''}`}
-                  {p.kind === 'kickboxing' && sport.name}
+                  {p.kind === 'kickboxing' && sportBy(sports, p.sport).name}
                   {p.kind === 'rest' &&
                     (p.movedTo ? `Sesión movida al ${formatDate(p.movedTo)}` : 'Descanso')}
                 </p>

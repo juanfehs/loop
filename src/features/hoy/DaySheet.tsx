@@ -4,12 +4,13 @@ import {
   useCreatineG,
   useProgram,
   useShowKcal,
-  useSport,
+  useSports,
   useTakesCreatine,
 } from '../../app/context';
 import { useDay, useEnergy, useTargets, useTrend } from '../../app/hooks';
 import { addWater, patchDaily, undoWater } from '../../data/repo';
 import { fmtKg, type DayKey } from '../../domain/dates';
+import { sportsText } from '../../domain/sports';
 import { Icon, Info, Sheet, toast } from '../../ui/ui';
 import type { QuickKind } from '../registro/QuickSheet';
 import { DayRow } from './Home';
@@ -27,7 +28,7 @@ export function DaySheet({
   onQuick: (k: QuickKind) => void;
 }) {
   const program = useProgram();
-  const sport = useSport();
+  const sports = useSports();
   const day = useDay(today);
   const targets = useTargets(today);
   const trend = useTrend(today);
@@ -149,8 +150,9 @@ export function DaySheet({
             <p>
               <b>Agua:</b> {program.targets.waterLBase} L base + {program.targets.waterLGymBonus} L en día de
               gimnasio
-              {sport.on && ` + ${program.targets.waterLKickboxingBonus} L en día de ${sport.lower}`}, con tope
-              de {program.targets.waterLMax} L.
+              {sports.length > 0 &&
+                ` + ${program.targets.waterLKickboxingBonus} L en día de ${sportsText(sports).toLowerCase()}`}
+              , con tope de {program.targets.waterLMax} L.
             </p>
             {targets.protein ? (
               <p>

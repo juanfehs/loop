@@ -6,7 +6,7 @@ import type { CoachResult } from '../../domain/coach';
 import { READINESS_DISCLAIMER } from '../../domain/readiness';
 import { Icon, MiniRing, Sheet } from '../../ui/ui';
 import { SOURCE } from './TrainCards';
-import { useSport } from '../../app/context';
+import type { Sport } from '../../domain/sports';
 
 /*
  * Hoy, arriba: tu disponibilidad en un anillo y qué hacer en una frase. El porqué, a un toque.
@@ -53,7 +53,7 @@ export function headlineOf(coach: CoachResult | undefined, fallback: DayHeadline
 /** Lo de arriba: el anillo, el check-in de un toque y qué hacer hoy en una frase. */
 export function ReadinessHero({
   gym,
-  kick,
+  kicks,
   focus,
   checkin,
   coach,
@@ -62,9 +62,10 @@ export function ReadinessHero({
   children,
 }: {
   gym?: Availability;
-  kick?: Availability;
-  /** De qué es el número grande: de lo que toca hoy. */
-  focus: 'gym' | 'kick';
+  /** La de cada uno de tus otros deportes. */
+  kicks: { sport: Sport; a?: Availability }[];
+  /** De qué es el número grande: de lo que toca hoy. Sin valor, del gimnasio. */
+  focus?: Sport;
   checkin?: Checkin;
   coach?: CoachResult;
   headline: DayHeadline;
@@ -73,16 +74,14 @@ export function ReadinessHero({
   children?: ReactNode;
 }) {
   const [why, setWhy] = useState(false);
-  const sport = useSport();
   const knee = checkin && checkin.answers.knee > 3;
   const back = checkin && checkin.answers.lowBack > 3;
-  const isKick = focus === 'kick' && sport.on;
-  const av = isKick ? kick : gym;
+  const av = focus ? kicks.find((x) => x.sport === focus)?.a : gym;
   return (
     <section className="card" aria-label="Hoy para ti">
       <div className="flex items-center gap-4">
         {/* Sin check-in no hay número: no se inventa. */}
-        {av && <DayRing label={isKick ? sport.name : 'Gym'} a={av} onOpen={() => setWhy(true)} />}
+        {av && <DayRing label={focus ? focus.name : 'Gym'} a={av} onOpen={() => setWhy(true)} />}
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-[20px] font-semibold leading-tight tracking-tight">{headline.title}</p>
           {headline.line && <p className="text-sm text-muted">{headline.line}</p>}
@@ -121,7 +120,7 @@ export function ReadinessHero({
         open={why}
         onClose={() => setWhy(false)}
         gym={gym}
-        kick={kick}
+        kicks={kicks}
         coach={coach}
         checkin={checkin}
       />
@@ -158,18 +157,17 @@ function WhySheet({
   open,
   onClose,
   gym,
-  kick,
+  kicks,
   coach,
   checkin,
 }: {
   open: boolean;
   onClose: () => void;
   gym?: Availability;
-  kick?: Availability;
+  kicks: { sport: Sport; a?: Availability }[];
   coach?: CoachResult;
   checkin?: Checkin;
 }) {
-  const sport = useSport();
   return (
     <Sheet open={open} onClose={onClose} title="Tu día, explicado">
       <div className="space-y-5 text-sm leading-relaxed">
@@ -189,7 +187,9 @@ function WhySheet({
           </section>
         )}
         <Parts title="Gym" a={gym} />
-        {sport.on && <Parts title={sport.name} a={kick} />}
+        {kicks.map((x) => (
+          <Parts key={x.sport.name} title={x.sport.name} a={x.a} />
+        ))}
         {checkin?.quick && (
           <p>
             Hiciste el check-in de un toque: cuenta un día normal, con sueño bueno, poco dolor y poco estrés.
@@ -207,7 +207,7 @@ function WhySheet({
           <h3 className="font-bold text-fg">Cómo se calcula</h3>
           <p>
             Parte del puntaje del check-in. Al gym le restan los músculos de la sesión que siguen cargados
-            (−15, o −5 si se recuperan) y haber entrenado gym ayer (−15). Al kickboxing, la rodilla o la
+            (−15, o −5 si se recuperan) y haber entrenado gym ayer (−15). A tu otro deporte, la rodilla o la
             lumbar con dolor (−10) y las piernas cargadas (−10, o −5). Alta desde 75 %, media desde 55 %.
           </p>
           <p>{READINESS_DISCLAIMER}</p>

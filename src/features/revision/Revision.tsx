@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCalendar, useLoadAdjustments, useProgram, useSport, useToday } from '../../app/context';
+import { useCalendar, useLoadAdjustments, useProgram, useSports, useToday } from '../../app/context';
 import { useAllData } from '../../app/hooks';
 import { reviewMarkdown, weeklyReview } from '../../data/analytics';
 import { addDays, formatDayMonth, mondayOf } from '../../domain/dates';
+import { isOf, sportsText } from '../../domain/sports';
 import { useAnalysis } from '../analisis/useAnalysis';
 import { Empty, Page, Section, toast } from '../../ui/ui';
 import { say } from '../../i18n/t';
@@ -15,7 +16,7 @@ export default function Revision() {
   const cal = useCalendar();
   const adjs = useLoadAdjustments();
   const today = useToday();
-  const sport = useSport();
+  const sports = useSports();
   const data = useAllData();
   const nav = useNavigate();
   // Por defecto: la semana que acaba de terminar si hoy es lunes, si no la semana en curso.
@@ -41,14 +42,22 @@ export default function Revision() {
     if (r.waterAvgL !== undefined) facts.push(['Agua al día', `${f(r.waterAvgL)} L`]);
     if (r.sleepAvg !== undefined) facts.push(['Sueño por noche', `${f(r.sleepAvg)} h`]);
     if (r.readinessAvg !== undefined) facts.push(['Preparación', `${f(r.readinessAvg, 0)} de 100`]);
-    if (sport.on && r.kickClasses > 0)
-      facts.push([sport.name, `${r.kickClasses} ${r.kickClasses === 1 ? 'clase' : 'clases'}`]);
+    for (const s of sports) {
+      const n = data!.kick.filter(
+        (k) => k.date >= monday && k.date <= addDays(monday, 6) && isOf(s, k.sport),
+      ).length;
+      if (n) facts.push([s.name, n === 1 ? '1 vez' : `${n} veces`]);
+    }
     if (r.acwr !== null) facts.push(['Carga contra tu mes', `${Math.round(r.acwr * 100)} %`]);
   }
 
   async function copy() {
     if (!r) return;
-    const md = reviewMarkdown(r, sport.name, weight && [weight.title, weight.detail].join('. '));
+    const md = reviewMarkdown(
+      r,
+      sportsText(sports) || 'Otro deporte',
+      weight && [weight.title, weight.detail].join('. '),
+    );
     try {
       await navigator.clipboard.writeText(md);
       toast('Resumen copiado. Pégalo en tu chat con Claude.');

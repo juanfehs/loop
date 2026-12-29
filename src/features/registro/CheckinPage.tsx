@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useProgram, useToday } from '../../app/context';
+import { useProgram, useSports, useToday } from '../../app/context';
 import { db, type Checkin, type DailyLog, type KickboxingLog } from '../../data/db';
 import { patchDaily } from '../../data/repo';
 import { addDays, parseNum, type DayKey } from '../../domain/dates';
@@ -57,6 +57,7 @@ function CheckinForm({
   kbYesterday: KickboxingLog[];
   history: Checkin[];
 }) {
+  const fights = useSports().some((x) => x.kind === 'combate');
   const nav = useNavigate();
   const program = useProgram();
   const sleepTargetH = program.targets.sleepH[0];
@@ -185,29 +186,32 @@ function CheckinForm({
             aria-label="Dolor lumbar de 0 a 10"
           />
         </Q>
-        <Q label="¿Sparring fuerte ayer?">
-          <div className="flex gap-2">
-            <button
-              className="chip flex-1"
-              aria-pressed={hard}
-              onClick={() => setA((x) => ({ ...x, hardSparringYesterday: true }))}
-            >
-              Sí
-            </button>
-            <button
-              className="chip flex-1"
-              aria-pressed={!hard}
-              onClick={() => setA((x) => ({ ...x, hardSparringYesterday: false }))}
-            >
-              No
-            </button>
-          </div>
-          {kbYesterday.length > 0 && a.hardSparringYesterday === undefined && (
-            <p className="mt-1 text-xs text-muted">
-              De tu registro de kickboxing de ayer ({kbHard ? 'con sparring fuerte' : 'sin sparring fuerte'}).
-            </p>
-          )}
-        </Q>
+        {/* Solo a quien pelea: a quien juega squash o corre, la pregunta no le dice nada. */}
+        {(fights || hard) && (
+          <Q label="¿Sparring fuerte ayer?">
+            <div className="flex gap-2">
+              <button
+                className="chip flex-1"
+                aria-pressed={hard}
+                onClick={() => setA((x) => ({ ...x, hardSparringYesterday: true }))}
+              >
+                Sí
+              </button>
+              <button
+                className="chip flex-1"
+                aria-pressed={!hard}
+                onClick={() => setA((x) => ({ ...x, hardSparringYesterday: false }))}
+              >
+                No
+              </button>
+            </div>
+            {kbYesterday.length > 0 && a.hardSparringYesterday === undefined && (
+              <p className="mt-1 text-xs text-muted">
+                De tu registro de ayer ({kbHard ? 'con sparring fuerte' : 'sin sparring fuerte'}).
+              </p>
+            )}
+          </Q>
+        )}
         {result && (
           <div className="card flex items-start gap-3" aria-live="polite">
             <ReadinessBadge score={result.score} color={result.color} />

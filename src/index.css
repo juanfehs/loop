@@ -45,7 +45,9 @@
   --field: #ffffff;
   --sheet: #ffffff;
 
-  /* Mapa del cuerpo: un solo tono por escala; en claro, más estímulo = más oscuro. */
+  /* Mapa del cuerpo. Las series van de azul hondo a hielo, con pasos de brillo parejos para que dos
+     valores cercanos se distingan; en claro, más estímulo = más oscuro. El progreso usa violeta y ámbar,
+     que también se separan sin ver bien el rojo y el verde. */
   --body-neutral: #dfe5e7;
   --body-fill: #f3f6f7;
   --body-line: #cdd5d8;
@@ -53,10 +55,14 @@
   --body-skin: #e3e9eb;
   --body-rim: #6f8d96;
   --heat-0: #cfd7da;
-  --heat-1: #82bccb;
-  --heat-2: #4d9fb2;
-  --heat-3: #1b7a91;
-  --heat-4: #08485a;
+  --heat-1: #93d8e0;
+  --heat-2: #26a7d0;
+  --heat-3: #0f64bf;
+  --heat-4: #1a2c77;
+  --prog-0: #cfd7da;
+  --prog-1: #b46d10;
+  --prog-2: #8b9497;
+  --prog-3: #7139cb;
   --rec-0: #3a9a63;
   --rec-1: #bd7a06;
   --rec-2: #c9302a;
@@ -94,10 +100,14 @@
   --body-skin: #262d31;
   --body-rim: #74d6e8;
   --heat-0: #343c40;
-  --heat-1: #22586b;
-  --heat-2: #2b87a2;
-  --heat-3: #45bfdc;
-  --heat-4: #a6ecff;
+  --heat-1: #304a9f;
+  --heat-2: #2068cb;
+  --heat-3: #00aedd;
+  --heat-4: #9ff7f6;
+  --prog-0: #343c40;
+  --prog-1: #efa831;
+  --prog-2: #6a7376;
+  --prog-3: #b688fe;
   --rec-0: #2f9458;
   --rec-1: #ffb340;
   --rec-2: #ff6b5e;

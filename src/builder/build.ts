@@ -257,6 +257,12 @@ function permutations<T>(xs: T[]): T[][] {
   return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r]));
 }
 
+/** Their other sports, the main one first, without the empty ones. */
+export const sportsIn = (a: Answers) =>
+  (a.sport?.name.trim() ? [a.sport, ...a.moreSports] : [])
+    .map((s) => ({ name: s.name.trim(), weekdays: s.weekdays }))
+    .filter((s) => s.name);
+
 /**
  * Which session goes on each gym day. With another sport, legs move away from its days and, if it
  * can be, from the day before. Without one, the order of the split stays. Ties keep that order too.
@@ -507,7 +513,8 @@ export function buildProgram(
   const eq = equipmentOf(a);
   const weekdays = [...new Set(a.weekdays)].sort((x, y) => x - y);
   const n = weekdays.length;
-  const sport = a.sport?.name.trim() ? a.sport.weekdays : [];
+  const sports = sportsIn(a);
+  const sport = [...new Set(sports.flatMap((s) => s.weekdays))];
   const base = planFor(n, a.style, !!a.skill && !gentle).map((d) =>
     senior ? { ...d, slots: d.slots.filter((x) => x.slot !== 'potencia') } : d,
   );
@@ -774,7 +781,10 @@ export function buildProgram(
     const wd = k + 1;
     const gi = weekdays.indexOf(wd);
     if (gi >= 0) return { weekday: wd, type: 'gym' as const, day: ids[gi] };
-    if (sportDays.has(wd)) return { weekday: wd, type: 'kickboxing' as const };
+    if (sportDays.has(wd)) {
+      const i = sports.findIndex((s) => s.weekdays.includes(wd));
+      return { weekday: wd, type: 'kickboxing' as const, ...(i > 0 ? { sport: sports[i].name } : {}) };
+    }
     return { weekday: wd, type: 'rest' as const };
   });
 
@@ -820,7 +830,9 @@ export function buildProgram(
     athlete: {
       ...template.athlete,
       ...(a.weightKg ? { startWeightKg: a.weightKg, targetWeightKg: a.weightKg } : {}),
-      sport: a.sport?.name.trim() ?? '',
+      sport: sportsIn(a)
+        .map((s) => s.name)
+        .join(' + '),
       gym: '',
       history: [],
     },
@@ -1088,8 +1100,8 @@ function reasonsFor(
   if (c.left.length) out.push(REASONS.noCabe(c.left, c.budget));
   if (a.goal === 'deporte' && !c.soft && a.age !== 'mayor' && a.style !== 'funcional')
     out.push(REASONS.deporte());
-  if (a.sport?.name.trim() && a.sport.weekdays.length)
-    out.push(REASONS.diasDeporte(a.sport.name.trim(), c.legsOnSport));
+  const busy = sportsIn(a).filter((s) => s.weekdays.length);
+  if (busy.length) out.push(REASONS.diasDeporte(busy.map((s) => s.name).join(' / '), c.legsOnSport));
   for (const x of a.stops) out.push(REASONS.freno(x));
   out.push(REASONS.descarga());
   return out;

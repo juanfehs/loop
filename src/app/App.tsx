@@ -56,7 +56,7 @@ function Shell() {
   const settings = useSettings();
   const program = useProgram();
   const loc = useLocation();
-  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number }>({
+  const [quick, setQuick] = useState<{ open: boolean; kind?: QuickKind; ml?: number; sport?: string }>({
     open: false,
   });
 
@@ -107,7 +107,10 @@ function Shell() {
           }
         >
           <Routes>
-            <Route path="/" element={<Hoy onQuick={(kind) => setQuick({ open: true, kind })} />} />
+            <Route
+              path="/"
+              element={<Hoy onQuick={(kind, sport) => setQuick({ open: true, kind, sport })} />}
+            />
             <Route path="/plan/*" element={<Plan />} />
             <Route path="/entreno/hoy" element={<StartTodaySession />} />
             <Route path="/entreno/hacer/:week/:day" element={<StartChosenSession />} />
@@ -134,6 +137,7 @@ function Shell() {
       <QuickSheet
         open={quick.open}
         initial={quick.kind}
+        sport={quick.sport}
         ml={quick.ml}
         onClose={() => setQuick({ open: false })}
       />

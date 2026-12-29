@@ -1,9 +1,10 @@
 import { READINESS_MESSAGES } from './readiness';
+import type { SportKind } from './sports';
 import { recoveryOf, type RecoveryState } from './stimulus';
 import { MUSCLES, MUSCLE_NAMES } from './training';
 
 /**
- * Disponibilidad para entrenar hoy (0-100 %), por separado para gimnasio y kickboxing.
+ * Disponibilidad para entrenar hoy (0-100 %), por separado para el gimnasio y tu otro deporte.
  *
  * Parte del puntaje del check-in (sueño, dolor, estrés, ganas, articulaciones y sparring) y le resta
  * lo que cada actividad carga distinto. Sin check-in no hay número: no se inventa. Es una
@@ -72,6 +73,8 @@ export interface AvailabilityInput {
   sessionMuscles: string[];
   /** Hubo sesión de gimnasio real ayer. */
   gymYesterday: boolean;
+  /** Qué clase de deporte es el de hoy: cada uno carga distinto. */
+  sport?: SportKind;
 }
 
 export function gymAvailability(o: AvailabilityInput): Availability | undefined {
@@ -111,6 +114,30 @@ export function gymAvailability(o: AvailabilityInput): Availability | undefined 
   return { pct, level, hint, parts };
 }
 
+/** Criterio de Loop: qué movimientos cargan la rodilla y la espalda en cada clase de deporte. */
+const JOINTS: Record<SportKind, string> = {
+  combate: 'patadas y giros la cargan',
+  raqueta: 'zancadas y frenadas la cargan',
+  otro: 'saltos, giros y frenadas la cargan',
+};
+const HINTS: Record<SportKind, Record<AvailabilityLevel, string>> = {
+  combate: {
+    alta: 'Clase normal.',
+    media: 'Técnica y saco; sparring suave o nada.',
+    baja: 'Solo técnica suave, sin sparring.',
+  },
+  raqueta: {
+    alta: 'Juega normal.',
+    media: 'Técnica o un partido suave. Evita las zancadas muy largas.',
+    baja: 'Solo golpes suaves, sin partido.',
+  },
+  otro: {
+    alta: 'Entrena normal.',
+    media: 'Baja la intensidad: técnica o un rato corto.',
+    baja: 'Muy suave, o déjalo para otro día.',
+  },
+};
+
 export function kickAvailability(o: AvailabilityInput): Availability | undefined {
   if (!o.checkin) return undefined;
   const parts: AvailabilityPart[] = [
@@ -118,7 +145,7 @@ export function kickAvailability(o: AvailabilityInput): Availability | undefined
   ];
   if (Math.max(o.checkin.knee, o.checkin.lowBack) > 3)
     parts.push({
-      text: `${o.checkin.knee >= o.checkin.lowBack ? 'Rodilla' : 'Lumbar'} con dolor: patadas y giros la cargan`,
+      text: `${o.checkin.knee >= o.checkin.lowBack ? 'Rodilla' : 'Lumbar'} con dolor: ${JOINTS[o.sport ?? 'combate']}`,
       delta: -PENALTY.joints,
       source: 'check-in',
     });
@@ -140,10 +167,10 @@ export function kickAvailability(o: AvailabilityInput): Availability | undefined
   const level = levelOf(pct);
   const hint =
     level === 'alta'
-      ? 'Clase normal.'
+      ? HINTS[o.sport ?? 'combate'].alta
       : level === 'media'
-        ? 'Técnica y saco; sparring suave o nada.'
-        : 'Solo técnica suave, sin sparring.';
+        ? HINTS[o.sport ?? 'combate'].media
+        : HINTS[o.sport ?? 'combate'].baja;
   return { pct, level, hint, parts };
 }
 
