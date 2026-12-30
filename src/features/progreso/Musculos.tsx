@@ -432,9 +432,10 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
               </p>
               <p>
                 <b>Deporte</b>: lo que anotas (minutos y qué tan duro fue) se reparte entre los músculos que
-                más usa cada deporte. Una hora a RPE 7 carga al principal como 4 series. Es un criterio de
-                Loop, no una medición, y va aparte: cansa el músculo, pero no reemplaza las series para
-                crecer. Un deporte que Loop no conoce no se reparte.
+                más usa cada deporte. Una hora a RPE 7 carga al principal como 4 series. El reparto sigue a
+                los estudios cuando los hay (Guía → Deportes y músculos); los números son un criterio de Loop.
+                Va aparte: cansa el músculo, pero no reemplaza las series para crecer. Un deporte que Loop no
+                conoce no se reparte.
               </p>
               <p>
                 <b>Recuperación</b>: estimación con tus series y tu deporte de los últimos 3 días, no una

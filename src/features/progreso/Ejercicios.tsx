@@ -15,9 +15,11 @@ import {
   type ExerciseState,
   type Metric,
 } from '../../domain/exercises';
+import { exerciseImpact } from '../../domain/exerciseImpact';
 import { norm } from '../../domain/estimate';
 import { MUSCLE_NAMES, MUSCLES } from '../../domain/training';
 import { Num } from '../../ui/Num';
+import { ImpactFold } from '../../ui/Impact';
 import { Sparkline } from '../../ui/Sparkline';
 import { Delta, TrendPlot } from '../../ui/Trend';
 import { Empty, Icon, Info, Sheet } from '../../ui/ui';
@@ -470,6 +472,7 @@ function ExerciseCard({ row, ex, today }: { row: Row; ex: Exercise; today: DayKe
         <Fact label="Entrenos" value={String(row.days.length)} />
         <Fact label="Última vez" value={agoText(diffDays(row.lastDate, today))} />
       </dl>
+      <ImpactFold impact={exerciseImpact(ex)} />
       <div>
         <h3 className="metric-label">Entreno por entreno</h3>
         <ul className="mt-1 divide-y divide-line">

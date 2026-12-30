@@ -125,6 +125,27 @@ test('el deporte cuenta en Músculos: carga hoy y va aparte de las series', asyn
   await expect(sheet.getByText('60 min')).toBeVisible();
 });
 
+test('cada deporte y ejercicio dice qué músculos trabaja y de dónde sale', async ({ page }) => {
+  await onboard(page);
+  await dismissOverlays(page);
+  await page.goto('./#/guia');
+  await page.getByRole('link', { name: /Deportes y músculos/ }).click();
+  await page.getByRole('link', { name: /^Fútbol/ }).click();
+  const impact = page.getByRole('region', { name: 'Impacto por músculo' });
+  await expect(impact.getByText('Isquiotibiales')).toBeVisible();
+  await expect(impact.getByRole('link', { name: 'Fransson et al., 2018' })).toHaveAttribute(
+    'href',
+    /^https:\/\/consensus\.app\/papers\//,
+  );
+  await page.goto('./#/guia/deportes/Baile');
+  await expect(impact.getByText(/Criterio de Loop/)).toBeVisible();
+  await page.goto('./#/guia/deportes/Ajedrez');
+  await expect(page.getByText(/no conoce este deporte/)).toBeVisible();
+  await page.goto('./#/guia/ejercicios/deadlift');
+  await expect(impact.getByRole('listitem').first()).toContainText(/Espalda\s*Alto/);
+  await expect(page.getByText('Músculos (para el conteo de volumen)')).toBeVisible();
+});
+
 test('la opinión sale por el menú de compartir, solo con la versión y el teléfono', async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(navigator, {

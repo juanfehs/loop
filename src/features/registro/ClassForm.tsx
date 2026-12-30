@@ -7,6 +7,8 @@ import { isOf, paceText, sessionLine, sportBy, type Sport } from '../../domain/s
 import { isEnglish } from '../../i18n/t';
 import { sRPE } from '../../domain/training';
 import { useAddSport } from './AddSport';
+import { sportImpact } from '../../domain/sportLoad';
+import { ImpactFold } from '../../ui/Impact';
 import { ChipScale, Icon, NumberInput, range, toast } from '../../ui/ui';
 
 /** Solo los deportes de combate tienen "clase"; un partido de squash no lo es. */
@@ -47,6 +49,7 @@ export function ClassPanel({
         <Icon name={sport.icon} size={16} /> {sport.name}
         <span className="font-normal text-muted">· Cambiar</span>
       </button>
+      <ImpactFold impact={sportImpact(sport)} />
       <ClassForm
         key={`${editing?.id ?? 'nueva'}-${sport.name}`}
         sport={sport}

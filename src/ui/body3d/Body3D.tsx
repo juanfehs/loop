@@ -31,12 +31,10 @@ function lookOf(e: Engine, p: Pick<BodyMapProps, 'levels' | 'palette' | 'selecte
   };
   return {
     colors: e.groups.map((g) =>
-      g === 'hueso'
-        ? v('--body-bone')
-        : g
-          ? // El elegido se tiene que distinguir aunque no lleve series.
-            shade(Math.max(p.levels[g] ?? 0, scale === 'heat' && g === p.selected ? 2 : 0))
-          : v('--body-neutral'),
+      g
+        ? // El elegido se tiene que distinguir aunque no lleve series.
+          shade(Math.max(p.levels[g] ?? 0, scale === 'heat' && g === p.selected ? 2 : 0))
+        : v('--body-neutral'),
     ),
     focus: e.groups.map((g) => (!p.selected ? 1 : g === p.selected ? 2 : 0)),
     skin: v('--body-skin'),

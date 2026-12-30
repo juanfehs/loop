@@ -51,7 +51,6 @@
   --body-neutral: #dfe5e7;
   --body-fill: #f3f6f7;
   --body-line: #cdd5d8;
-  --body-bone: #eef2f3;
   --body-skin: #e3e9eb;
   --body-rim: #6f8d96;
   --heat-0: #cfd7da;
@@ -93,18 +92,17 @@
   --sheet: #14181a;
 
   /* En oscuro la escala se invierte: más estímulo = más brillante. */
-  --body-neutral: #2a3135;
+  --body-neutral: #38424a;
   --body-fill: #191e21;
   --body-line: #343d41;
-  --body-bone: #1f2629;
-  --body-skin: #262d31;
+  --body-skin: #333c42;
   --body-rim: #74d6e8;
-  --heat-0: #343c40;
+  --heat-0: #3f4a51;
   --heat-1: #304a9f;
   --heat-2: #2068cb;
   --heat-3: #00aedd;
   --heat-4: #9ff7f6;
-  --prog-0: #343c40;
+  --prog-0: #3f4a51;
   --prog-1: #efa831;
   --prog-2: #6a7376;
   --prog-3: #b688fe;
