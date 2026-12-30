@@ -46,7 +46,7 @@ export const PENALTY = {
   gymYesterday: 15,
   /** Rodilla o lumbar > 3/10: patadas, giros y desplazamientos los cargan. */
   joints: 10,
-  /** Piernas cargadas (o recuperándose) por el gimnasio. */
+  /** Piernas cargadas (o recuperándose), por las pesas o por otro deporte. */
   legsLoaded: 10,
   legsRecovering: 5,
 };
@@ -67,7 +67,7 @@ function inState(muscles: string[], fatigue: Record<string, number>, s: Recovery
 
 export interface AvailabilityInput {
   checkin?: { score: number; knee: number; lowBack: number };
-  /** Carga reciente por músculo (stimulus.muscleFatigue). */
+  /** Carga reciente por músculo, de series y de deporte. */
   fatigue: Record<string, number>;
   /** Músculos principales de la sesión que harías hoy; vacío = todos. */
   sessionMuscles: string[];
@@ -153,7 +153,7 @@ export function kickAvailability(o: AvailabilityInput): Availability | undefined
   const recovering = inState(LEGS, o.fatigue, 'recuperando');
   if (loaded.length)
     parts.push({
-      text: `Piernas cargadas por el gimnasio (${names(loaded)})`,
+      text: `Piernas cargadas (${names(loaded)})`,
       delta: -PENALTY.legsLoaded,
       source: 'tus datos',
     });

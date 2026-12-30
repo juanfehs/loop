@@ -3,7 +3,14 @@ import { usePlanName } from '../../app/planName';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCalendar, useLoadAdjustments, useProgram, useSettings, useSport } from '../../app/context';
+import {
+  useCalendar,
+  useLoadAdjustments,
+  useProgram,
+  useSettings,
+  useSport,
+  useSports,
+} from '../../app/context';
 import { db } from '../../data/db';
 import { patchSettings } from '../../data/repo';
 import { C2, cycleOf, isReal } from '../../data/sources';
@@ -21,6 +28,8 @@ import {
   type DayKey,
 } from '../../domain/dates';
 import { dayName, displayPrescription, effectiveRows, inOrder } from '../../domain/program';
+import { addLoads, sportFatigue } from '../../domain/sportLoad';
+import { sportBy } from '../../domain/sports';
 import {
   muscleFatigue,
   topMuscles,
@@ -39,7 +48,7 @@ export interface TrainingState {
   coach?: CoachResult;
   /** Estímulo de esta semana por músculo (hecho contra plan). */
   stimulus: MuscleWeek[];
-  /** Carga reciente por músculo (últimos 3 días). */
+  /** Carga reciente por músculo (últimos 3 días), de las series y del deporte. */
   fatigue: Record<string, number>;
   /** Hubo sesión de gimnasio real ayer (de cualquier ciclo). */
   gymYesterday: boolean;
@@ -55,6 +64,7 @@ export function useTraining(today: DayKey): TrainingState {
   const cal = useCalendar();
   const program = useProgram();
   const adjs = useLoadAdjustments();
+  const sports = useSports();
   const monday = mondayOf(today);
   const sunday = addDays(monday, 6);
   const prevMonday = addDays(monday, -7);
@@ -65,14 +75,15 @@ export function useTraining(today: DayKey): TrainingState {
       db.sets.where('date').between(setsFrom, today, true, true).toArray(),
       db.checkins.get(today),
       db.dailyLogs.get(today),
-      db.kickboxing.where('date').equals(addDays(today, -1)).toArray(),
+      db.kickboxing.where('date').between(addDays(today, -2), today, true, true).toArray(),
     ]);
     return {
       sessions,
       sets: sets.filter((s) => isReal(s)),
       checkin,
       daily,
-      hardSparringYesterday: kick.some((k) => k.hardSparring),
+      kick,
+      hardSparringYesterday: kick.some((k) => k.hardSparring && k.date === addDays(today, -1)),
     };
   }, [prevMonday, sunday, setsFrom, today]);
   return useMemo(() => {
@@ -91,7 +102,9 @@ export function useTraining(today: DayKey): TrainingState {
       exerciseId: s.exerciseId,
       rir: s.rir,
     }));
-    const fatigue = muscleFatigue(stimSets, today, ex);
+    const bySets = muscleFatigue(stimSets, today, ex);
+    const bySport = sportFatigue(data.kick, today, sports);
+    const fatigue = addLoads(bySets, bySport);
     const withSets = new Set(data.sets.map((s) => s.sessionId));
     const gymDates = data.sessions
       .filter((s) => isReal(s) && (s.status === 'done' || withSets.has(s.id!)))
@@ -123,14 +136,18 @@ export function useTraining(today: DayKey): TrainingState {
       sleepH: data.daily?.sleepH,
       sleepTarget: program.targets.sleepH[0],
       prevWeekMissed: prev.filter((s) => !s.doneId).map((s) => s.day),
-      fatigue,
+      fatigue: bySets,
+      sport: {
+        load: bySport,
+        names: [...new Set(data.kick.map((k) => sportBy(sports, k.sport).lower))],
+      },
       sessionVolume,
       rules: program.progressionRules,
     });
     const target = coach?.slot ?? slots.find((s) => !s.doneId);
     const sessionMuscles = target ? topMuscles(rowsOf(target), ex) : [];
     return { slots, coach, stimulus, fatigue, gymYesterday, sessionMuscles };
-  }, [cal, data, program, adjs, today, monday, prevMonday]);
+  }, [cal, data, program, adjs, sports, today, monday, prevMonday]);
 }
 
 /** Sesiones de la semana actual con su estado (vacío fuera del ciclo). */

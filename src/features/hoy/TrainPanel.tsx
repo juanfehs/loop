@@ -5,6 +5,8 @@ import type { C1Day } from '../../data/history';
 import type { DayPlan } from '../../domain/calendar';
 import type { DayKey } from '../../domain/dates';
 import { doubleDayTips } from '../../domain/doubleDay';
+import { mainMuscles } from '../../domain/sportLoad';
+import { MUSCLE_NAMES } from '../../domain/training';
 import { sessionLine } from '../../domain/sports';
 import { Icon } from '../../ui/ui';
 import type { QuickKind } from '../registro/QuickSheet';
@@ -190,6 +192,9 @@ function ClassCard({
   const program = useProgram();
   const { sport, logs, scheduled, chosen, going } = one;
   const last = logs[logs.length - 1];
+  const worked = mainMuscles(sport)
+    .map((m) => MUSCLE_NAMES[m].toLowerCase())
+    .join(', ');
   const tips = doubleDayTips({
     gym,
     clase: last ? 'hecha' : going ? 'pendiente' : null,
@@ -230,6 +235,15 @@ function ClassCard({
             <li key={t}>{t}</li>
           ))}
         </ul>
+      )}
+      {last && worked.length > 0 && (
+        <Link
+          to="/progreso?tab=musculos&ver=rec"
+          className="-mb-2 mt-2 flex min-h-[44px] items-center gap-2 text-sm text-muted"
+        >
+          <span className="min-w-0 flex-1">Cargó sobre todo {worked}</span>
+          <Icon name="next" size={16} className="shrink-0" />
+        </Link>
       )}
       {!last &&
         (scheduled ? (

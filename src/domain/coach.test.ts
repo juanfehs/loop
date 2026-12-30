@@ -177,6 +177,22 @@ describe('qué hacer hoy', () => {
     expect(r.slot?.day).toBe('C');
   });
 
+  it('el deporte cuenta: avisa si dejó algo a medias y cambia el orden solo si quedó cargado', () => {
+    const at = (quads: number) =>
+      coachToday(
+        base({
+          today: '2026-12-08',
+          sport: { load: { cuadriceps: quads, gluteos: quads }, names: ['squash'] },
+        }),
+      )!;
+    const tip = (r: ReturnType<typeof at>) => r.advice.find((a) => a.id === 'recuperacion')?.text;
+    expect(tip(at(0.5))).toBeUndefined();
+    expect(at(2).slot?.day).toBe('A');
+    expect(tip(at(2))).toMatch(/^Hay carga reciente de squash en .*cuádriceps.*: calienta bien/);
+    expect(at(5).slot?.day).not.toBe('A');
+    expect(tip(at(5))).toMatch(/carga reciente de squash .*usa menos esos músculos/);
+  });
+
   it('check-in rojo: entrena suave; sparring duro: regla del programa', () => {
     const r = coachToday(base({ checkin: { color: 'rojo', hardSparringYesterday: true } }))!;
     expect(r.verdict).toBe('suave');

@@ -54,7 +54,7 @@ describe('disponibilidad', () => {
     expect(k.parts.map((p) => p.text)).toEqual([
       'Tu check-in de hoy',
       'Rodilla con dolor: patadas y giros la cargan',
-      'Piernas cargadas por el gimnasio (cuádriceps)',
+      'Piernas cargadas (cuádriceps)',
     ]);
   });
 

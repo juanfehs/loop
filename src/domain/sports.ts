@@ -28,7 +28,7 @@ interface Named {
   moreSports?: string[];
 }
 
-const plain = (s: string) =>
+export const plain = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

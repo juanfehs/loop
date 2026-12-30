@@ -1,7 +1,7 @@
 import { plannedIds } from '../../builder/routine';
 import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useCycle1, useProgram, useToday } from '../../app/context';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useCycle1, useProgram, useSports, useToday } from '../../app/context';
 import type { AllData } from '../../data/analytics';
 import type { SetLog } from '../../data/db';
 import { isReal } from '../../data/sources';
@@ -19,6 +19,7 @@ import {
   type MuscleStats,
   type MuscleTrend,
 } from '../../domain/muscles';
+import { addLoads, muscleSport, sportFatigue, type MuscleSport } from '../../domain/sportLoad';
 import { muscleFatigue, recoveryLevel, recoveryOf, type RecoveryState } from '../../domain/stimulus';
 import { MUSCLE_NAMES, MUSCLES, plannedVolume } from '../../domain/training';
 import { HeatScale, levelColor, MapScale, type Palette } from '../../ui/BodyMap';
@@ -81,7 +82,7 @@ const TIPS: Record<string, { text: string; science?: true; plan?: string }> = {
   isquios: { text: 'Curl femoral, nórdico y peso muerto.' },
   gluteos: { text: 'Hip thrust, sentadilla, búlgara y peso muerto.' },
   pantorrillas: {
-    text: 'La elevación de talones es su trabajo directo. Correr y saltar también las cargan, y eso no se cuenta aquí.',
+    text: 'La elevación de talones es su trabajo directo. Correr y saltar también las cargan: si lo anotas como deporte, sale aparte.',
     plan: 'Por eso tu plan trae pocas series.',
   },
   core: { text: 'Rueda, Pallof, crunch en polea y elevaciones de piernas.' },
@@ -93,6 +94,7 @@ function useMuscles(data: AllData & { allSets: SetLog[] }) {
   const program = useProgram();
   const c1 = useCycle1();
   const today = useToday();
+  const sports = useSports();
   const exercises = useMemo(() => withSinEquipo(c1?.program.exercises ?? program.exercises), [c1, program]);
   const real = useMemo(
     () =>
@@ -109,7 +111,15 @@ function useMuscles(data: AllData & { allSets: SetLog[] }) {
     [data.allSets],
   );
   const stats = useMemo(() => muscleStats(real, exercises, today), [real, exercises, today]);
-  const fatigue = useMemo(() => muscleFatigue(real, today, exercises), [real, today, exercises]);
+  const fatigue = useMemo(
+    () => addLoads(muscleFatigue(real, today, exercises), sportFatigue(data.kick, today, sports)),
+    [real, today, exercises, data.kick, sports],
+  );
+  const sport = useMemo(() => {
+    const first = real.reduce<DayKey | null>((a, s) => (a === null || s.date < a ? s.date : a), null);
+    const of = muscleSport(data.kick, sports, today, first);
+    return Object.fromEntries(MUSCLES.map((m) => [m, of(m)]));
+  }, [real, data.kick, sports, today]);
   // Las series de antes de la ventana también cuentan para decir cuándo fue lo último.
   const lastEver = useMemo(
     () => real.reduce<DayKey | null>((a, s) => (a === null || s.date > a ? s.date : a), null),
@@ -117,7 +127,7 @@ function useMuscles(data: AllData & { allSets: SetLog[] }) {
   );
   /** Hay historial importado que solo es una estimación: se dice, para que un cero no parezca un fallo. */
   const guessed = useMemo(() => data.allSets.some((s) => !isReal(s)), [data.allSets]);
-  return { program, today, stats, fatigue, hasAny: real.length > 0, lastEver, guessed };
+  return { program, today, stats, fatigue, sport, hasAny: real.length > 0, lastEver, guessed };
 }
 
 type Muscles = ReturnType<typeof useMuscles>;
@@ -207,16 +217,17 @@ function vsBefore(m: MuscleStats) {
 
 /** En el resumen de Progreso: el mapa de 4 semanas y su frase. Lleva a Músculos. */
 export function MuscleGlance({ data }: { data: AllData & { allSets: SetLog[] } }) {
-  const { stats } = useMuscles(data);
+  const { stats, sport } = useMuscles(data);
   // Sin una semana completa, la que va en curso ya dice algo.
   const span: Span = stats[0].usual.weeks ? '4sem' : 'semana';
   const of = (m: MuscleStats) => (span === '4sem' ? m.usual.avg : m.thisWeek);
+  const extra = (m: string) => sportOf(sport[m], span);
   if (!stats.some((m) => of(m) > 0)) return null;
   const h = setsLine(span, stats);
   return (
     <Link to="/progreso?tab=musculos" className="card flex items-center gap-4">
       <Body3D
-        levels={Object.fromEntries(stats.map((m) => [m.muscle, heatLevel(of(m))]))}
+        levels={Object.fromEntries(stats.map((m) => [m.muscle, heatLevel(of(m) + extra(m.muscle))]))}
         palette="stim"
         label=""
         names={MUSCLE_NAMES}
@@ -236,10 +247,14 @@ export function MuscleGlance({ data }: { data: AllData & { allSets: SetLog[] } }
 
 export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   const mus = useMuscles(data);
-  const { program, today, stats, fatigue, hasAny } = mus;
+  const { program, today, stats, fatigue, sport, hasAny } = mus;
   const { muscle, openMuscle, turnMuscle, close, exercise } = useSheets();
   const { list: lifts, exercises } = useExercises(data.allSets);
-  const [mode, setMode] = useState<Mode>('vol');
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<Mode>(params.get('ver') === 'rec' ? 'rec' : 'vol');
+  /** En Series, sumar al color lo que carga el deporte. */
+  const [withSport, setWithSport] = useState(true);
+  const anySport = MUSCLES.some((m) => sport[m].by.length > 0);
   const [span, setSpan] = useState<Span>(() =>
     !stats[0].usual.weeks && stats.some((m) => m.thisWeek > 0) ? 'semana' : '4sem',
   );
@@ -256,9 +271,15 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
     [lifts, exercises],
   );
   const valueOf = (m: string) => (span === 'semana' ? byMuscle.get(m)!.thisWeek : byMuscle.get(m)!.usual.avg);
+  /** Redondeado: es una estimación, y un decimal diría más de lo que se sabe. */
+  const plusOf = (m: string) => (withSport ? sportOf(sport[m], span) : 0);
   const palette = PALETTE[mode];
   const levelOf = (m: string) =>
-    mode === 'rec' ? recoveryLevel(recOf(m)) : mode === 'prog' ? gainLevel(gains[m]) : heatLevel(valueOf(m));
+    mode === 'rec'
+      ? recoveryLevel(recOf(m))
+      : mode === 'prog'
+        ? gainLevel(gains[m])
+        : heatLevel(valueOf(m) + plusOf(m));
   const levels = Object.fromEntries(MUSCLES.map((m) => [m, levelOf(m)]));
   const h = mode === 'rec' ? recLine(recOf) : mode === 'prog' ? gainLine(gains) : setsLine(span, stats);
   // De más a menos: se ve de una vez qué va sobrado y qué va corto.
@@ -267,20 +288,20 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
       ? (fatigue[m] ?? 0)
       : mode === 'prog'
         ? gainLevel(gains[m]) * 1000 + (gains[m].pct ?? 0)
-        : valueOf(m);
+        : valueOf(m) + plusOf(m);
   const order = [...MUSCLES].sort((a, b) => rank(b) - rank(a));
-  const top = Math.max(REF[1] + 4, ...MUSCLES.map((m) => valueOf(m)));
+  const top = Math.max(REF[1] + 4, ...MUSCLES.map((m) => valueOf(m) + plusOf(m)));
   const sel = muscle && byMuscle.has(muscle) ? muscle : null;
   const empty =
     mode === 'vol'
-      ? !MUSCLES.some((m) => valueOf(m) > 0)
+      ? !MUSCLES.some((m) => valueOf(m) + plusOf(m) > 0)
       : mode === 'prog' && MUSCLES.every((m) => gains[m].state === 'pocos');
   const word = (m: string) =>
     mode === 'rec'
       ? REC_LABEL[recOf(m)]
       : mode === 'prog'
         ? (gainPct(gains[m]) ?? (gains[m].state === 'pocos' ? '–' : GAIN_LABEL[gains[m].state]))
-        : fmt(valueOf(m));
+        : sum(valueOf(m), plusOf(m));
   const tagKey = MUSCLES.map((m) => `${word(m)}:${levels[m]}`).join();
   const tags = useMemo<Tags | undefined>(
     () =>
@@ -303,7 +324,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
       : mode === 'prog'
         ? `Progreso por músculo. ${MUSCLES.map((m) => `${MUSCLE_NAMES[m]}: ${GAIN_LABEL[gains[m].state]}`).join('; ')}.`
         : `Series efectivas por semana ${span === 'semana' ? 'esta semana' : 'en promedio de las últimas 4'}. ${MUSCLES.map(
-            (m) => `${MUSCLE_NAMES[m]}: ${fmt(valueOf(m))}`,
+            (m) => `${MUSCLE_NAMES[m]}: ${sum(valueOf(m), plusOf(m))}`,
           ).join('; ')}.`;
 
   return (
@@ -344,11 +365,19 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
               </p>
               <p className="mt-1.5 text-sm text-muted">
                 {mode === 'rec'
-                  ? lastText(byMuscle.get(seen)!, today)
+                  ? lastText(byMuscle.get(seen)!, sport[seen], today)
                   : mode === 'prog'
                     ? gainText(gains[seen])
                     : rangeText(valueOf(seen), span === 'semana')}
               </p>
+              {mode === 'vol' && plusOf(seen) > 0 && (
+                <p className="text-sm text-muted">
+                  {sportNames(sport[seen])}: carga como {plural(plusOf(seen), 'serie', 'series')}
+                </p>
+              )}
+              {mode === 'prog' && sportOf(sport[seen], '4sem') > 0 && (
+                <p className="text-sm text-muted">También lo carga: {sportNames(sport[seen])}</p>
+              )}
             </div>
           ) : empty ? (
             <div aria-live="polite">
@@ -402,7 +431,14 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
                 no tamaño: para el tamaño, usa la cinta.
               </p>
               <p>
-                <b>Recuperación</b>: estimación con tus series de los últimos 3 días, no una medición.
+                <b>Deporte</b>: lo que anotas (minutos y qué tan duro fue) se reparte entre los músculos que
+                más usa cada deporte. Una hora a RPE 7 carga al principal como 4 series. Es un criterio de
+                Loop, no una medición, y va aparte: cansa el músculo, pero no reemplaza las series para
+                crecer. Un deporte que Loop no conoce no se reparte.
+              </p>
+              <p>
+                <b>Recuperación</b>: estimación con tus series y tu deporte de los últimos 3 días, no una
+                medición.
               </p>
               <p className="text-sm text-muted">
                 Cuerpo en 3D adaptado de BodyParts3D, © The Database Center for Life Science, con licencia CC
@@ -430,23 +466,35 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
             <MapScale palette={palette} labels={Object.values(mode === 'rec' ? REC_LABEL : GAIN_LABEL)} />
           )}
           {mode === 'vol' ? (
-            <div className="mt-2 flex justify-center gap-1" role="radiogroup" aria-label="Qué semanas">
-              {(
-                [
-                  ['4sem', '4 semanas'],
-                  ['semana', 'Esta semana'],
-                ] as [Span, string][]
-              ).map(([k, l]) => (
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-1">
+              <div className="flex" role="radiogroup" aria-label="Qué semanas">
+                {(
+                  [
+                    ['4sem', '4 semanas'],
+                    ['semana', 'Esta semana'],
+                  ] as [Span, string][]
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    role="radio"
+                    aria-checked={span === k}
+                    className={`min-h-[44px] rounded-full px-3 text-sm transition ${span === k ? 'font-semibold text-fg' : 'text-muted'}`}
+                    onClick={() => setSpan(k)}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+              {anySport && (
                 <button
-                  key={k}
-                  role="radio"
-                  aria-checked={span === k}
-                  className={`min-h-[44px] rounded-full px-4 text-sm transition ${span === k ? 'font-semibold text-fg' : 'text-muted'}`}
-                  onClick={() => setSpan(k)}
+                  className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm transition ${withSport ? 'font-semibold text-fg' : 'text-muted line-through'}`}
+                  aria-pressed={withSport}
+                  onClick={() => setWithSport((x) => !x)}
                 >
-                  {l}
+                  <Icon name="pulse" size={16} className="text-muted" />
+                  <span>Deporte</span>
                 </button>
-              ))}
+              )}
             </div>
           ) : (
             <p className="mt-2 flex min-h-[44px] items-center justify-center text-center text-sm text-muted">
@@ -457,17 +505,29 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
       </section>
 
       <section aria-label="Por músculo">
-        <div className="mb-2 flex items-center justify-between px-1">
-          <h2 className="metric-label">Por músculo</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
+          <h2 className="metric-label whitespace-nowrap">Por músculo</h2>
           {mode === 'vol' && (
-            <span className="flex items-center gap-2 text-sm text-muted">
-              <span className="h-3 w-5 rounded-[4px] bg-data/20" aria-hidden /> Referencia {REF.join('-')}
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+              {anySport && withSport && (
+                <>
+                  <span
+                    className="h-1 w-5 rounded-full"
+                    style={{ background: STRIPES('rgb(var(--c-data))') }}
+                    aria-hidden
+                  />{' '}
+                  <span className="mr-1">Deporte</span>
+                </>
+              )}
+              <span className="h-3 w-5 rounded-[4px] bg-data/20" aria-hidden />
+              <span>Referencia {REF.join('-')}</span>
             </span>
           )}
         </div>
         <ul className="group-list">
           {order.map((m, i) => {
             const s = byMuscle.get(m)!;
+            const last = lastOf(s, sport[m], today);
             const rec = recOf(m);
             const color = levelColor(palette, levels[m]);
             const more = mode === 'vol' && span === '4sem' ? vsBefore(s) : null;
@@ -502,7 +562,7 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
                           aria-hidden
                         />
                         {REC_LABEL[rec]}
-                        {s.lastDate && ` · ${agoText(diffDays(s.lastDate, today))}`}
+                        {last && ` · ${last}`}
                       </span>
                     ) : (
                       <span className="num flex shrink-0 items-center gap-1.5 text-[20px] font-light">
@@ -511,12 +571,15 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
                             {more > 0 ? `${fmt(more)} más que antes` : `${fmt(-more)} menos que antes`}
                           </span>
                         )}
-                        {fmt(valueOf(m))}
+                        <span>
+                          {fmt(valueOf(m))}
+                          {plusOf(m) > 0 && <span className="text-muted"> + {plusOf(m)}</span>}
+                        </span>
                         <Icon name="next" size={16} className="text-muted" />
                       </span>
                     )}
                   </span>
-                  {mode === 'vol' && <RangeBar v={valueOf(m)} max={top} color={color} />}
+                  {mode === 'vol' && <RangeBar v={valueOf(m)} plus={plusOf(m)} max={top} color={color} />}
                 </button>
               </li>
             );
@@ -559,8 +622,33 @@ export function Musculos({ data }: { data: AllData & { allSets: SetLog[] } }) {
   );
 }
 
-const lastText = (s: MuscleStats, today: DayKey) =>
-  s.lastDate ? `Último trabajo: ${agoText(diffDays(s.lastDate, today))}` : 'Sin series registradas';
+/** Lo que cargó el deporte, en series enteras: es una estimación. */
+const sportOf = (x: MuscleSport, span: Span) => Math.round(span === 'semana' ? x.thisWeek : x.avg);
+
+const sum = (v: number, plus: number) => (plus ? `${fmt(v)}+${plus}` : fmt(v));
+
+/** Los que más lo cargan. */
+const sportNames = (x: MuscleSport) =>
+  x.by
+    .slice(0, 2)
+    .map((y) => y.sport.name)
+    .join(', ');
+
+/** Cuándo trabajó por última vez, y con qué deporte si no fue con pesas. */
+function lastOf(s: MuscleStats, x: MuscleSport, today: DayKey) {
+  const by = x.last && (!s.lastDate || x.last.date > s.lastDate) ? x.last : null;
+  const date = by?.date ?? s.lastDate;
+  if (!date) return null;
+  const ago = agoText(diffDays(date, today));
+  return by ? `${ago}, ${by.sport.lower}` : ago;
+}
+
+const lastText = (s: MuscleStats, x: MuscleSport, today: DayKey) => {
+  const last = lastOf(s, x, today);
+  return last ? `Último trabajo: ${last}` : 'Sin series registradas';
+};
+
+const STRIPES = (color: string) => `repeating-linear-gradient(90deg, ${color} 0 3px, transparent 3px 5px)`;
 
 /** Dónde cae frente a la referencia. La semana en curso no se juzga: aún falta. */
 const rangeText = (v: number, open: boolean) =>
@@ -575,11 +663,14 @@ const rangeText = (v: number, open: boolean) =>
 /** Dónde cae un valor frente a la franja de referencia. */
 export function RangeBar({
   v,
+  plus = 0,
   max,
   ref2 = REF,
   color = 'rgb(var(--c-data))',
 }: {
   v: number;
+  /** Lo que suma el deporte: a rayas y después del punto, que sigue marcando las series. */
+  plus?: number;
   max: number;
   ref2?: readonly [number, number];
   /** El mismo que lleva en el cuerpo. */
@@ -597,6 +688,12 @@ export function RangeBar({
         className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full transition-[width] duration-500"
         style={{ width: pct(v), background: color }}
       />
+      {plus > 0 && (
+        <span
+          className="absolute top-1/2 h-1 -translate-y-1/2 rounded-r-full transition-[left,width] duration-500"
+          style={{ left: pct(v), width: pct(plus), background: STRIPES(color) }}
+        />
+      )}
       <span
         className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card transition-[left] duration-500"
         style={{ left: `max(5px, ${pct(v)})`, background: color }}
@@ -628,6 +725,8 @@ function MuscleDetail({
   range: [number, number];
 }) {
   const { program, today } = mus;
+  const sport = mus.sport[s.muscle];
+  const lastWork = lastOf(s, sport, today);
   const { openExercise } = useSheets();
   const [picked, setPicked] = useState<{ muscle: string; week: number } | null>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
@@ -731,12 +830,28 @@ function MuscleDetail({
               label="Progreso"
               value={[GAIN_LABEL[gain.state], gainPct(gain)].filter(Boolean).join(' · ')}
             />
-            <Fact
-              label="Recuperación"
-              value={`${REC_LABEL[rec]}${s.lastDate ? ` · ${agoText(diffDays(s.lastDate, today))}` : ''}`}
-            />
+            <Fact label="Recuperación" value={[REC_LABEL[rec], lastWork].filter(Boolean).join(' · ')} />
           </dl>
         </>
+      )}
+      {sport.by.length > 0 && (
+        <div>
+          <h3 className="metric-label">Deporte que lo carga</h3>
+          <ul className="mt-1 divide-y divide-line">
+            {sport.by.map((x) => (
+              <li key={x.sport.name} className="flex min-h-[48px] items-center gap-3">
+                <Icon name={x.sport.icon} size={20} className="shrink-0 text-muted" />
+                <span className="min-w-0 flex-1 truncate">{x.sport.name}</span>
+                <span className="num shrink-0 text-sm text-muted">{x.minutes} min</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
+            En las últimas 4 semanas y esta. Esta semana carga como{' '}
+            {plural(sportOf(sport, 'semana'), 'serie', 'series')}: cansa el músculo, pero no reemplaza las
+            series para crecer.
+          </p>
+        </div>
       )}
       <MuscleExercises key={`e-${s.muscle}`} muscle={s.muscle} allSets={allSets} onOpen={openExercise} />
       {tip && (

@@ -40,16 +40,18 @@ export interface CoachInput {
   prevWeekMissed: DayId[];
   /** Carga reciente por músculo (ver stimulus.muscleFatigue). */
   fatigue: Record<string, number>;
+  /** Lo mismo, del deporte de estos días (ver sportLoad.sportFatigue), y cuáles fueron. */
+  sport?: { load: Record<string, number>; names: string[] };
   /** Series por músculo que trae cada sesión (ver stimulus.volumeOfRows). */
   sessionVolume: Partial<Record<DayId, Record<string, number>>>;
   /** Reglas del programa (texto tal cual). */
   rules: { when: string; then: string }[];
 }
 
-const names = (ms: string[]) => {
-  const n = ms.map((m) => MUSCLE_NAMES[m]?.toLowerCase() ?? m);
-  return n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
-};
+const joined = (n: string[]) =>
+  n.length <= 1 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
+
+const names = (ms: string[]) => joined(ms.map((m) => MUSCLE_NAMES[m]?.toLowerCase() ?? m));
 
 const ruleText = (rules: CoachInput['rules'], re: RegExp) => {
   const r = rules.find((x) => re.test(x.when));
@@ -135,23 +137,38 @@ export function coachToday(o: CoachInput): CoachResult | undefined {
 
   // Si la que sigue cae sobre músculos que aún se recuperan, propone otra pendiente que los use menos.
   // Músculos con volumen real en esa sesión (≥ 3 series) que aún tienen series recientes.
-  const loaded = (d: DayId) =>
+  // El deporte de cada semana no debe cambiar el orden del plan: solo si deja el músculo cargado.
+  const bySport = (m: string) => o.sport?.load[m] ?? 0;
+  const state = (m: string) => recoveryOf((o.fatigue[m] ?? 0) + bySport(m));
+  const usedIn = (d: DayId, is: (m: string) => boolean) =>
     Object.entries(o.sessionVolume[d] ?? {})
-      .filter(([m, v]) => v >= 3 && recoveryOf(o.fatigue[m] ?? 0) !== 'fresco')
+      .filter(([m, v]) => v >= 3 && is(m))
       .sort((a, b) => b[1] - a[1])
       .map(([m]) => m);
+  const loaded = (d: DayId) =>
+    usedIn(d, (m) => recoveryOf(o.fatigue[m] ?? 0) !== 'fresco' || state(m) === 'cargado');
+  const recent = (ms: string[]) =>
+    ms.some((m) => bySport(m) >= 1)
+      ? `Hay carga reciente de ${joined(o.sport!.names)} en ${names(ms)}`
+      : `Hay series recientes de ${names(ms)}`;
   const loadedNext = loaded(next.day);
+  const tiredNext = loadedNext.length ? [] : usedIn(next.day, (m) => state(m) !== 'fresco');
   if (loadedNext.length) {
     const alt = pending.find((s) => s !== next && loaded(s.day).length < loadedNext.length);
     advice.push({
       id: 'recuperacion',
       source: 'tus datos',
       text: alt
-        ? `Hay series recientes de ${names(loadedNext)}; el Día ${alt.day} usa menos esos músculos. Puedes cambiar el orden esta vez.`
-        : `Hay series recientes de ${names(loadedNext)}: calienta bien y respeta el RIR.`,
+        ? `${recent(loadedNext)}; el Día ${alt.day} usa menos esos músculos. Puedes cambiar el orden esta vez.`
+        : `${recent(loadedNext)}: calienta bien y respeta el RIR.`,
     });
     if (alt) slot = alt;
-  }
+  } else if (tiredNext.length)
+    advice.push({
+      id: 'recuperacion',
+      source: 'tus datos',
+      text: `${recent(tiredNext)}: calienta bien y respeta el RIR.`,
+    });
 
   if (pending.length > cap)
     advice.push({
