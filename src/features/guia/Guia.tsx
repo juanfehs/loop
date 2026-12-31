@@ -6,8 +6,11 @@ import type { Program } from '../../data/programSchema';
 import type { Exercise } from '../../data/programSchema';
 import { SE_EXERCISES, withSinEquipo } from '../../data/sinEquipo';
 import { MUSCLE_NAMES } from '../../domain/training';
+import { exerciseImpact } from '../../domain/exerciseImpact';
+import { ImpactView } from '../../ui/Impact';
 import { Markdown } from '../../ui/Markdown';
 import { Empty, Icon, Page } from '../../ui/ui';
+import { Deporte, Deportes } from './Deportes';
 import { dayIdsOf } from '../../data/programSchema';
 import { isEnglish, say } from '../../i18n/t';
 
@@ -152,6 +155,8 @@ export default function Guia() {
       <Route index element={<GuiaIndex />} />
       <Route path="ejercicios" element={<Library />} />
       <Route path="ejercicios/:id" element={<ExerciseDetail />} />
+      <Route path="deportes" element={<Deportes />} />
+      <Route path="deportes/:name" element={<Deporte />} />
       <Route path=":slug" element={<Chapter />} />
     </Routes>
   );
@@ -164,10 +169,17 @@ function GuiaIndex() {
       <p className="mb-4 text-sm text-muted">
         {program.builder ? 'Cómo usar tu rutina' : 'El manual de tu programa'}, disponible sin internet.
       </p>
-      <Link to="ejercicios" className="card mb-4 flex items-center justify-between p-4">
+      <Link to="ejercicios" className="card mb-3 flex items-center justify-between p-4">
         <span>
           <b className="block">Biblioteca de ejercicios</b>
-          <span className="text-sm text-muted">Patrón, nota técnica, músculos y video</span>
+          <span className="text-sm text-muted">Qué músculos trabaja cada uno, técnica y video</span>
+        </span>
+        <Icon name="next" />
+      </Link>
+      <Link to="deportes" className="card mb-4 flex items-center justify-between p-4">
+        <span>
+          <b className="block">Deportes y músculos</b>
+          <span className="text-sm text-muted">Qué carga cada deporte, según los estudios</span>
         </span>
         <Icon name="next" />
       </Link>
@@ -311,6 +323,7 @@ function ExerciseDetail() {
   const weeks = [...new Set(uses.map((u) => u.week))];
   return (
     <Page title={e.name} back={() => nav('/guia/ejercicios')}>
+      <ImpactView impact={exerciseImpact(e)} className="mb-4" />
       <dl className="mb-4 grid grid-cols-2 gap-2 text-sm">
         <Field label="Patrón" value={e.pattern} />
         <Field label="Tipo" value={CATEGORY[e.category]} />
@@ -351,7 +364,11 @@ function ExerciseDetail() {
       {uses.length > 0 && (
         <div>
           <p className="mb-2 text-xs font-semibold text-muted">En el programa ({weeks.length} semanas)</p>
-          <ul className="num max-h-72 space-y-1 overflow-y-auto text-sm">
+          <ul
+            className="num max-h-72 space-y-1 overflow-y-auto text-sm"
+            tabIndex={0}
+            aria-label={`En el programa (${weeks.length} semanas)`}
+          >
             {uses.map((u, i) => (
               <li key={i} className="flex justify-between rounded-xl bg-surface px-3 py-1.5">
                 <span className="text-muted">

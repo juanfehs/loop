@@ -548,7 +548,7 @@ Request (December 24): be self-critical, and make the data analysis as good as W
 Request (December 24): muscles in 3D, very futuristic and clean, with a preview of the selected muscle.
 
 - **Real anatomy, not a drawing with volume.** The meshes come from BodyParts3D, © The Database Center for Life Science. Its current license is CC BY 4.0, which asks for credit: it is in the information of the muscle map and in the README. The copy that was used is an older one and still carries the previous notice, CC BY-SA 2.1 Japan, so the adapted file `public/body3d.bin` is also offered under those terms. The code of the app is separate.
-- **`scripts/body3d.mjs` builds the file** and can be run again. It smooths and simplifies the meshes, takes away what is never seen, works out the shade between muscles and stores only the right side. 300 MB become 342 KB.
+- **`scripts/body3d.mjs` builds the file** and can be run again (since v0.35.0, `scripts/body3d.py`). It smooths and simplifies the meshes, takes away what is never seen, works out the shade between muscles and stores only the right side. 300 MB become 342 KB.
 - **No 3D library.** The app needs one figure, not an engine: a small WebGL 2 renderer does it without a new dependency.
 - **One graphics context for all the figures.** Phones allow few of them. It draws off screen and copies to each canvas.
 - **It only draws when something moves**, to save battery, and follows the reduced motion setting.
@@ -672,7 +672,7 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 
 - **The ring became two numbers.** The screen wrote the load three times (plan, ring and buttons). Now each number is next to the buttons that change it. The ring stays only for the rest, where it shows time.
 - **A muscle, not a photo or video.** It is what the app already has, works offline and tells what to feel. Exercises without assigned muscles (power, jumps) show the plain torso instead of guessing.
-- **The body is filled out in the shader**, not in the mesh: the file is the same 350 KB and touching a muscle still matches what you see.
+- **The body is filled out in the shader** (until v0.35.0), not in the mesh: the file is the same 350 KB and touching a muscle still matches what you see.
 - **The glow is only for dark mode** and comes from the muscles themselves, drawn small and blurred by scaling. Canvas filters do not work in older Safari.
 - **The sticker is measured to its content** and has no background, as in Strava. It is copied because pasting is the way to put it over a photo or video already in a story.
 
@@ -704,3 +704,15 @@ Request (December 28): keep improving. That morning the owner asked if they shou
 - **The size comes from minutes × RPE**, which every log already has, so old logs count too and nothing saved changes.
 - **A sport Loop does not know is not shared among muscles.** Guessing would paint the map with invented data. It still counts in the total load.
 - **A weekly class must not shuffle the plan.** Sport changes the suggested workout only when a muscle ends up loaded; otherwise it is just a line of advice.
+
+## v0.35.0: one body, and what each sport and exercise works
+
+Request (December 30): a premium 3D body with a face that does not look odd and cleaner muscles; studies on the muscles each sport and exercise uses, with the impact in the app.
+
+- **One surface instead of 119 loose meshes.** The scan's muscles leave gaps, sharp sheets and bones in view, and no shader hides that. `scripts/body3d.py` turns them into volumes, joins and smooths them, and marks each muscle on the resulting skin. Borders between muscles are cut into the mesh, so they stay sharp up close.
+- **A head without features.** A real face, blurred or not, looks odd at this size and says nothing about muscles.
+- **The script is Python** because the work is with volumes (numpy, scipy, scikit-image). It runs by hand, takes about 3 minutes and adds nothing to the app or its build.
+- **Impact is separate from set counting.** Sets still count 1 for direct and 0.5 for helping muscles, so no past number changes. Impact also shows what holds the body, such as the lower back in a squat.
+- **Studies give the order, Loop gives the numbers.** Most measure muscle activation with electrodes, each with its own scale and few trained people. Turning that into exact percentages would claim more than they say, so the app shows high, medium and low, with the study linked. Activation is not growth, and the app says it.
+- **Abstracts were read, not always the full text.** Each sentence repeats what its abstract reports. Where no study was found (jumps, cleans, dance, CrossFit and others), it says "Criterio de Loop".
+- **Sport weights changed where the studies pointed elsewhere:** more hamstrings in soccer, more legs in kickboxing and table tennis, more arms in swimming and climbing. That moves the sport part of "Series" and "Recuperación", also for old logs, because it is worked out from minutes × RPE.

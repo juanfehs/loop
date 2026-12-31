@@ -1,7 +1,7 @@
 /**
  * El cuerpo en 3D. Un solo contexto WebGL para toda la app: dibuja fuera de la pantalla y copia el
  * resultado al lienzo de cada figura. Así caben varias figuras sin gastar memoria en cada una.
- * La malla sale de scripts/body3d.mjs y solo trae los músculos del lado derecho.
+ * La malla sale de scripts/body3d.py: una sola piel con cada músculo marcado, y solo la mitad derecha.
  */
 
 export type Rgb = [number, number, number];
@@ -41,35 +41,26 @@ export interface Engine {
 const VERT = `#version 300 es
 layout(location=0) in vec3 aPos;
 layout(location=1) in uvec2 aInfo;
-layout(location=2) in vec3 aNor;
+layout(location=2) in vec4 aNor; // la cuarta: distancia al surco más cercano
 uniform vec4 uCam; // seno y coseno del giro, centro x, centro y
 uniform vec2 uView; // 1 / mitad del ancho y del alto visibles
-uniform float uScale, uSide, uDist, uMode;
-uniform float uPuff[13]; // cuánto crece cada grupo, en metros
+uniform float uScale, uSide, uDist;
 uniform vec3 uColors[13];
 uniform float uFocus[13];
-out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus; out float vY;
+out vec3 vN; out vec3 vP; out vec3 vColor; out float vLight; out float vFocus; out float vY; out float vGroove;
 flat out uint vPart;
 vec3 turn(vec3 p){ return vec3(p.x*uCam.y + p.z*uCam.x, p.y, -p.x*uCam.x + p.z*uCam.y); }
 void main(){
   vec3 p = aPos*uScale; p.x *= uSide;
-  vec3 n = aNor; n.x *= uSide;
-  float info = float(aInfo.y)/255.0;
-  bool skin = uMode > 0.5 && uMode < 1.5;
-  // Un cuerpo de alguien que entrena: músculos más llenos, que además cierran las grietas entre ellos,
-  // y espalda algo más ancha. Cabeza, manos y pies quedan como son.
-  float hand = smoothstep(0.2, 0.25, abs(p.x))*(1.0 - smoothstep(-0.02, 0.1, p.y));
-  float foot = 1.0 - smoothstep(-0.72, -0.56, p.y);
-  float fill = skin ? 0.007*(1.0 - smoothstep(0.2, 0.8, info)) : uPuff[min(aInfo.x, 12u)];
-  p += normalize(n)*fill*(1.0 - 0.9*max(hand, foot));
-  p.x *= 1.0 + 0.075*smoothstep(-0.25, 0.42, p.y)*(1.0 - smoothstep(0.52, 0.66, p.y));
+  vec3 n = aNor.xyz; n.x *= uSide;
   p = turn(p); n = turn(n);
   vY = p.y;
   p.xy -= uCam.zw;
   vPart = aInfo.x;
   uint g = min(aInfo.x, 12u);
   vColor = uColors[g]; vFocus = uFocus[g];
-  vLight = info;
+  vLight = float(aInfo.y)/255.0;
+  vGroove = aNor.w*0.5 + 0.5;
   vN = n; vP = p;
   float w = 1.0 - p.z/uDist;
   gl_Position = vec4(p.xy*uView, -p.z*0.8*w, w);
@@ -77,22 +68,16 @@ void main(){
 
 const FRAG = `#version 300 es
 precision highp float;
-in vec3 vN; in vec3 vP; in vec3 vColor; in float vLight; in float vFocus; in float vY;
+in vec3 vN; in vec3 vP; in vec3 vColor; in float vLight; in float vFocus; in float vY; in float vGroove;
 flat in uint vPart;
 uniform vec3 uSkin, uRim, uScanColor;
-uniform float uDark, uMode, uDist, uGlass, uScan;
+uniform float uDark, uMode, uDist, uScan;
 out vec4 o;
 void main(){
   if (uMode > 1.5 && uMode < 2.5) { o = vec4(float(vPart)/255.0, 1.0, 0.0, 1.0); return; }
   vec3 n = normalize(vN);
   vec3 v = normalize(vec3(-vP.xy, uDist - vP.z));
   float nv = clamp(dot(n, v), 0.0, 1.0);
-  // Tres luces de estudio: la principal arriba a la izquierda, un relleno suave y una de contorno detrás.
-  vec3 l = normalize(vec3(-0.5, 0.8, 0.62));
-  float key = clamp((dot(n, l) + 0.3)/1.3, 0.0, 1.0);
-  float sky = n.y*0.5 + 0.5;
-  float edge = pow(1.0 - nv, 3.2);
-  float back = edge*clamp(dot(n, normalize(vec3(0.75, 0.35, -0.55)))*0.9 + 0.45, 0.0, 1.0);
   // Cuánto color tiene: los grupos sin trabajo son grises y no brillan.
   float hot = smoothstep(0.12, 0.4, max(vColor.r, max(vColor.g, vColor.b)) - min(vColor.r, min(vColor.g, vColor.b)));
   float on = clamp(vFocus - 1.0, 0.0, 1.0);
@@ -106,33 +91,35 @@ void main(){
     o = vec4(vColor*a, a);
     return;
   }
-  if (uMode > 0.5) {
-    // La piel: cristal donde hay músculo debajo; sólida en cabeza, manos y pies.
-    float bare = smoothstep(0.55, 0.95, vLight);
-    vec3 c = uSkin*(mix(0.5, 0.78, 1.0 - uDark) + key*mix(0.75, 0.3, 1.0 - uDark) + sky*0.08);
-    c = mix(mix(c, uRim, edge*0.5), c + uRim*(edge*0.16 + back*0.7), uDark);
-    float a = mix(uGlass + pow(1.0 - nv, 2.6)*0.42, 1.0, bare);
-    c += uScanColor*beam*bare*0.5;
-    o = vec4(c*a, a);
-    return;
-  }
-  float crease = smoothstep(0.0, 0.8, vLight);
-  vec3 base = mix(uSkin, mix(vColor, uSkin*1.15, off*0.86), past);
-  // La sombra se vuelve más honda y saturada en vez de gris: así el volumen se lee suave.
-  vec3 deep = base*mix(vec3(0.62, 0.72, 0.78), mix(base, vec3(1.0), 0.18)*vec3(0.5, 0.62, 0.72), uDark);
-  float lit = key*mix(0.55, 1.0, crease);
-  vec3 c = mix(deep, base*1.06, smoothstep(0.12, 1.0, lit));
-  c *= mix(0.5, 1.0, crease)*(0.9 + sky*0.14)*mix(0.7, 1.0, smoothstep(0.1, 0.85, nv));
+  // Luces de estudio: una caja grande arriba a la izquierda, relleno suave y dos tiras de contorno detrás.
+  vec3 l = normalize(vec3(-0.45, 0.72, 0.68));
+  float key = clamp((dot(n, l) + 0.35)/1.35, 0.0, 1.0);
+  key *= key;
+  float fill = clamp((dot(n, normalize(vec3(0.8, 0.1, 0.6))) + 0.5)/1.5, 0.0, 1.0);
+  float sky = n.y*0.5 + 0.5;
+  float edge = pow(1.0 - nv, 3.0);
+  float back = edge*(clamp(dot(n, normalize(vec3(0.85, 0.25, -0.45))) + 0.25, 0.0, 1.0)
+    + 0.6*clamp(dot(n, normalize(vec3(-0.9, 0.2, -0.4))) + 0.1, 0.0, 1.0));
+  float ao = vLight;
+  // El surco entre músculos: una línea fina que se afina con la distancia para no hacer ruido.
+  float line = 1.0 - smoothstep(0.0, 0.36, vGroove);
+  vec3 base = mix(uSkin, mix(vColor, uSkin*1.1, off*0.88), past);
+  vec3 deep = base*mix(vec3(0.6, 0.68, 0.76), mix(base, vec3(1.0), 0.2)*vec3(0.34, 0.42, 0.5), uDark);
+  float lit = (key*0.86 + fill*0.2 + sky*0.1)*mix(0.45, 1.0, ao);
+  vec3 c = mix(deep, base*1.1, smoothstep(0.02, 0.95, lit));
+  c *= mix(mix(0.72, 0.42, uDark), 1.0, ao);
+  c *= 1.0 - line*mix(0.16, 0.34, uDark);
+  // Brillo satinado: ancho y tenue, más una raya fina.
   vec3 h = normalize(l + v);
   float nh = max(dot(n, h), 0.0);
-  c += (base*0.5 + 0.12)*(pow(nh, 12.0)*0.16 + pow(nh, 46.0)*0.2)*crease*(1.0 - off*0.6);
-  c += uRim*uDark*(edge*0.12 + back*0.75)*(1.0 - off*0.75)*mix(0.7, 1.0, hot);
-  c += base*hot*uDark*past*(1.0 - off)*(0.04 + edge*0.3);
-  c += base*on*(0.06 + edge*0.45);
+  c += (base*0.6 + 0.1)*(pow(nh, 10.0)*0.14 + pow(nh, 55.0)*0.16)*ao*(1.0 - off*0.5);
+  c += uRim*uDark*(edge*0.1 + back*0.6)*ao*(1.0 - off*0.55);
+  c += base*hot*uDark*past*(1.0 - off)*(0.03 + edge*0.35);
+  c += base*on*(0.05 + edge*0.4);
   c += uScanColor*beam*(0.35 + edge)*mix(0.7, 1.0, uDark);
   // Lo más claro se dobla antes de quemarse: el color elegido no se vuelve blanco.
   float m = max(c.r, max(c.g, c.b));
-  if (m > 0.7) c *= (0.7 + 0.3*(1.0 - exp((0.7 - m)/0.3)))/m;
+  if (m > 0.75) c *= (0.75 + 0.25*(1.0 - exp((0.75 - m)/0.25)))/m;
   o = vec4(c, 1.0);
 }`;
 
@@ -160,11 +147,10 @@ interface Head {
   groups: string[];
   scale: number;
   vertices: number;
-  muscles: number;
-  skin: number;
+  indices: number;
 }
 
-/** Deshace `pack` de scripts/body3d.mjs: diferencias entre vecinos, primero los bytes bajos. */
+/** Deshace `pack` de scripts/body3d.py: diferencias entre vecinos, primero los bytes bajos. */
 export function unpack(b: Uint8Array, from: number, n: number): Uint16Array {
   const out = new Uint16Array(n);
   let prev = 0;
@@ -183,27 +169,15 @@ export function decode(b: Uint8Array) {
   const n = head.vertices;
   let at = 4 + len;
   const verts = new DataView(new ArrayBuffer(n * 12));
-  for (let c = 0; c < 8; c++) {
+  for (let c = 0; c < 9; c++) {
     const col = unpack(b, at, n);
     at += n * 2;
     for (let i = 0; i < n; i++)
       if (c < 3) verts.setUint16(i * 12 + c * 2, col[i], true);
-      else verts.setUint8(i * 12 + c + 3, col[i] & 255);
+      else verts.setUint8(i * 12 + c + 3, c < 8 ? col[i] & 255 : Math.round((col[i] * 254) / 255) - 127);
   }
-  return { head, verts: verts.buffer, index: unpack(b, at, head.muscles + head.skin) };
+  return { head, verts: verts.buffer, index: unpack(b, at, head.indices) };
 }
-
-/** Cuánto se llena cada grupo, en metros. Los huesos y lo que no es un grupo (tendones, antebrazos), menos. */
-const PUFF: Record<string, number> = {
-  hueso: 0,
-  '': 0.0075,
-  core: 0.003,
-  hombros: 0.011,
-  pecho: 0.007,
-  espalda: 0.008,
-  gluteos: 0.006,
-  cuadriceps: 0.006,
-};
 
 /** Mitad del alto del cuerpo en metros, con algo de aire para que la línea entre y salga. */
 const REACH = 0.98;
@@ -219,7 +193,7 @@ function build(b: Uint8Array): Engine {
     const prog = compile(gl);
     gl.useProgram(prog);
     u = Object.fromEntries(
-      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uGlass uScan uScanColor uPuff'
+      'uCam uView uScale uSide uDist uColors uFocus uSkin uRim uDark uMode uScan uScanColor'
         .split(' ')
         .map((n) => [n, gl.getUniformLocation(prog, n)]),
     );
@@ -229,16 +203,12 @@ function build(b: Uint8Array): Engine {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
     gl.vertexAttribPointer(0, 3, gl.SHORT, false, 12, 0);
     gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_BYTE, 12, 6);
-    gl.vertexAttribPointer(2, 3, gl.BYTE, true, 12, 8);
+    gl.vertexAttribPointer(2, 4, gl.BYTE, true, 12, 8);
     [0, 1, 2].forEach((i) => gl.enableVertexAttribArray(i));
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE);
     gl.uniform1f(u.uScale, head.scale);
     gl.uniform1f(u.uDist, DIST);
-    gl.uniform1fv(
-      u.uPuff,
-      Array.from({ length: 13 }, (_, i) => PUFF[head.groups[i] ?? ''] ?? 0.007),
-    );
   };
   const start = () => {
     const c = document.createElement('canvas');
@@ -287,12 +257,11 @@ function build(b: Uint8Array): Engine {
     for (const side of [1, -1]) {
       gl.uniform1f(u.uSide, side);
       gl.frontFace(side > 0 ? gl.CCW : gl.CW);
-      gl.drawElements(gl.TRIANGLES, head.muscles, gl.UNSIGNED_SHORT, 0);
+      gl.drawElements(gl.TRIANGLES, head.indices, gl.UNSIGNED_SHORT, 0);
     }
     gl.uniform1f(u.uSide, 1);
     gl.frontFace(gl.CCW);
   };
-  const skin = () => gl.drawElements(gl.TRIANGLES, head.skin, gl.UNSIGNED_SHORT, head.muscles * 2);
   const size = (w: number, h: number) => {
     // Crecer sin encoger: cambiar de tamaño en cada figura sería lento.
     if (canvas.width < w) canvas.width = w;
@@ -349,23 +318,12 @@ function build(b: Uint8Array): Engine {
       gl.uniform3fv(u.uSkin, look.skin);
       gl.uniform3fv(u.uRim, look.rim);
       gl.uniform1f(u.uDark, look.dark);
-      gl.uniform1f(u.uGlass, 0.04);
       // Fuera del cuerpo, la línea no se ve y todo queda encendido.
       gl.uniform1f(u.uScan, look.scan === undefined ? 9 : (look.scan * 2 - 1) * REACH);
       gl.uniform3fv(u.uScanColor, look.glow);
       gl.disable(gl.BLEND);
       gl.uniform1f(u.uMode, 0);
       muscles();
-      // Primero la profundidad y luego el color: del cristal solo se ve la cara de adelante.
-      gl.uniform1f(u.uMode, 1);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.colorMask(false, false, false, false);
-      skin();
-      gl.colorMask(true, true, true, true);
-      gl.depthFunc(gl.LEQUAL);
-      skin();
-      gl.depthFunc(gl.LESS);
       const ctx = target.getContext('2d')!;
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(canvas, 0, 0, w, h, 0, 0, w, h);

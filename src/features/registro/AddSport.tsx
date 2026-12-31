@@ -5,7 +5,7 @@ import { newSport, onlyMySports, sameSport, type Sport } from '../../domain/spor
 import { Icon, toast } from '../../ui/ui';
 
 /** Los más comunes, para no escribir. Se guarda el nombre tal como se lee. */
-const COMMON = [
+export const COMMON = [
   'Squash',
   'Kickboxing',
   'Fútbol',

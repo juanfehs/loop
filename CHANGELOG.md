@@ -4,6 +4,26 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-30
+
+A cleaner body, and what each sport and exercise works.
+
+### Added
+
+- **"Impacto por músculo" for every exercise that loads muscles**: the body in 3D, each muscle as "Alto", "Medio" or "Bajo", and what the studies saw, with their links. In the guide and in the exercise's progress.
+- **The same for sports**, when logging a session and in the new "Deportes y músculos" of the guide, with 29 sports.
+- Where no study was found, it says "Criterio de Loop".
+
+### Fixed
+
+- The list of an exercise's workouts can be scrolled with the keyboard.
+- In English, the sport "Remo" is "Rowing", not "Row".
+
+### Changed
+
+- **New 3D body**: one continuous surface with clean muscles and sharp borders, closed joints, and a plain head instead of a face.
+- **How sport is shared among muscles now follows the studies**: more hamstrings in soccer, more legs in kickboxing, more arms in swimming. The sport part of "Series" and "Recuperación" changes a little, also for past sessions. Sets do not change.
+
 ## [0.34.0] - 2026-12-29
 
 Sports count in the muscles.

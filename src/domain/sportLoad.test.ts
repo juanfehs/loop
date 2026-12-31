@@ -66,14 +66,14 @@ describe('lo que carga cada deporte', () => {
     const q = muscleSport(logs, sports, '2027-02-17')('cuadriceps');
     expect(q.weeks).toBe(2);
     expect(q.thisWeek).toBe(4);
-    expect(q.avg).toBe((4 + 4 + 2) / 2);
+    expect(q.avg).toBe((4 + 4 + 3) / 2);
     expect(q.by.map((x) => [x.sport.name, x.minutes])).toEqual([
       ['Squash', 180],
       ['Kickboxing', 60],
     ]);
     expect(q.last).toMatchObject({ date: '2027-02-16', sport: { name: 'Squash' } });
     // Quien ya hacía pesas tiene semanas sin deporte, y esas son un cero.
-    expect(muscleSport(logs, sports, '2027-02-17', '2026-12-01')('cuadriceps').avg).toBe(10 / 4);
+    expect(muscleSport(logs, sports, '2027-02-17', '2026-12-01')('cuadriceps').avg).toBe(11 / 4);
     expect(muscleSport([], sports, '2027-02-17')('pecho')).toMatchObject({ thisWeek: 0, avg: 0, by: [] });
   });
 });

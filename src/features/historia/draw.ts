@@ -35,7 +35,7 @@ const FG = '#f1f6f6';
 const MUTED = '#b4bdc0';
 const ACCENT = '#ff6a3d';
 const DATA = '116,214,232';
-const HEAT = ['#343c40', '#22586b', '#2b87a2', '#45bfdc', '#a6ecff'];
+const HEAT = ['#3f4a51', '#22586b', '#2b87a2', '#45bfdc', '#a6ecff'];
 
 type G = CanvasRenderingContext2D;
 const font = (weight: number, size: number) => `${weight} ${size}px "Inter Variable", system-ui, sans-serif`;
@@ -371,11 +371,9 @@ export async function bodyArt(levels: Record<string, number>): Promise<HTMLCanva
         c,
         { yaw: v.yaw, x: 0, y: 0, span: 1.76 },
         {
-          colors: engine.groups.map((x) =>
-            toRgb(x === 'hueso' ? '#1f2629' : x ? HEAT[levels[x] ?? 0] : '#2a3135'),
-          ),
+          colors: engine.groups.map((x) => toRgb(x ? HEAT[levels[x] ?? 0] : '#38424a')),
           focus: engine.groups.map(() => 1),
-          skin: toRgb('#262d31'),
+          skin: toRgb('#333c42'),
           rim: toRgb('#74d6e8'),
           glow: toRgb('#74d6e8'),
           dark: 1,

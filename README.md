@@ -87,4 +87,4 @@ Optional, to a **private** `loop-data` repository with a fine-grained token (onl
 
 ## Credits
 
-- 3D body (`public/body3d.bin`): adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes: smoothed, simplified, hidden surfaces removed and shading added. See `scripts/body3d.mjs`.
+- 3D body (`public/body3d.bin`): adapted from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/), © The Database Center for Life Science, licensed under [CC Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Changes: muscles merged into one smooth surface, head without features, simplified, shading and muscle borders added. See `scripts/body3d.py`.
